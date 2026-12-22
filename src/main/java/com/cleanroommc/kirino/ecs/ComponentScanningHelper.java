@@ -28,8 +28,8 @@ final class ComponentScanningHelper {
     }
 
     private static ObjectArrayList<FieldInfo> getValidFields(
-        ClassInfo componentClassInfo,
-        FieldRegistry fieldRegistry) {
+            ClassInfo componentClassInfo,
+            FieldRegistry fieldRegistry) {
 
         ObjectArrayList<FieldInfo> fields = new ObjectArrayList<>();
 
@@ -46,8 +46,8 @@ final class ComponentScanningHelper {
     }
 
     private static List<ComponentRegisterPlan> generatePlans(
-        Map<String, ObjectArrayList<FieldInfo>> components,
-        FieldRegistry fieldRegistry) {
+            Map<String, ObjectArrayList<FieldInfo>> components,
+            FieldRegistry fieldRegistry) {
 
         List<ComponentRegisterPlan> plans = new ObjectArrayList<>();
 
@@ -97,8 +97,8 @@ final class ComponentScanningHelper {
      */
     @NonNull
     public static List<@NonNull ComponentRegisterPlan> scanComponentClasses(
-        @NonNull ComponentScanningEvent event,
-        @NonNull FieldRegistry fieldRegistry) {
+            @NonNull ComponentScanningEvent event,
+            @NonNull FieldRegistry fieldRegistry) {
 
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);

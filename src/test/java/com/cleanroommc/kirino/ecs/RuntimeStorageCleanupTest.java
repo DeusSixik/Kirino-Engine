@@ -19,7 +19,7 @@ class RuntimeStorageCleanupTest {
     @ValueSource(booleans = {false, true})
     void terminalCleanupReleasesPayloadsCallbacksPoolsQueryAndWorkloadCaches(boolean reset) throws Exception {
         CleanComponent[] markers = {new QueryCacheTest.M0(), new QueryCacheTest.M1(), new QueryCacheTest.M2(),
-            new QueryCacheTest.M3(), new QueryCacheTest.M4(), new QueryCacheTest.M5(), new QueryCacheTest.M6()};
+                new QueryCacheTest.M3(), new QueryCacheTest.M4(), new QueryCacheTest.M5(), new QueryCacheTest.M6()};
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         for (int i = 0; i < markers.length; i++) {
             registry.registerComponent("m" + i, markers[i].getClass(), new MemberLayout());
@@ -44,7 +44,7 @@ class RuntimeStorageCleanupTest {
         assertEquals(64, manager.selectPools(EntityQuery.query()).length);
         assertNotNull(field(manager, "queryCache"));
         manager.createEntity(context -> fail("Uncommitted destroy callback must not run"),
-            context -> fail("Uncommitted create callback must not run"), markers[0]);
+                context -> fail("Uncommitted create callback must not run"), markers[0]);
         Object[] slots = (Object[]) field(manager, "slots");
         JobExecutor executor = new JobExecutor(new JobRegistry(registry), manager);
         JobWorkloadCache cache = (JobWorkloadCache) field(executor, "workloads");

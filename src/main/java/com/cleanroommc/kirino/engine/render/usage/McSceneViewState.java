@@ -35,11 +35,11 @@ public final class McSceneViewState {
     public final ResourceSlot<MeshletComputeSystem> meshletComputeSystem;
 
     public McSceneViewState(
-        @NonNull ResourceStorage storage,
-        @NonNull ResourceLayout resourceLayout,
-        @NonNull CleanECSRuntime ecsRuntime,
-        @NonNull GraphicsRuntimeBundle graphicsRuntimeBundle,
-        @NonNull McIntegrationBundle mcIntegrationBundle) {
+            @NonNull ResourceStorage storage,
+            @NonNull ResourceLayout resourceLayout,
+            @NonNull CleanECSRuntime ecsRuntime,
+            @NonNull GraphicsRuntimeBundle graphicsRuntimeBundle,
+            @NonNull McIntegrationBundle mcIntegrationBundle) {
 
         Preconditions.checkNotNull(storage);
         Preconditions.checkNotNull(resourceLayout);
@@ -64,16 +64,16 @@ public final class McSceneViewState {
         meshletComputeSystem = resourceLayout.slot(MeshletComputeSystem.class, "meshlet_compute_system");
 
         Supplier<MinecraftScene> createScene = () -> new MinecraftScene(
-            storage,
-            sceneRuntime.entityManager,
-            sceneRuntime.jobScheduler,
-            mcIntegrationBundle.blockMeshGenerator,
-            graphicsRuntimeBundle.gizmosManager,
-            camera,
-            meshletGpuRegistry,
-            meshletComputeSystem,
-            systemFlowPool,
-            systemPool);
+                storage,
+                sceneRuntime.entityManager,
+                sceneRuntime.jobScheduler,
+                mcIntegrationBundle.blockMeshGenerator,
+                graphicsRuntimeBundle.gizmosManager,
+                camera,
+                meshletGpuRegistry,
+                meshletComputeSystem,
+                systemFlowPool,
+                systemPool);
         scene = createScene.get();
         lifecycle = new WorldSceneLifecycle<>(new WorldSceneLifecycle.Backend<>() {
 
@@ -173,7 +173,7 @@ public final class McSceneViewState {
         });
 
         SceneMenuTicker menuTicker = new SceneMenuTicker(() -> Minecraft.getMinecraft().world == null,
-            () -> lifecycle.update(null));
+                () -> lifecycle.update(null));
         MinecraftForge.EVENT_BUS.register(menuTicker);
 
         ShutdownManager.registerBeforeResources(() -> {

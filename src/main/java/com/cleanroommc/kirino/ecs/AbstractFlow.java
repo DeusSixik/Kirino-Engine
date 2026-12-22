@@ -49,10 +49,10 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
         final BarrierNode to;
 
         Transition(
-            @Nullable CleanSystem system,
-            @Nullable SystemExecution execution,
-            BarrierNode from,
-            BarrierNode to) {
+                @Nullable CleanSystem system,
+                @Nullable SystemExecution execution,
+                BarrierNode from,
+                BarrierNode to) {
 
             this.system = system;
             this.execution = execution;
@@ -71,11 +71,11 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
     private final AtomicBoolean executing = new AtomicBoolean();
 
     AbstractFlow(
-        EntityManager entityManager,
-        JobScheduler jobScheduler,
-        @NonNull List<@NonNull BarrierNode> topo,
-        @Nullable Runnable finishCallback,
-        @Nullable Consumer<Throwable> failureCallback) {
+            EntityManager entityManager,
+            JobScheduler jobScheduler,
+            @NonNull List<@NonNull BarrierNode> topo,
+            @Nullable Runnable finishCallback,
+            @Nullable Consumer<Throwable> failureCallback) {
 
         this.finishCallback = finishCallback;
         this.failureCallback = failureCallback;
@@ -155,7 +155,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
      */
     private Run start() {
         Preconditions.checkState(executing.compareAndSet(false, true),
-            "Must not execute while the previous flow execution is in progress.");
+                "Must not execute while the previous flow execution is in progress.");
 
         try {
             return new Run();
@@ -240,7 +240,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
                 CompletableFuture<Void> pipeline = CompletableFuture.completedFuture(null);
                 for (BarrierNode node : topo) {
                     pipeline = pipeline.thenCompose(unused -> dependencies(node))
-                        .thenRunAsync(() -> visit(node), executor);
+                            .thenRunAsync(() -> visit(node), executor);
                 }
 
                 pipeline.whenComplete((unused, failure) -> finishAsync(failure));
@@ -251,7 +251,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
 
         void finishAsync(Throwable failure) {
             drain().whenComplete((unused, drainFailure) ->
-                complete(ExecutionFailures.unwrap(failure)));
+                    complete(ExecutionFailures.unwrap(failure)));
         }
 
         void complete(Throwable failure) {

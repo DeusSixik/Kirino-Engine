@@ -63,8 +63,8 @@ public final class ExecutionContainer {
      * @throws IllegalStateException If called from outside the thread running the current managed update.
      */
     public void updateExecutions(
-        @NonNull CompletableFuture<Void> @Nullable [] futures,
-        JobScheduler.@NonNull ExecutionHandle @Nullable ... handles) {
+            @NonNull CompletableFuture<Void> @Nullable [] futures,
+            JobScheduler.@NonNull ExecutionHandle @Nullable ... handles) {
 
         MethodHolder.register(state, futures, handles);
     }
@@ -77,9 +77,9 @@ public final class ExecutionContainer {
             try {
                 Class<?> implementation = Class.forName("com.cleanroommc.kirino.ecs.SystemExecution");
                 DELEGATE = new Delegate(
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation, "create", Object.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation, "register", void.class,
-                        Object.class, CompletableFuture[].class, JobScheduler.ExecutionHandle[].class)));
+                        Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation, "create", Object.class)),
+                        Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation, "register", void.class,
+                                Object.class, CompletableFuture[].class, JobScheduler.ExecutionHandle[].class)));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }

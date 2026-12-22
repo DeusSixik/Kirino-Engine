@@ -73,7 +73,7 @@ final class SceneGpuFence {
         }
 
         Preconditions.checkState(status == GL32C.GL_ALREADY_SIGNALED || status == GL32C.GL_CONDITION_SATISFIED,
-            "Failed to wait for the scene retirement fence.");
+                "Failed to wait for the scene retirement fence.");
 
         release();
         return true;

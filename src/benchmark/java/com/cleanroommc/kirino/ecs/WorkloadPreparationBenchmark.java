@@ -71,7 +71,7 @@ public class WorkloadPreparationBenchmark {
         int rowCount = scenario.equals("sync") ? 128 : 8192;
         boolean sparse = scenario.equals("sparse");
         int base = scenario.equals("sync") ? 1 : Math.toIntExact(Math.ceilDiv(
-            (long) KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread * 8, sparse ? rowCount / 8 : rowCount));
+                (long) KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread * 8, sparse ? rowCount / 8 : rowCount));
         pool = new HeapPool(components, List.of(Value.class), rowCount);
         entities = new EntityManager(components, types -> pool);
         CleanEntityHandle[] handles = new CleanEntityHandle[rowCount];
@@ -111,7 +111,7 @@ public class WorkloadPreparationBenchmark {
         ExecutionHandle newResult = capturedEstimation();
         newResult.future().join();
         if (newResult.totalThreadCount() != oldResult.totalThreadCount()
-            || newResult.async() != oldResult.async()) {
+                || newResult.async() != oldResult.async()) {
             throw new IllegalStateException("Workload partitions differ.");
         }
 
@@ -123,7 +123,7 @@ public class WorkloadPreparationBenchmark {
         ExecutionHandle reusedResult = reusedEstimation();
         reusedResult.future().join();
         if (reusedResult.totalThreadCount() != oldResult.totalThreadCount()
-            || reusedResult.async() != oldResult.async()) {
+                || reusedResult.async() != oldResult.async()) {
             throw new IllegalStateException("Reused workload partitions differ.");
         }
 

@@ -30,9 +30,9 @@ class ChunkMeshletGenJobTest {
     @ParameterizedTest
     @CsvSource({"0, 0, 0", "3, 0, 7", "3, 4, 7", "-60, 4, 87", "-1, 15, -1"})
     void fillBlockInfoSectionCoordinatesReadsCorrectHeightAndPassesWorldPosition(
-        int chunkX,
-        int sectionY,
-        int chunkZ) throws Throwable {
+            int chunkX,
+            int sectionY,
+            int chunkZ) throws Throwable {
 
         IBlockState full = state(true);
         IBlockState nonFull = state(false);
@@ -61,7 +61,7 @@ class ChunkMeshletGenJobTest {
             Block block = blocks.get(i);
             Call call = generator.calls.get(i);
             assertArrayEquals(new int[]{block.position.x, sectionY * 16 + block.position.y, block.position.z},
-                chunk.reads.get(i));
+                    chunk.reads.get(i));
             assertEquals(chunkX * 16 + block.position.x, call.x);
             assertEquals(sectionY * 16 + block.position.y, call.y);
             assertEquals(chunkZ * 16 + block.position.z, call.z);
@@ -74,17 +74,17 @@ class ChunkMeshletGenJobTest {
 
     private static IBlockState state(boolean full) {
         return (IBlockState) Proxy.newProxyInstance(IBlockState.class.getClassLoader(), new Class[]{IBlockState.class},
-            (proxy, method, args) -> {
-                if (method.getName().equals("isFullBlock")) {
-                    return full;
-                }
+                (proxy, method, args) -> {
+                    if (method.getName().equals("isFullBlock")) {
+                        return full;
+                    }
 
-                if (method.getName().equals("getRenderType")) {
-                    return full ? EnumBlockRenderType.MODEL : EnumBlockRenderType.INVISIBLE;
-                }
+                    if (method.getName().equals("getRenderType")) {
+                        return full ? EnumBlockRenderType.MODEL : EnumBlockRenderType.INVISIBLE;
+                    }
 
-                throw new AssertionError("Unexpected state method: " + method.getName() + ".");
-            });
+                    throw new AssertionError("Unexpected state method: " + method.getName() + ".");
+                });
     }
 
     private static <T> T allocate(Class<T> type) throws Exception {
@@ -93,13 +93,13 @@ class ChunkMeshletGenJobTest {
     }
 
     private record Call(
-        int x,
-        int y,
-        int z,
-        IBlockAccess access,
-        IBlockState state,
-        BufferBuilder buffer,
-        BlockInfo result) {
+            int x,
+            int y,
+            int z,
+            IBlockAccess access,
+            IBlockState state,
+            BufferBuilder buffer,
+            BlockInfo result) {
     }
 
     private static final class RecordingChunk extends Chunk {
@@ -130,12 +130,12 @@ class ChunkMeshletGenJobTest {
 
         @Override
         public BlockInfo genFullBlockInfo(
-            int x,
-            int y,
-            int z,
-            IBlockAccess access,
-            IBlockState state,
-            BufferBuilder buffer) {
+                int x,
+                int y,
+                int z,
+                IBlockAccess access,
+                IBlockState state,
+                BufferBuilder buffer) {
 
             assertEquals(BlockModelType.FULL_BLOCK, BlockUnifier.getBlockModelType(state));
             BlockInfo result = new BlockInfo();

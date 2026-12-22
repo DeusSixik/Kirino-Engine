@@ -41,15 +41,15 @@ class ComponentRegistry {
      * @throws NullPointerException     If a required argument or field type name is null.
      */
     public synchronized void registerComponent(
-        @NonNull String name,
-        @NonNull Class<? extends CleanComponent> clazz,
-        @NonNull MemberLayout memberLayout,
-        @NonNull String @NonNull ... fieldTypeNames) {
+            @NonNull String name,
+            @NonNull Class<? extends CleanComponent> clazz,
+            @NonNull MemberLayout memberLayout,
+            @NonNull String @NonNull ... fieldTypeNames) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!componentData.containsKey(name),
-            "Component \"%s\" is already registered.", name);
+                "Component \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkNotNull(fieldTypeNames);
@@ -59,20 +59,20 @@ class ComponentRegistry {
         }
 
         Preconditions.checkArgument(!componentDataByClass.containsKey(clazz),
-            "Component class \"%s\" is already registered.", clazz.getName());
+                "Component class \"%s\" is already registered.", clazz.getName());
 
         List<FieldDef> fields = new ArrayList<>();
         for (String fieldTypeName : fieldTypeNames) {
             FieldDef field = fieldRegistry.getFieldDef(fieldTypeName);
             Preconditions.checkArgument(field != null,
-                "Field type \"%s\" doesn't exist.", fieldTypeName);
+                    "Field type \"%s\" doesn't exist.", fieldTypeName);
 
             fields.add(field);
         }
 
         ComponentDesc componentDesc = new ComponentDesc(name, fields, fieldTypeNames);
         Data data = new Data(name, clazz, componentDesc, memberLayout,
-            SchemaCompiler.compile(name, clazz, fields, memberLayout, fieldRegistry.structRegistry::getLayout));
+                SchemaCompiler.compile(name, clazz, fields, memberLayout, fieldRegistry.structRegistry::getLayout));
         componentDataByClass.put(clazz, data);
         componentData.put(name, data);
     }
@@ -250,11 +250,11 @@ class ComponentRegistry {
         private volatile ObjectCodec codec;
 
         public Data(
-            String name,
-            Class<? extends CleanComponent> componentClass,
-            ComponentDesc componentDesc,
-            MemberLayout memberLayout,
-            SchemaLayout layout) {
+                String name,
+                Class<? extends CleanComponent> componentClass,
+                ComponentDesc componentDesc,
+                MemberLayout memberLayout,
+                SchemaLayout layout) {
 
             this.name = name;
             this.componentClass = componentClass;

@@ -92,7 +92,7 @@ public class JobBindingBenchmark {
         prepared = new JobExecutor(registry);
         legacy = new LegacyJobExecutor(legacyRegistry);
         int workload = partitions == 1 ? 1 : Math.toIntExact(
-            Math.ceilDiv((long) KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread * partitions, ENTITY_COUNT));
+                Math.ceilDiv((long) KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread * partitions, ENTITY_COUNT));
         externalData = Map.of("salt", 7, "workload", workload);
 
         ExecutionHandle expected = legacyMaps();
@@ -222,9 +222,9 @@ public class JobBindingBenchmark {
         @Override
         public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             f0.setInt(row, f1.getInt(row) + f2.getInt(row) + f3.getInt(row) + f4.getInt(row)
-                + f5.getInt(row) + f6.getInt(row) + f7.getInt(row) + f8.getInt(row)
-                + f9.getInt(row) + f10.getInt(row) + f11.getInt(row) + f12.getInt(row)
-                + f13.getInt(row) + f14.getInt(row) + f15.getInt(row) + salt);
+                    + f5.getInt(row) + f6.getInt(row) + f7.getInt(row) + f8.getInt(row)
+                    + f9.getInt(row) + f10.getInt(row) + f11.getInt(row) + f12.getInt(row)
+                    + f13.getInt(row) + f14.getInt(row) + f15.getInt(row) + salt);
         }
 
         @Override

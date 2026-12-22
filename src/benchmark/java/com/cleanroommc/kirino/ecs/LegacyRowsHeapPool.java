@@ -25,9 +25,9 @@ final class LegacyRowsHeapPool {
     private int executions;
 
     public LegacyRowsHeapPool(
-        ComponentRegistry registry,
-        List<Class<? extends CleanComponent>> components,
-        int initSize) {
+            ComponentRegistry registry,
+            List<Class<? extends CleanComponent>> components,
+            int initSize) {
 
         this.initSize = initSize;
         currentSize = initSize;

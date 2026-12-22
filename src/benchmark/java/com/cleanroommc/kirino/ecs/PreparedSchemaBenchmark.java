@@ -30,10 +30,10 @@ public class PreparedSchemaBenchmark {
         StructDef leaf = new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3));
         MemberLayout rootMembers = new MemberLayout("id", "first", "second", "mass");
         StructDef root = new StructDef(
-            new FieldDef(ScalarType.INT),
-            new FieldDef("leaf"),
-            new FieldDef("leaf"),
-            new FieldDef(ScalarType.FLOAT));
+                new FieldDef(ScalarType.INT),
+                new FieldDef("leaf"),
+                new FieldDef("leaf"),
+                new FieldDef(ScalarType.FLOAT));
         prepared.registerStructType("leaf", Leaf.class, leafMembers, leaf);
         prepared.registerStructType("root", Root.class, rootMembers, root);
         legacy.registerStructType("leaf", Leaf.class, leafMembers, leaf);

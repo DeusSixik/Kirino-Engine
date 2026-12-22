@@ -62,10 +62,10 @@ public class LegacyAccessHandlePool {
     }
 
     public void setFieldValue(
-        @NonNull Class<?> clazz,
-        @NonNull Object target,
-        @NonNull String fieldName,
-        @Nullable Object value) {
+            @NonNull Class<?> clazz,
+            @NonNull Object target,
+            @NonNull String fieldName,
+            @Nullable Object value) {
 
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(target);
@@ -126,10 +126,10 @@ public class LegacyAccessHandlePool {
         }
 
         Element(
-            MemberLayout memberLayout,
-            MethodHandle methodHandle,
-            Map<String, MethodHandle> setters,
-            Map<String, MethodHandle> getters) {
+                MemberLayout memberLayout,
+                MethodHandle methodHandle,
+                Map<String, MethodHandle> setters,
+                Map<String, MethodHandle> getters) {
 
             this.memberLayout = memberLayout;
             this.methodHandle = methodHandle;

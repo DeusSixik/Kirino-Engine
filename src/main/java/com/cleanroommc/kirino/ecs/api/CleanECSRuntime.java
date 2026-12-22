@@ -147,17 +147,17 @@ public final class CleanECSRuntime implements AutoCloseable {
             try {
                 Class<?> bootstrap = Class.forName("com.cleanroommc.kirino.ecs.RuntimeBootstrap");
                 DELEGATE = new Delegate(
-                    Preconditions.checkNotNull(
-                        ReflectionUtils.getMethod(bootstrap, "create", CleanECSRuntime.class, EventBus.class, Logger.class)),
-                    Preconditions.checkNotNull(
-                        ReflectionUtils.getMethod(bootstrap, "state", State.class, EntityManager.class)),
-                    Preconditions.checkNotNull(
-                        ReflectionUtils.getMethod(bootstrap, "quiesce", CompletableFuture.class, EntityManager.class)),
-                    Preconditions.checkNotNull(
-                        ReflectionUtils.getMethod(bootstrap, "finish", void.class, EntityManager.class, boolean.class)),
-                    Preconditions.checkNotNull(
-                        ReflectionUtils.getMethod(bootstrap, "newSession", CleanECSRuntime.class,
-                            EntityManager.class, JobScheduler.class)));
+                        Preconditions.checkNotNull(
+                                ReflectionUtils.getMethod(bootstrap, "create", CleanECSRuntime.class, EventBus.class, Logger.class)),
+                        Preconditions.checkNotNull(
+                                ReflectionUtils.getMethod(bootstrap, "state", State.class, EntityManager.class)),
+                        Preconditions.checkNotNull(
+                                ReflectionUtils.getMethod(bootstrap, "quiesce", CompletableFuture.class, EntityManager.class)),
+                        Preconditions.checkNotNull(
+                                ReflectionUtils.getMethod(bootstrap, "finish", void.class, EntityManager.class, boolean.class)),
+                        Preconditions.checkNotNull(
+                                ReflectionUtils.getMethod(bootstrap, "newSession", CleanECSRuntime.class,
+                                        EntityManager.class, JobScheduler.class)));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }
@@ -210,11 +210,11 @@ public final class CleanECSRuntime implements AutoCloseable {
         }
 
         private record Delegate(
-            MethodHandle create,
-            MethodHandle state,
-            MethodHandle quiesce,
-            MethodHandle finish,
-            MethodHandle newSession) {
+                MethodHandle create,
+                MethodHandle state,
+                MethodHandle quiesce,
+                MethodHandle finish,
+                MethodHandle newSession) {
         }
     }
 }

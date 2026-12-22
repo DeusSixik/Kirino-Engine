@@ -18,20 +18,20 @@ public class LegacyStructRegistry {
     private boolean lockRegistry = false;
 
     public void registerStructType(
-        @NonNull String name,
-        @NonNull Class<?> clazz,
-        @NonNull MemberLayout memberLayout,
-        @NonNull StructDef structDef) {
+            @NonNull String name,
+            @NonNull Class<?> clazz,
+            @NonNull MemberLayout memberLayout,
+            @NonNull StructDef structDef) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!structData.containsKey(name),
-            "Struct \"%s\" is already registered.", name);
+                "Struct \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkNotNull(structDef);
         Preconditions.checkArgument(!structDataByClass.containsKey(clazz),
-            "Struct class \"%s\" is already registered.", clazz.getName());
+                "Struct class \"%s\" is already registered.", clazz.getName());
 
         final Data registryData = new Data(name, clazz, structDef, memberLayout, -1);
 
@@ -108,7 +108,7 @@ public class LegacyStructRegistry {
 
         final Data registryData = structData.get(name);
         Preconditions.checkArgument(registryData != null,
-            "Struct type \"%s\" doesn't exist.", name);
+                "Struct type \"%s\" doesn't exist.", name);
 
         return flattenedUnitCount(registryData);
     }
@@ -150,11 +150,11 @@ public class LegacyStructRegistry {
 
         Data registryData = structData.get(name);
         Preconditions.checkArgument(registryData != null,
-            "Struct type \"%s\" doesn't exist.", name);
+                "Struct type \"%s\" doesn't exist.", name);
 
         if (fieldAccessChain.length == 0) {
             throw new IllegalArgumentException(String.format(
-                "The given \"fieldAccessChain\"=%s must not be empty.", formatFieldAccessChain(fieldAccessChain)));
+                    "The given \"fieldAccessChain\"=%s must not be empty.", formatFieldAccessChain(fieldAccessChain)));
         }
 
         String accessChain = fieldAccessChain[0];
@@ -172,7 +172,7 @@ public class LegacyStructRegistry {
 
         if (!match) {
             throw new IllegalArgumentException(String.format(
-                "Can't find a field (from component \"%s\") that matches the \"fieldAccessChain\"=%s.",
+                    "Can't find a field (from component \"%s\") that matches the \"fieldAccessChain\"=%s.",
                     name, formatFieldAccessChain(fieldAccessChain)));
         }
 
@@ -196,23 +196,23 @@ public class LegacyStructRegistry {
 
                 if (fieldAccessChain.length != 1) {
                     throw new IllegalArgumentException(String.format(
-                        "The given \"fieldAccessChain\"=%s provides redundant terms after the deepest field (for component \"%s\").",
-                        formatFieldAccessChain(fieldAccessChain), name));
+                            "The given \"fieldAccessChain\"=%s provides redundant terms after the deepest field (for component \"%s\").",
+                            formatFieldAccessChain(fieldAccessChain), name));
                 }
 
                 return ordinal;
             } else {
                 if (fieldAccessChain.length == 1) {
                     throw new IllegalArgumentException(String.format(
-                        "The given \"fieldAccessChain\"=%s can't reach the deepest field (for component \"%s\").",
-                        formatFieldAccessChain(fieldAccessChain), name));
+                            "The given \"fieldAccessChain\"=%s can't reach the deepest field (for component \"%s\").",
+                            formatFieldAccessChain(fieldAccessChain), name));
                 }
 
                 if (fieldAccessChain.length != 2) {
                     throw new IllegalArgumentException(String.format(
-                        "The given \"fieldAccessChain\"=%s provides redundant terms after the deepest field (for component \"%s\").",
-                        formatFieldAccessChain(fieldAccessChain),
-                        name));
+                            "The given \"fieldAccessChain\"=%s provides redundant terms after the deepest field (for component \"%s\").",
+                            formatFieldAccessChain(fieldAccessChain),
+                            name));
                 }
 
                 String accessChain2 = fieldAccessChain[1];
@@ -223,15 +223,15 @@ public class LegacyStructRegistry {
 
                 StringBuilder errorMsg = new StringBuilder();
                 errorMsg.append(String.format("The given \"fieldAccessChain\"=%s is invalid (for component \"%s\").",
-                    formatFieldAccessChain(fieldAccessChain),
-                    name));
+                        formatFieldAccessChain(fieldAccessChain),
+                        name));
                 errorMsg.append(String.format(" Failed to query the ordinal offset of \"%s\" in the scalar type \"%s\".",
-                    fieldAccessChain[1],
-                    fieldDef.scalarType));
+                        fieldAccessChain[1],
+                        fieldDef.scalarType));
                 if (Arrays.stream(fieldDef.scalarType.fieldNames).noneMatch((str -> str.equals(accessChain2)))) {
                     errorMsg.append(String.format(" The scalar type \"%s\" doesn't contain field \"%s\".",
-                        fieldDef.scalarType,
-                        fieldAccessChain[1]));
+                            fieldDef.scalarType,
+                            fieldAccessChain[1]));
                 }
 
                 throw new IllegalArgumentException(errorMsg.toString());
@@ -239,9 +239,9 @@ public class LegacyStructRegistry {
         } else {
             if (fieldAccessChain.length == 1) {
                 throw new IllegalArgumentException(String.format(
-                    "The given \"fieldAccessChain\"=%s can't reach the deepest field (for component \"%s\").",
-                    formatFieldAccessChain(fieldAccessChain),
-                    name));
+                        "The given \"fieldAccessChain\"=%s can't reach the deepest field (for component \"%s\").",
+                        formatFieldAccessChain(fieldAccessChain),
+                        name));
             }
 
             String[] newFieldAccessChain = new String[fieldAccessChain.length - 1];
@@ -334,7 +334,7 @@ public class LegacyStructRegistry {
                 case SCALAR -> {
                     unitCount = FlattenedScalarType.flattenedUnitCount(fieldDef.scalarType);
                     _args = fieldDef.scalarType.flattenScalar(
-                        structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName));
+                            structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName));
                 }
                 case STRUCT -> {
                     unitCount = flattenedUnitCount(fieldDef.structTypeName);

@@ -54,19 +54,19 @@ final class JobDefinition {
         }
 
         Preconditions.checkArgument(externalData != null,
-            "Argument \"externalData\" must not be null since there are %s external data queries.", externalBindings.length);
+                "Argument \"externalData\" must not be null since there are %s external data queries.", externalBindings.length);
 
         Object[] values = new Object[externalBindings.length];
         for (int i = 0; i < externalBindings.length; i++) {
             ExternalBinding binding = externalBindings[i];
             String key = binding.key;
             Preconditions.checkArgument(externalData.containsKey(key),
-                "Missing the entry \"%s\" from \"externalData\".", key);
+                    "Missing the entry \"%s\" from \"externalData\".", key);
 
             Object value = externalData.get(key);
             if (value != null ? !binding.valueType.isInstance(value) : binding.primitive) {
                 throw new IllegalArgumentException("External data \"" + key + "\" for " + binding.target
-                    + " requires " + binding.valueType.getName() + ".");
+                        + " requires " + binding.valueType.getName() + ".");
             }
 
             values[i] = value;

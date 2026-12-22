@@ -47,16 +47,16 @@ public final class TerrainCpuPipelineScheduler implements UpdateScheduler {
             Executor systemFlowExecutor) {
 
         this(terrainFsm, chunkPrioritizationSystem, meshletDestroySystem, chunkMeshletGenSystem,
-            chunkMeshletGenSystem.getSystem()::setLod, systemFlowExecutor);
+                chunkMeshletGenSystem.getSystem()::setLod, systemFlowExecutor);
     }
 
     TerrainCpuPipelineScheduler(
-        TerrainCpuPipelineFSM terrainFsm,
-        SystemExeFlowGraph chunkPrioritizationSystem,
-        SystemExeFlowGraph meshletDestroySystem,
-        SystemExeFlowGraph chunkMeshletGenSystem,
-        IntConsumer setLod,
-        Executor systemFlowExecutor) {
+            TerrainCpuPipelineFSM terrainFsm,
+            SystemExeFlowGraph chunkPrioritizationSystem,
+            SystemExeFlowGraph meshletDestroySystem,
+            SystemExeFlowGraph chunkMeshletGenSystem,
+            IntConsumer setLod,
+            Executor systemFlowExecutor) {
 
         this.terrainFsm = terrainFsm;
         this.chunkPrioritizationSystem = chunkPrioritizationSystem;
@@ -94,7 +94,7 @@ public final class TerrainCpuPipelineScheduler implements UpdateScheduler {
 
             pending.join();
             Preconditions.checkState(terrainFsm.getState() == pendingStage,
-                "The terrain stage changed while its flow was running.");
+                    "The terrain stage changed while its flow was running.");
 
             terrainFsm.next();
             pending = null;

@@ -32,9 +32,9 @@ final class ClassScanUtils {
         }
 
         try (ScanResult scanResult = new ClassGraph()
-            .enableAllInfo()
-            .acceptPackages(packages.toArray(new String[0]))
-            .scan()) {
+                .enableAllInfo()
+                .acceptPackages(packages.toArray(new String[0]))
+                .scan()) {
             for (ClassInfo classInfo : scanResult.getClassesWithAnnotation(annotation)) {
                 allClassInfos.put(classInfo.getName(), classInfo);
             }

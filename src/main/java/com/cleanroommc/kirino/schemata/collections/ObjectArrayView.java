@@ -83,8 +83,8 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
      */
     @NonNull
     public static <TValue> ObjectArrayView<TValue> copyOf(
-        @NonNull Collection<? extends @NonNull TValue> collection,
-        @NonNull IntFunction<TValue @NonNull []> arrayFactory) {
+            @NonNull Collection<? extends @NonNull TValue> collection,
+            @NonNull IntFunction<TValue @NonNull []> arrayFactory) {
 
         Preconditions.checkNotNull(collection);
         Preconditions.checkNotNull(arrayFactory);

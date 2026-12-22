@@ -27,10 +27,10 @@ public class StructRegistryBenchmark {
     @Setup
     public void setup() {
         classes = new Class<?>[]{
-            Fixture0.class, Fixture1.class, Fixture2.class, Fixture3.class,
-            Fixture4.class, Fixture5.class, Fixture6.class, Fixture7.class,
-            Fixture8.class, Fixture9.class, Fixture10.class, Fixture11.class,
-            Fixture12.class, Fixture13.class, Fixture14.class, Fixture15.class};
+                Fixture0.class, Fixture1.class, Fixture2.class, Fixture3.class,
+                Fixture4.class, Fixture5.class, Fixture6.class, Fixture7.class,
+                Fixture8.class, Fixture9.class, Fixture10.class, Fixture11.class,
+                Fixture12.class, Fixture13.class, Fixture14.class, Fixture15.class};
         names = new String[classes.length];
         MemberLayout layout = new MemberLayout("value");
         StructDef definition = new StructDef(new FieldDef(ScalarType.INT));

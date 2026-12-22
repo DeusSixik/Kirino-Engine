@@ -44,9 +44,9 @@ public interface EntityCommands {
      */
     @NonNull
     CleanEntityHandle createEntity(
-        @Nullable EntityDestroyCallback destroyCallback,
-        @Nullable EntityCreateCallback createCallback,
-        @NonNull CleanComponent @NonNull ... components);
+            @Nullable EntityDestroyCallback destroyCallback,
+            @Nullable EntityCreateCallback createCallback,
+            @NonNull CleanComponent @NonNull ... components);
 
     /**
      * Queues destruction and marks the entity as pending removal on acceptance.

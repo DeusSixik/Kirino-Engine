@@ -19,21 +19,21 @@ final class ScalarCodec {
             case VEC2 -> new Vector2f(values.getFloat(start, row), values.getFloat(start + 1, row));
             case VEC3 -> new Vector3f(values.getFloat(start, row), values.getFloat(start + 1, row), values.getFloat(start + 2, row));
             case VEC4 -> new Vector4f(
-                values.getFloat(start, row), values.getFloat(start + 1, row),
-                values.getFloat(start + 2, row), values.getFloat(start + 3, row));
+                    values.getFloat(start, row), values.getFloat(start + 1, row),
+                    values.getFloat(start + 2, row), values.getFloat(start + 3, row));
             case MAT3 -> new Matrix3f(
-                values.getFloat(start, row), values.getFloat(start + 1, row), values.getFloat(start + 2, row),
-                values.getFloat(start + 3, row), values.getFloat(start + 4, row), values.getFloat(start + 5, row),
-                values.getFloat(start + 6, row), values.getFloat(start + 7, row), values.getFloat(start + 8, row));
+                    values.getFloat(start, row), values.getFloat(start + 1, row), values.getFloat(start + 2, row),
+                    values.getFloat(start + 3, row), values.getFloat(start + 4, row), values.getFloat(start + 5, row),
+                    values.getFloat(start + 6, row), values.getFloat(start + 7, row), values.getFloat(start + 8, row));
             case MAT4 -> new Matrix4f(
-                values.getFloat(start, row), values.getFloat(start + 1, row),
-                values.getFloat(start + 2, row), values.getFloat(start + 3, row),
-                values.getFloat(start + 4, row), values.getFloat(start + 5, row),
-                values.getFloat(start + 6, row), values.getFloat(start + 7, row),
-                values.getFloat(start + 8, row), values.getFloat(start + 9, row),
-                values.getFloat(start + 10, row), values.getFloat(start + 11, row),
-                values.getFloat(start + 12, row), values.getFloat(start + 13, row),
-                values.getFloat(start + 14, row), values.getFloat(start + 15, row));
+                    values.getFloat(start, row), values.getFloat(start + 1, row),
+                    values.getFloat(start + 2, row), values.getFloat(start + 3, row),
+                    values.getFloat(start + 4, row), values.getFloat(start + 5, row),
+                    values.getFloat(start + 6, row), values.getFloat(start + 7, row),
+                    values.getFloat(start + 8, row), values.getFloat(start + 9, row),
+                    values.getFloat(start + 10, row), values.getFloat(start + 11, row),
+                    values.getFloat(start + 12, row), values.getFloat(start + 13, row),
+                    values.getFloat(start + 14, row), values.getFloat(start + 15, row));
         };
     }
 

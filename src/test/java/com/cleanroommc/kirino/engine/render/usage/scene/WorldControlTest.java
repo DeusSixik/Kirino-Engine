@@ -29,13 +29,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class WorldControlTest {
 
     private static final MethodHandle LOAD = ReflectionUtils.getFieldGetter(
-        ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
+            ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
     private static final MethodHandle UNLOAD = ReflectionUtils.getFieldGetter(
-        ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class);
+            ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class);
     private static final MethodHandle SET_LOAD = ReflectionUtils.getFieldSetter(
-        ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
+            ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
     private static final MethodHandle CHUNKS = ReflectionUtils.getFieldGetter(
-        ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class);
+            ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class);
 
     @TempDir
     Path home;
@@ -131,8 +131,8 @@ class WorldControlTest {
 
     @SuppressWarnings("unchecked")
     private static BiConsumer<Integer, Integer> callback(
-        MethodHandle getter,
-        ChunkProviderClient provider) throws Throwable {
+            MethodHandle getter,
+            ChunkProviderClient provider) throws Throwable {
 
         return (BiConsumer<Integer, Integer>) getter.invokeExact(provider);
     }
@@ -150,24 +150,24 @@ class WorldControlTest {
         final AtomicReference<ChunkProviderClient> boundProvider = new AtomicReference<>();
         final WorldControlFSM fsm = new WorldControlFSM();
         final EntityManager manager = (EntityManager) Proxy.newProxyInstance(getClass().getClassLoader(),
-            new Class<?>[]{EntityManager.class}, (proxy, method, args) -> {
-                if (method.getName().equals("createEntity")) {
-                    creates.incrementAndGet();
-                    return Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{CleanEntityHandle.class},
-                        (handle, operation, values) -> {
-                            if (operation.getName().equals("tryDestroy")) {
-                                destroys.incrementAndGet();
-                                return true;
-                            }
+                new Class<?>[]{EntityManager.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("createEntity")) {
+                        creates.incrementAndGet();
+                        return Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{CleanEntityHandle.class},
+                                (handle, operation, values) -> {
+                                    if (operation.getName().equals("tryDestroy")) {
+                                        destroys.incrementAndGet();
+                                        return true;
+                                    }
 
-                            throw new AssertionError(operation.getName());
-                        });
-                }
+                                    throw new AssertionError(operation.getName());
+                                });
+                    }
 
-                throw new AssertionError(method.getName());
-            });
+                    throw new AssertionError(method.getName());
+                });
         final WorldControl control = new WorldControl(new TerrainCpuPipelineFSM(), new MeshletGpuPipelineFSM(), fsm,
-            manager, null, null, world -> {
-            }, boundProvider::set);
+                manager, null, null, world -> {
+                }, boundProvider::set);
     }
 }

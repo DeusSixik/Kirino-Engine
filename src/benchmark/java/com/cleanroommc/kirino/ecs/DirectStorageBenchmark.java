@@ -28,7 +28,7 @@ public class DirectStorageBenchmark {
         com.cleanroommc.common.CleanroomEnvironment.setSide(net.minecraftforge.fml.relauncher.Side.CLIENT);
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("child", Child.class, new MemberLayout("seed", "flag"),
-            new StructDef(new FieldDef(ScalarType.LONG), new FieldDef(ScalarType.BOOL)));
+                new StructDef(new FieldDef(ScalarType.LONG), new FieldDef(ScalarType.BOOL)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
         for (ScalarType type : ScalarType.values()) {
@@ -39,7 +39,7 @@ public class DirectStorageBenchmark {
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("value", Value.class, new MemberLayout("id", "mass", "position", "child", "matrix"),
-            "INT", "FLOAT", "VEC3", "child", "MAT4");
+                "INT", "FLOAT", "VEC3", "child", "MAT4");
         registry.lock();
         direct = new HeapPool(registry, List.of(Value.class), 16);
         boxed = new BoxedHeapPool(registry, List.of(Value.class), 16, 16, 16);
@@ -56,7 +56,7 @@ public class DirectStorageBenchmark {
         directID = direct.getArray(Value.class, "id");
         boxedID = boxed.getArray(Value.class, "id");
         if (!Arrays.equals(registry.flattenComponent(direct.getComponent(1000, Value.class)),
-            registry.flattenComponent(boxed.getComponent(1000, Value.class)))) {
+                registry.flattenComponent(boxed.getComponent(1000, Value.class)))) {
             throw new IllegalStateException("Different component values.");
         }
     }

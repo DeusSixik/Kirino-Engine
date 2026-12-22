@@ -29,17 +29,17 @@ final class SchemaCompiler {
      * @throws IllegalArgumentException If member metadata is inconsistent or a nested struct cannot be resolved.
      */
     public static SchemaLayout compile(
-        String name,
-        Class<?> javaClass,
-        List<FieldDef> definitions,
-        MemberLayout memberLayout,
-        Function<String, SchemaLayout> structs) {
+            String name,
+            Class<?> javaClass,
+            List<FieldDef> definitions,
+            MemberLayout memberLayout,
+            Function<String, SchemaLayout> structs) {
 
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(javaClass);
         Preconditions.checkNotNull(structs);
         Preconditions.checkArgument(definitions.size() == memberLayout.fieldNames.size(),
-            "Field names and definitions have different lengths in \"%s\".", name);
+                "Field names and definitions have different lengths in \"%s\".", name);
 
         List<SchemaLayout.Member> members = new ObjectArrayList<>();
         List<SchemaLayout.Column> columns = new ObjectArrayList<>();
@@ -49,7 +49,7 @@ final class SchemaCompiler {
         for (int i = 0; i < definitions.size(); i++) {
             String fieldName = fieldNames[i];
             Preconditions.checkArgument(paths.putIfAbsent(fieldName, new MutableNode()) == null,
-                "Duplicate field \"%s\" in \"%s\".", fieldName, name);
+                    "Duplicate field \"%s\" in \"%s\".", fieldName, name);
 
             FieldDef definition = definitions.get(i);
             SchemaLayout nested = definition.fieldKind == FieldKind.STRUCT ? structs.apply(definition.structTypeName) : null;
@@ -61,7 +61,7 @@ final class SchemaCompiler {
                     path[0] = fieldName;
                     System.arraycopy(nestedPath, 0, path, 1, nestedPath.length);
                     addColumn(ObjectArrayView.copyOf(path),
-                        column.type(), columns, counts, paths);
+                            column.type(), columns, counts, paths);
                 }
             } else if (definition.fieldKind == FieldKind.SCALAR) {
                 ScalarType scalar = definition.scalarType;
@@ -89,11 +89,11 @@ final class SchemaCompiler {
     }
 
     private static void addColumn(
-        ObjectArrayView<String> path,
-        FlattenedScalarType type,
-        List<SchemaLayout.Column> columns,
-        int[] counts,
-        Map<String, MutableNode> paths) {
+            ObjectArrayView<String> path,
+            FlattenedScalarType type,
+            List<SchemaLayout.Column> columns,
+            int[] counts,
+            Map<String, MutableNode> paths) {
 
         SchemaLayout.Column column = new SchemaLayout.Column(path, type, columns.size(), counts[type.ordinal()]++);
         columns.add(column);
@@ -110,7 +110,7 @@ final class SchemaCompiler {
     private static Map<String, SchemaLayout.PathNode> freeze(Map<String, MutableNode> nodes) {
         Map<String, SchemaLayout.PathNode> result = new Object2ObjectLinkedOpenHashMap<>();
         nodes.forEach((name, node) -> result.put(name,
-            new SchemaLayout.PathNode(freeze(node.children), node.column)));
+                new SchemaLayout.PathNode(freeze(node.children), node.column)));
         return result;
     }
 

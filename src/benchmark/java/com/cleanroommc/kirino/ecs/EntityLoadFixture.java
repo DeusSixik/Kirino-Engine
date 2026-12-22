@@ -39,14 +39,14 @@ final class EntityLoadFixture {
         fields.lock();
         registry = new ComponentRegistry(fields);
         registry.registerComponent("small", Small.class, new MemberLayout("id", "mass", "seed", "flag"),
-            "int", "float", "long", "bool");
+                "int", "float", "long", "bool");
         registry.registerComponent("allocation_marker", Marker.class, new MemberLayout());
         if (schema.equals("meshlet")) {
             ComponentScanningEvent event = new ComponentScanningEvent();
             event.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
             for (var plan : ComponentScanningHelper.scanComponentClasses(event, fields)) {
                 registry.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
-                    plan.memberLayout(), plan.fieldTypeNames());
+                        plan.memberLayout(), plan.fieldTypeNames());
             }
 
             MeshletComponent meshlet = new MeshletComponent();

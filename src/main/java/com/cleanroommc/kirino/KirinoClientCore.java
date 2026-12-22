@@ -501,7 +501,7 @@ public final class KirinoClientCore {
                 EcsDebugCommand command = new EcsDebugCommand(KirinoCommonCore::ecsRuntime);
                 Method onRenderTick = EcsDebugCommand.class.getMethod("onRenderTick", TickEvent.RenderTickEvent.class);
                 registerMethod.invoke(MinecraftForge.EVENT_BUS, TickEvent.RenderTickEvent.class, command, onRenderTick,
-                    Loader.instance().getMinecraftModContainer());
+                        Loader.instance().getMinecraftModContainer());
                 ClientCommandHandler.instance.registerCommand(command);
             }
         } catch (Throwable throwable) {

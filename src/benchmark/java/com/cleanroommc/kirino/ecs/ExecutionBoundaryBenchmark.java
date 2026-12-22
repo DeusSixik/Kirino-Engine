@@ -68,7 +68,7 @@ public class ExecutionBoundaryBenchmark {
         expected.future().join();
         actual.future().join();
         if (expected.totalThreadCount() != (entityCount == 0 ? 0 : 1)
-            || actual.totalThreadCount() != expected.totalThreadCount() || actual.async()) {
+                || actual.totalThreadCount() != expected.totalThreadCount() || actual.async()) {
             throw new IllegalStateException("Invalid execution boundary.");
         }
 

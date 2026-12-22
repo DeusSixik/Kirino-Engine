@@ -32,9 +32,9 @@ class LegacyJobRegistry {
 
     @NonNull
     private JobDataInjector genParallelJobDataInjector(
-        @NonNull Class<? extends ParallelJob> clazz,
-        @NonNull String fieldName,
-        @NonNull Class<?> fieldClass) {
+            @NonNull Class<? extends ParallelJob> clazz,
+            @NonNull String fieldName,
+            @NonNull Class<?> fieldClass) {
 
         MethodHandle setter = ReflectionUtils.getFieldSetter(clazz, fieldName, fieldClass);
         Preconditions.checkNotNull(setter);
@@ -47,10 +47,10 @@ class LegacyJobRegistry {
         CallSite callSite;
         try {
             callSite = LambdaMetafactory.metafactory(MethodHandles.lookup(), "inject",
-                MethodType.methodType(JobDataInjector.class, MethodHandle.class),
-                setterType.erase(),
-                MethodHandles.exactInvoker(setter.type()),
-                setterType);
+                    MethodType.methodType(JobDataInjector.class, MethodHandle.class),
+                    setterType.erase(),
+                    MethodHandles.exactInvoker(setter.type()),
+                    setterType);
         } catch (LambdaConversionException e) {
             throw new RuntimeException(e);
         }
@@ -71,10 +71,10 @@ class LegacyJobRegistry {
         CallSite callSite;
         try {
             callSite = LambdaMetafactory.metafactory(MethodHandles.lookup(), "instantiate",
-                MethodType.methodType(JobInstantiator.class, MethodHandle.class),
-                ctorType.erase(),
-                MethodHandles.exactInvoker(ctorType),
-                ctorType);
+                    MethodType.methodType(JobInstantiator.class, MethodHandle.class),
+                    ctorType.erase(),
+                    MethodHandles.exactInvoker(ctorType),
+                    ctorType);
         } catch (LambdaConversionException e) {
             throw new RuntimeException(e);
         }
@@ -91,7 +91,7 @@ class LegacyJobRegistry {
             clazz.getConstructor();
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(
-                "Parallel job class \"" + clazz.getName() + "\" is missing a default constructor with no parameters.", e);
+                    "Parallel job class \"" + clazz.getName() + "\" is missing a default constructor with no parameters.", e);
         }
 
         // TODO: Rework THIS
@@ -107,32 +107,32 @@ class LegacyJobRegistry {
             if (field.isAnnotationPresent(JobDataQuery.class) && !Modifier.isStatic(field.getModifiers())) {
                 if (PrimitiveArray.class != field.getType()) {
                     throw new RuntimeException(exceptionText,
-                        new IllegalStateException(
-                            "PrimitiveArray must be the type of the JobDataQuery-annotated field \""
-                                + field.getName() + "\"."));
+                            new IllegalStateException(
+                                    "PrimitiveArray must be the type of the JobDataQuery-annotated field \""
+                                            + field.getName() + "\"."));
                 }
 
                 JobDataQuery jobDataQuery = field.getAnnotation(JobDataQuery.class);
 
                 if (!CleanComponent.class.isAssignableFrom(jobDataQuery.componentClass())) {
                     throw new RuntimeException(exceptionText,
-                        new IllegalStateException(
-                            "CleanComponent must be assignable from JobDataQuery#componentClass() \""
-                                + jobDataQuery.componentClass().getName() + "\"."));
+                            new IllegalStateException(
+                                    "CleanComponent must be assignable from JobDataQuery#componentClass() \""
+                                            + jobDataQuery.componentClass().getName() + "\"."));
                 }
 
                 if (jobDataQuery.componentClass() == CleanComponent.class) {
                     throw new RuntimeException(exceptionText,
-                        new IllegalStateException(
-                            "JobDataQuery#componentClass() \""
-                                + jobDataQuery.componentClass().getName() + "\" must not be CleanComponent itself."));
+                            new IllegalStateException(
+                                    "JobDataQuery#componentClass() \""
+                                            + jobDataQuery.componentClass().getName() + "\" must not be CleanComponent itself."));
                 }
 
                 if (!componentRegistry.componentExists(jobDataQuery.componentClass().asSubclass(CleanComponent.class))) {
                     throw new RuntimeException(exceptionText,
-                        new IllegalStateException(
-                            "JobDataQuery#componentClass() \""
-                                + jobDataQuery.componentClass().getName() + "\" isn't registered in the component registry."));
+                            new IllegalStateException(
+                                    "JobDataQuery#componentClass() \""
+                                            + jobDataQuery.componentClass().getName() + "\" isn't registered in the component registry."));
                 }
 
                 String componentName = componentRegistry.getComponentName(jobDataQuery.componentClass().asSubclass(CleanComponent.class));

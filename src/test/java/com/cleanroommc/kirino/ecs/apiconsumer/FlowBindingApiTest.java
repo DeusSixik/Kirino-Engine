@@ -66,9 +66,9 @@ class FlowBindingApiTest {
             CompletableFuture<Void> external = new CompletableFuture<>();
             ShadowedStep step = new ShadowedStep(runtime, external);
             var first = world.newSingleFlowBuilder(ShadowedStep.class)
-                .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
+                    .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
             var second = world.newSingleFlowBuilder(ShadowedStep.class)
-                .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
+                    .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
             CompletableFuture<Void> result = first.executeAsync(Runnable::run);
             try {
                 assertFalse(result.isDone());
@@ -93,7 +93,7 @@ class FlowBindingApiTest {
             ShadowedStep step = new ShadowedStep(runtime, CompletableFuture.completedFuture(null));
             step.register(external);
             var flow = CleanSystem.newSingleFlowBuilder(runtime.entityManager, runtime.jobScheduler, ShadowedStep.class)
-                .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
+                    .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
             assertThrows(IllegalStateException.class, flow::execute);
             assertEquals(0, step.updates.get());
             external.complete(null);
@@ -107,7 +107,7 @@ class FlowBindingApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             Step step = new Step(runtime);
             var flow = CleanSystem.newSingleFlowBuilder(runtime.entityManager, runtime.jobScheduler, Step.class)
-                .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
+                    .addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE).build();
             ArrayDeque<Runnable> queue = new ArrayDeque<>();
             var result = flow.executeAsync(queue::addLast);
             result.cancel(false);
@@ -137,9 +137,9 @@ class FlowBindingApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             List<String> events = new ArrayList<>();
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
-                .addBarrierNode("after", () -> events.add("old"))
-                .addTransition(new Step(runtime), SingleFlow.START_NODE, "after")
-                .addDummyTransition("after", SingleFlow.END_NODE);
+                    .addBarrierNode("after", () -> events.add("old"))
+                    .addTransition(new Step(runtime), SingleFlow.START_NODE, "after")
+                    .addDummyTransition("after", SingleFlow.END_NODE);
             var old = builder.build();
             var next = builder.addBarrierNode("after", () -> events.add("new")).build();
             old.execute();
@@ -153,10 +153,10 @@ class FlowBindingApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger after = new AtomicInteger();
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
-                .addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE);
+                    .addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE);
             var original = builder.build();
             builder.addBarrierNode("later", after::incrementAndGet)
-                .addDummyTransition(SingleFlow.START_NODE, "later");
+                    .addDummyTransition(SingleFlow.START_NODE, "later");
             assertThrows(IllegalStateException.class, builder::build);
             original.execute();
             assertEquals(0, after.get());
@@ -172,9 +172,9 @@ class FlowBindingApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class);
             assertThrows(NullPointerException.class,
-                () -> builder.addTransition(new Step(runtime), SingleFlow.START_NODE, "missing"));
+                    () -> builder.addTransition(new Step(runtime), SingleFlow.START_NODE, "missing"));
             assertDoesNotThrow(() -> builder.addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE)
-                .build().execute());
+                    .build().execute());
         }
     }
 
@@ -183,11 +183,11 @@ class FlowBindingApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class);
             assertThrows(IllegalArgumentException.class, () -> builder.addTransition(
-                new ShadowedStep(runtime, CompletableFuture.completedFuture(null)), SingleFlow.START_NODE, SingleFlow.END_NODE));
+                    new ShadowedStep(runtime, CompletableFuture.completedFuture(null)), SingleFlow.START_NODE, SingleFlow.END_NODE));
             Step step = new Step(runtime);
             builder.addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE);
             assertThrows(IllegalStateException.class,
-                () -> builder.addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE));
+                    () -> builder.addTransition(step, SingleFlow.START_NODE, SingleFlow.END_NODE));
             assertDoesNotThrow(() -> builder.build().execute());
         }
     }
@@ -197,8 +197,8 @@ class FlowBindingApiTest {
     void builderRejectsPathsThatViolateStartAndEndBarriers(String problem) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
-                .addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE)
-                .addBarrierNode("other", null);
+                    .addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE)
+                    .addBarrierNode("other", null);
             switch (problem) {
                 case "deadEnd" -> builder.addDummyTransition(SingleFlow.START_NODE, "other");
                 case "unreachable" -> builder.addDummyTransition("other", SingleFlow.END_NODE);
@@ -239,7 +239,7 @@ class FlowBindingApiTest {
             assertSame(expected.entityManager, entities);
             assertSame(expected.jobScheduler, scheduler);
             execution.updateExecutions(scheduler.executeParallelJob(entities,
-                RuntimeApiTest.IncrementJob.class, null, Runnable::run));
+                    RuntimeApiTest.IncrementJob.class, null, Runnable::run));
         }
     }
 

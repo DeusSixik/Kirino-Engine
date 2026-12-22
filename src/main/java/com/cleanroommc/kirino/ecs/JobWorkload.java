@@ -73,12 +73,12 @@ final class JobWorkload {
     }
 
     private long prepareMixed(
-        ParallelJob job,
-        PoolRows rows,
-        int firstRow,
-        int liveCount,
-        int common,
-        int firstEstimate) {
+            ParallelJob job,
+            PoolRows rows,
+            int firstRow,
+            int liveCount,
+            int common,
+            int firstEstimate) {
 
         int rowLimit = rows.limit;
         int[] nextFree = rows.nextFree;
@@ -116,7 +116,7 @@ final class JobWorkload {
         int estimate = job.estimateWorkload(row);
         if (estimate < 1) {
             throw new IllegalStateException("The estimated workload at \"index\"=" + row
-                + " must be greater than or equal to 1. (Parallel job class: " + job.getClass().getName() + ").");
+                    + " must be greater than or equal to 1. (Parallel job class: " + job.getClass().getName() + ").");
         }
 
         return estimate;

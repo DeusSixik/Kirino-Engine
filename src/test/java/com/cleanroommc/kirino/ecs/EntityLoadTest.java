@@ -128,7 +128,7 @@ class EntityLoadTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 4, 8})
     void concurrentProducersAndFlusherKeepProjectedCommandsCallbacksAndValuesConsistent(
-        int producers) throws Exception {
+            int producers) throws Exception {
 
         EntityManager entities = new EntityManager(registry());
         int perProducer = 1024;
@@ -229,7 +229,7 @@ class EntityLoadTest {
         event.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
         for (var plan : ComponentScanningHelper.scanComponentClasses(event, fields)) {
             components.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
-                plan.memberLayout(), plan.fieldTypeNames());
+                    plan.memberLayout(), plan.fieldTypeNames());
         }
 
         components.registerComponent("marker", Marker.class, new MemberLayout());

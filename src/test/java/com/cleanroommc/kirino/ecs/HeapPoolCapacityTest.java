@@ -135,7 +135,7 @@ class HeapPoolCapacityTest {
 
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(null,
-                context -> assertEquals(capacity, pool.getCurrentSize()), payload(i + 1000));
+                    context -> assertEquals(capacity, pool.getCurrentSize()), payload(i + 1000));
         }
 
         entities.flush();
@@ -160,7 +160,7 @@ class HeapPoolCapacityTest {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
         EntityManager entities = new EntityManager(registry, components ->
-            components.equals(List.of(Value.class)) ? source : new HeapPool(registry, components, 0));
+                components.equals(List.of(Value.class)) ? source : new HeapPool(registry, components, 0));
         CleanEntityHandle[] handles = new CleanEntityHandle[64];
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(payload(i));
@@ -193,7 +193,7 @@ class HeapPoolCapacityTest {
         ComponentRegistry registry = registry();
         assertThrows(IllegalArgumentException.class, () -> new HeapPool(registry, List.of(Value.class), -1));
         assertThrows(IllegalArgumentException.class,
-            () -> new HeapPool(registry, List.of(), PoolCapacity.MAX_CAPACITY + 1));
+                () -> new HeapPool(registry, List.of(), PoolCapacity.MAX_CAPACITY + 1));
     }
 
     private static CleanComponent[] payload(int value) {

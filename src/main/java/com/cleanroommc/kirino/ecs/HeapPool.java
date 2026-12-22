@@ -44,7 +44,7 @@ final class HeapPool extends ArchetypeDataPool {
             Class<? extends CleanComponent> type = components.get(i);
             ColumnBinding binding = new ColumnBinding(registry.getLayout(type), registry.getCodec(type), initSize, i);
             Preconditions.checkArgument(byClass.putIfAbsent(type, binding) == null,
-                "Duplicate component type \"%s\" in archetype.", type);
+                    "Duplicate component type \"%s\" in archetype.", type);
 
             bindings[i] = binding;
             allColumns.addAll(Arrays.asList(binding.columns));
@@ -95,7 +95,7 @@ final class HeapPool extends ArchetypeDataPool {
                 ColumnBinding binding = binding(component.getClass());
                 int index = binding.componentIndex;
                 Preconditions.checkArgument(insertionValues[index] == null,
-                    "Duplicate component type \"%s\".", component.getClass());
+                        "Duplicate component type \"%s\".", component.getClass());
 
                 binding.codec.validate(component);
                 insertionValues[index] = component;
@@ -136,9 +136,9 @@ final class HeapPool extends ArchetypeDataPool {
             Preconditions.checkArgument(addition == null, "REMOVE transfer doesn't accept an added component.");
         } else {
             Preconditions.checkArgument(
-                addition != null
-                    && addition.getClass() == plan.addition.layout.javaClass(),
-                "Added component doesn't match target archetype.");
+                    addition != null
+                            && addition.getClass() == plan.addition.layout.javaClass(),
+                    "Added component doesn't match target archetype.");
 
             plan.addition.codec.validate(addition);
         }
@@ -190,15 +190,15 @@ final class HeapPool extends ArchetypeDataPool {
                     missing = destination;
                 } else {
                     Preconditions.checkArgument(origin.layout == destination.layout,
-                        "Shared component layouts don't match.");
+                            "Shared component layouts don't match.");
 
                     count = Math.addExact(count, origin.columns.length);
                 }
             }
 
             Preconditions.checkArgument(
-                source.bindings.length == target.bindings.length + (missing == null ? 1 : -1),
-                "Transfer must add or remove exactly one component.");
+                    source.bindings.length == target.bindings.length + (missing == null ? 1 : -1),
+                    "Transfer must add or remove exactly one component.");
 
             addition = missing;
             sources = new HeapPrimitiveArray[count];
@@ -209,8 +209,8 @@ final class HeapPool extends ArchetypeDataPool {
                 if (origin != null) {
                     for (int column = 0; column < origin.columns.length; column++) {
                         Preconditions.checkArgument(
-                            origin.columns[column].type() == destination.columns[column].type(),
-                            "Shared column types don't match.");
+                                origin.columns[column].type() == destination.columns[column].type(),
+                                "Shared column types don't match.");
 
                         sources[offset] = origin.columns[column];
                         targets[offset] = destination.columns[column];
@@ -303,7 +303,7 @@ final class HeapPool extends ArchetypeDataPool {
     private ColumnBinding binding(Class<?> component) {
         ColumnBinding binding = byClass.get(Preconditions.checkNotNull(component));
         Preconditions.checkArgument(binding != null,
-            "Component type \"%s\" isn't stored in this archetype.", component);
+                "Component type \"%s\" isn't stored in this archetype.", component);
 
         return binding;
     }

@@ -56,7 +56,7 @@ class PreparedSchemaTest {
         componentEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
         for (var plan : ComponentScanningHelper.scanComponentClasses(componentEvent, fields)) {
             components.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
-                plan.memberLayout(), plan.fieldTypeNames());
+                    plan.memberLayout(), plan.fieldTypeNames());
         }
 
         components.lock();
@@ -70,7 +70,7 @@ class PreparedSchemaTest {
         JobRegistry jobs = new JobRegistry(components);
         jobs.registerParallelJob(com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class);
         for (JobDefinition.DataBinding binding : jobs.getDefinition(
-            com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class).dataBindings) {
+                com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class).dataBindings) {
             assertSame(components.getLayout(binding.component).resolve(binding.column.path().elements()), binding.column);
         }
     }
@@ -102,7 +102,7 @@ class PreparedSchemaTest {
         StructRegistry registry = new StructRegistry();
         registry.registerStructType("root", Root.class, new MemberLayout("leaf"), new StructDef(new FieldDef("leaf")));
         registry.registerStructType("leaf", Leaf.class, new MemberLayout("flag", "count"),
-            new StructDef(new FieldDef(ScalarType.BOOL), new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.BOOL), new FieldDef(ScalarType.INT)));
         registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
         registry.lock();
         assertEquals(2, registry.flattenedUnitCount("root"));
@@ -142,7 +142,7 @@ class PreparedSchemaTest {
         assertThrows(IllegalArgumentException.class, mismatch::lock);
         StructRegistry duplicates = new StructRegistry();
         duplicates.registerStructType("leaf", Leaf.class, new MemberLayout("count", "count"),
-            new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.INT)));
         assertThrows(IllegalArgumentException.class, duplicates::lock);
     }
 
@@ -151,7 +151,7 @@ class PreparedSchemaTest {
         for (String field : new String[]{"absent", "constant", "shared"}) {
             StructRegistry registry = new StructRegistry();
             registry.registerStructType("invalid", InvalidFields.class, new MemberLayout(field), new StructDef(
-                new FieldDef(ScalarType.INT)));
+                    new FieldDef(ScalarType.INT)));
             assertThrows(IllegalArgumentException.class, registry::lock, field);
         }
 
@@ -221,7 +221,7 @@ class PreparedSchemaTest {
     void codecSharedNestedLayoutCreatesIndependentObjects() {
         StructRegistry structs = structs();
         structs.registerStructType("pair", Pair.class, new MemberLayout("first", "second"),
-            new StructDef(new FieldDef("leaf"), new FieldDef("leaf")));
+                new StructDef(new FieldDef("leaf"), new FieldDef("leaf")));
         structs.lock();
         Object[] values = {true, 11, false, 22};
         Pair pair = (Pair) structs.newStruct("pair", values);
@@ -245,7 +245,7 @@ class PreparedSchemaTest {
         forward.lock();
         assertArrayEquals(new Object[]{9}, forward.flattenField(forward.newField("leaf", 9)));
         assertThrows(IllegalStateException.class,
-            () -> forward.registerFieldType("other", int.class, new FieldDef(ScalarType.INT)));
+                () -> forward.registerFieldType("other", int.class, new FieldDef(ScalarType.INT)));
     }
 
     @Test
@@ -297,7 +297,7 @@ class PreparedSchemaTest {
         ComponentRegistry components = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         components.registerComponent("first", EmptyComponent.class, new MemberLayout());
         assertThrows(IllegalArgumentException.class,
-            () -> components.registerComponent("second", EmptyComponent.class, new MemberLayout()));
+                () -> components.registerComponent("second", EmptyComponent.class, new MemberLayout()));
         assertFalse(components.componentExists("second"));
         assertEquals("first", components.getComponentName(EmptyComponent.class));
         assertEquals(1, components.getComponentDataMap().size());
@@ -324,7 +324,7 @@ class PreparedSchemaTest {
         assertEquals(7, roundTrip.id);
         assertEquals(99f, roundTrip.position.y, 0f);
         assertThrows(IllegalArgumentException.class,
-            () -> pool.getArray(TestComponent.class, components.getLayout(OtherComponent.class).resolve("value")));
+                () -> pool.getArray(TestComponent.class, components.getLayout(OtherComponent.class).resolve("value")));
         TestComponent replacement = component(55);
         pool.setComponent(10, replacement);
         assertEquals(55, pool.getArray(TestComponent.class, layout.resolve("id")).getInt(0));
@@ -373,11 +373,11 @@ class PreparedSchemaTest {
     }
 
     private static void assertColumn(
-        SchemaLayout layout,
-        String[] path,
-        FlattenedScalarType type,
-        int ordinal,
-        int typeIndex) {
+            SchemaLayout layout,
+            String[] path,
+            FlattenedScalarType type,
+            int ordinal,
+            int typeIndex) {
 
         SchemaLayout.Column column = layout.resolve(path);
         assertSame(type, column.type());
@@ -388,13 +388,13 @@ class PreparedSchemaTest {
     private static StructRegistry structs() {
         StructRegistry registry = new StructRegistry();
         registry.registerStructType("leaf", Leaf.class, new MemberLayout("flag", "count"),
-            new StructDef(new FieldDef(ScalarType.BOOL), new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.BOOL), new FieldDef(ScalarType.INT)));
         registry.registerStructType("root", Root.class, new MemberLayout("id", "leaf", "position", "mass"),
-            new StructDef(
-                new FieldDef(ScalarType.INT),
-                new FieldDef("leaf"),
-                new FieldDef(ScalarType.VEC3),
-                new FieldDef(ScalarType.FLOAT)));
+                new StructDef(
+                        new FieldDef(ScalarType.INT),
+                        new FieldDef("leaf"),
+                        new FieldDef(ScalarType.VEC3),
+                        new FieldDef(ScalarType.FLOAT)));
         return registry;
     }
 
@@ -409,8 +409,8 @@ class PreparedSchemaTest {
         fields.lock();
         ComponentRegistry components = new ComponentRegistry(fields);
         components.registerComponent("test", TestComponent.class,
-            new MemberLayout("id", "leaf", "position", "mass"),
-            "int", "leaf", "vec3", "float");
+                new MemberLayout("id", "leaf", "position", "mass"),
+                "int", "leaf", "vec3", "float");
         components.registerComponent("other", OtherComponent.class, new MemberLayout("value"), "float");
         components.lock();
         return components;

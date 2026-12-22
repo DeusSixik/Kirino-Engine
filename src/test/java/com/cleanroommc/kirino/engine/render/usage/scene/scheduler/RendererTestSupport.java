@@ -32,9 +32,9 @@ public final class RendererTestSupport {
     private static final MethodHandle NEW_LAYOUT = ReflectionUtils.getConstructor(ResourceLayout.class);
     private static final MethodHandle NEW_DEBUG = ReflectionUtils.getConstructor(DebugDataServiceLocator.class);
     private static final MethodHandle GET_TIMELINE = ReflectionUtils.getFieldGetter(KirinoClientDebug.class,
-        "meshletGpuTimeline", DebugDataHandle.class);
+            "meshletGpuTimeline", DebugDataHandle.class);
     private static final MethodHandle SET_TIMELINE = ReflectionUtils.getFieldSetter(KirinoClientDebug.class,
-        "meshletGpuTimeline", DebugDataHandle.class);
+            "meshletGpuTimeline", DebugDataHandle.class);
 
     public static void initializeConfig(Path home) throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);

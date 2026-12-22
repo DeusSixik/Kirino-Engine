@@ -32,10 +32,10 @@ public class EcsValidationBenchmark {
     public int ordinalWithEagerDiagnostics() {
         String[] path = paths[cursor++ & 1];
         Preconditions.checkArgument(path.length != 0,
-            "The given \"fieldAccessChain\"=%s must not be empty.", formatFieldAccessChain(path));
+                "The given \"fieldAccessChain\"=%s must not be empty.", formatFieldAccessChain(path));
         Preconditions.checkArgument(path[0].equals("first") || path[0].equals("second"),
-            "Can't find a field (from component \"%s\") that matches the \"fieldAccessChain\"=%s.",
-            "test", formatFieldAccessChain(path));
+                "Can't find a field (from component \"%s\") that matches the \"fieldAccessChain\"=%s.",
+                "test", formatFieldAccessChain(path));
 
         return components.getFieldOrdinal("test", path);
     }

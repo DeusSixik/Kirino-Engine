@@ -58,7 +58,7 @@ public class ExternalDataBindingBenchmark {
     @Benchmark
     public Object[] captureUnchecked() {
         Preconditions.checkArgument(input != null,
-            "Argument \"externalData\" must not be null since there are %s external data queries.", definition.externalBindings.length);
+                "Argument \"externalData\" must not be null since there are %s external data queries.", definition.externalBindings.length);
 
         Object[] values = new Object[definition.externalBindings.length];
         for (int i = 0; i < values.length; i++) {

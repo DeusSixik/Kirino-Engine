@@ -61,11 +61,11 @@ class Object2ObjectBiMapTest {
     }
 
     private static <K, V> void assertLockedMutators(
-        Object2ObjectBiMap<K, V> map,
-        K key,
-        V value,
-        K missingKey,
-        V missingValue) {
+            Object2ObjectBiMap<K, V> map,
+            K key,
+            V value,
+            K missingKey,
+            V missingValue) {
 
         List<Runnable> mutations = List.of(
                 () -> map.put(key, value),

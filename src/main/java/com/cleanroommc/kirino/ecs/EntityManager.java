@@ -78,7 +78,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         Archetype(ArchetypeKey key, List<Class<? extends CleanComponent>> components) {
             this.key = key;
             this.components = ObjectArrayView.copyOf(components,
-                size -> (Class<? extends CleanComponent>[]) new Class[size]);
+                    size -> (Class<? extends CleanComponent>[]) new Class[size]);
         }
     }
 
@@ -155,8 +155,8 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     }
 
     EntityManager(
-        ComponentRegistry componentRegistry,
-        Function<List<Class<? extends CleanComponent>>, ArchetypeDataPool> poolFactory) {
+            ComponentRegistry componentRegistry,
+            Function<List<Class<? extends CleanComponent>>, ArchetypeDataPool> poolFactory) {
 
         this.componentRegistry = Preconditions.checkNotNull(componentRegistry);
         this.poolFactory = Preconditions.checkNotNull(poolFactory);
@@ -439,9 +439,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         @Override
         @NonNull
         public CleanEntityHandle createEntity(
-            @Nullable EntityDestroyCallback destroyCallback,
-            @Nullable EntityCreateCallback createCallback,
-            @NonNull CleanComponent @NonNull ... components) {
+                @Nullable EntityDestroyCallback destroyCallback,
+                @Nullable EntityCreateCallback createCallback,
+                @NonNull CleanComponent @NonNull ... components) {
 
             synchronized (EntityManager.this) {
                 requireOpen();
@@ -535,10 +535,10 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
                 Slot slot = slot(command.index());
 
                 Preconditions.checkState(
-                    slot.generation == command.generation()
-                        && slot.state != State.FREE
-                        && slot.state != State.RETIRED,
-                    "Expired entity command at \"index\"=%s.", command.index());
+                        slot.generation == command.generation()
+                                && slot.state != State.FREE
+                                && slot.state != State.RETIRED,
+                        "Expired entity command at \"index\"=%s.", command.index());
 
                 switch (command.type()) {
                     case CREATE -> create(slot, command);
@@ -640,7 +640,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         Archetype old = slot.committed;
         Archetype target = archetypes.get(command.target());
         pool(target).addEntityFrom(command.index(), old.pool,
-            command.type() == EntityCommand.Type.ADD_COM ? command.component() : null);
+                command.type() == EntityCommand.Type.ADD_COM ? command.component() : null);
         old.pool.removeEntity(command.index());
         shrinkCandidates.add(old.pool);
         slot.committed = target;
@@ -655,9 +655,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     @Override
     @NonNull
     public synchronized CleanEntityHandle createEntity(
-        @Nullable EntityDestroyCallback destroyCallback,
-        @Nullable EntityCreateCallback createCallback,
-        @NonNull CleanComponent @NonNull ... components) {
+            @Nullable EntityDestroyCallback destroyCallback,
+            @Nullable EntityCreateCallback createCallback,
+            @NonNull CleanComponent @NonNull ... components) {
 
         requireAvailable();
 
@@ -675,9 +675,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      * @return A handle for the reserved generation.
      */
     private CleanEntityHandle createEntityInternal(
-        EntityDestroyCallback destroyCallback,
-        EntityCreateCallback createCallback,
-        CleanComponent[] components) {
+            EntityDestroyCallback destroyCallback,
+            EntityCreateCallback createCallback,
+            CleanComponent[] components) {
 
         Preconditions.checkNotNull(components);
 
@@ -705,7 +705,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
 
         CleanEntityHandle handle = new CleanEntityHandle(this, index, slot.generation);
         commands.add(new EntityCommand(index, slot.generation, EntityCommand.Type.CREATE,
-            values, null, null, target.key));
+                values, null, null, target.key));
         if (index == slotCount) {
             slots[slotCount++] = slot;
         } else {
@@ -733,7 +733,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
 
     private void enqueueDestroy(int index, Slot slot) {
         commands.add(new EntityCommand(index, slot.generation, EntityCommand.Type.DESTROY,
-            null, null, null, null));
+                null, null, null, null));
         slot.state = State.PENDING_DESTROY;
     }
 
@@ -757,7 +757,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
 
         validate(component);
         commands.add(new EntityCommand(index, slot.generation, EntityCommand.Type.SET_COM,
-            null, component, component.getClass(), null));
+                null, component, component.getClass(), null));
         return true;
     }
 
@@ -784,7 +784,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         types.add(component.getClass());
         Archetype target = archetype(types);
         commands.add(new EntityCommand(index, slot.generation, EntityCommand.Type.ADD_COM,
-            null, component, component.getClass(), target.key));
+                null, component, component.getClass(), target.key));
         slot.projected = target;
         return true;
     }
@@ -811,14 +811,14 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         types.removeIf(type -> type == component);
         Archetype target = archetype(types);
         commands.add(new EntityCommand(index, slot.generation, EntityCommand.Type.REMOVE_COM,
-            null, null, component, target.key));
+                null, null, component, target.key));
         slot.projected = target;
         return true;
     }
 
     synchronized boolean isValid(int index, int generation) {
         return lifecycle.state() == CleanECSRuntime.State.RUNNING
-            && failure == null && index >= 0 && index < slotCount && acceptsCommands(slots[index], generation);
+                && failure == null && index >= 0 && index < slotCount && acceptsCommands(slots[index], generation);
     }
 
     synchronized boolean contains(int index, int generation, Class<? extends CleanComponent> component) {
@@ -832,7 +832,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         requireAvailable();
         Preconditions.checkNotNull(component);
         Preconditions.checkState(executions == 0,
-            "Cannot read component copies while jobs use this entity manager.");
+                "Cannot read component copies while jobs use this entity manager.");
 
         if (!isAlive(index, generation) || !slots[index].committed.key.contains(component)) {
             return Optional.empty();
@@ -843,8 +843,8 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
 
     synchronized boolean isAlive(int index, int generation) {
         return lifecycle.state() == CleanECSRuntime.State.RUNNING
-            && failure == null && index >= 0 && index < slotCount
-            && slots[index].generation == generation && slots[index].state == State.ALIVE;
+                && failure == null && index >= 0 && index < slotCount
+                && slots[index].generation == generation && slots[index].state == State.ALIVE;
     }
 
     synchronized int getLatestGeneration(int entityID) {
@@ -973,9 +973,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         }
 
         private PrimitiveArray field(
-            Class<? extends CleanComponent> component,
-            String[] path,
-            PrimitiveArrayType expected) {
+                Class<? extends CleanComponent> component,
+                String[] path,
+                PrimitiveArrayType expected) {
 
             checkPoolNull();
 

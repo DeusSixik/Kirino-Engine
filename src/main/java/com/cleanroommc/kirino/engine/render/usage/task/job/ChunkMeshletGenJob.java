@@ -307,11 +307,11 @@ public class ChunkMeshletGenJob implements ParallelJob {
     }
 
     void regionGrowing(
-        int[][][] faceMask,
-        boolean[][][] visited,
-        ChunkCluster chunkCluster,
-        EntityCommands commands,
-        BufferBuilder bufferBuilder) {
+            int[][][] faceMask,
+            boolean[][][] visited,
+            ChunkCluster chunkCluster,
+            EntityCommands commands,
+            BufferBuilder bufferBuilder) {
 
         for (int x = 0; x < 16; x++) {
             for (int y = 0; y < 16; y++) {

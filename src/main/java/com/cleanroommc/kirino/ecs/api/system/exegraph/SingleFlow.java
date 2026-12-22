@@ -76,8 +76,8 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
      */
     @NonNull
     public static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(
-        @NonNull CleanWorld world,
-        @NonNull Class<T> clazz) {
+            @NonNull CleanWorld world,
+            @NonNull Class<T> clazz) {
 
         return Preconditions.checkNotNull(world).newSingleFlowBuilder(Preconditions.checkNotNull(clazz));
     }

@@ -41,9 +41,9 @@ final class ColumnBinding implements PrimitiveValues {
     PrimitiveArray column(SchemaLayout.Column column) {
         Preconditions.checkNotNull(column);
         Preconditions.checkArgument(
-            column.ordinal() < columns.length
-                && layout.columns().elements()[column.ordinal()] == column,
-            "Column doesn't belong to \"%s\".", layout.name());
+                column.ordinal() < columns.length
+                        && layout.columns().elements()[column.ordinal()] == column,
+                "Column doesn't belong to \"%s\".", layout.name());
 
         return columns[column.ordinal()];
     }

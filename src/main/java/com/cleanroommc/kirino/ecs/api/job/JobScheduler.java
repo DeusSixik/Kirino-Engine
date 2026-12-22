@@ -76,10 +76,10 @@ public final class JobScheduler {
      */
     @NonNull
     public ExecutionHandle executeParallelJob(
-        @NonNull EntityManager entityManager,
-        @NonNull Class<? extends ParallelJob> job,
-        @Nullable Map<@NonNull String, @Nullable Object> externalData,
-        @NonNull Executor workers) {
+            @NonNull EntityManager entityManager,
+            @NonNull Class<? extends ParallelJob> job,
+            @Nullable Map<@NonNull String, @Nullable Object> externalData,
+            @NonNull Executor workers) {
 
         Preconditions.checkNotNull(entityManager);
         Preconditions.checkNotNull(job);
@@ -96,20 +96,20 @@ public final class JobScheduler {
             try {
                 Class<?> implementation = Class.forName("com.cleanroommc.kirino.ecs.JobExecutor");
                 MethodHandle execute = Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation,
-                    "executeParallelJob", ExecutionHandle.class, EntityManager.class, Class.class, Map.class, Executor.class));
+                        "executeParallelJob", ExecutionHandle.class, EntityManager.class, Class.class, Map.class, Executor.class));
                 DELEGATE = new Delegate(execute.asType(MethodType.methodType(ExecutionHandle.class,
-                    Object.class, EntityManager.class, Class.class, Map.class, Executor.class)));
+                        Object.class, EntityManager.class, Class.class, Map.class, Executor.class)));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }
         }
 
         private static ExecutionHandle execute(
-            Object executor,
-            EntityManager entities,
-            Class<? extends ParallelJob> job,
-            Map<String, Object> externalData,
-            Executor workers) {
+                Object executor,
+                EntityManager entities,
+                Class<? extends ParallelJob> job,
+                Map<String, Object> externalData,
+                Executor workers) {
 
             try {
                 return (ExecutionHandle) DELEGATE.execute.invokeExact(executor, entities, job, externalData, workers);

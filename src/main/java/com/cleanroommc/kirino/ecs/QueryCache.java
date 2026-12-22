@@ -24,8 +24,8 @@ final class QueryCache {
     private final Entry[] entries = new Entry[CAPACITY];
 
     static int hash(
-        ReferenceSet<Class<? extends CleanComponent>> required,
-        ReferenceSet<Class<? extends CleanComponent>> excluded) {
+            ReferenceSet<Class<? extends CleanComponent>> required,
+            ReferenceSet<Class<? extends CleanComponent>> excluded) {
 
         int includeHash = 0;
         for (Class<?> type : required) {
@@ -38,7 +38,7 @@ final class QueryCache {
         }
 
         int hash = includeHash + Integer.rotateLeft(excludeHash, 16)
-            + 31 * required.size() + excluded.size();
+                + 31 * required.size() + excluded.size();
         hash ^= hash >>> 16;
         hash *= 0x7feb352d;
         return hash ^ (hash >>> 15);
@@ -46,9 +46,9 @@ final class QueryCache {
 
     @Nullable
     ArchetypeDataPool[] find(
-        int hash,
-        ReferenceSet<Class<? extends CleanComponent>> required,
-        ReferenceSet<Class<? extends CleanComponent>> excluded) {
+            int hash,
+            ReferenceSet<Class<? extends CleanComponent>> required,
+            ReferenceSet<Class<? extends CleanComponent>> excluded) {
 
         for (int offset = 0; offset < PROBE_LIMIT; offset++) {
             Entry entry = entries[(hash + offset) & (CAPACITY - 1)];
@@ -65,10 +65,10 @@ final class QueryCache {
     }
 
     void store(
-        int hash,
-        ReferenceSet<Class<? extends CleanComponent>> required,
-        ReferenceSet<Class<? extends CleanComponent>> excluded,
-        ArchetypeDataPool[] pools) {
+            int hash,
+            ReferenceSet<Class<? extends CleanComponent>> required,
+            ReferenceSet<Class<? extends CleanComponent>> excluded,
+            ArchetypeDataPool[] pools) {
 
         if ((long) required.size() + excluded.size() > MAX_CONDITIONS || pools.length > MAX_POOLS_PER_ENTRY) {
             return;

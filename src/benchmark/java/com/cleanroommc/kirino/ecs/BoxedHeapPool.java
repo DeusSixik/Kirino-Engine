@@ -22,6 +22,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
 
         return row;
     }
+
     private final int growStep;
     private final int shrinkStep;
     private final List<byte[]> bytePool = new ArrayList<>();
@@ -51,21 +52,21 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         public final ImmutableList<FlattenedScalarType> order;
 
         private ComDataLocation(
-            ImmutableList<FlattenedScalarType> order,
-            int byteArrFrom,
-            int byteArrTo,
-            int shortArrFrom,
-            int shortArrTo,
-            int intArrFrom,
-            int intArrTo,
-            int longArrFrom,
-            int longArrTo,
-            int floatArrFrom,
-            int floatArrTo,
-            int doubleArrFrom,
-            int doubleArrTo,
-            int booleanArrFrom,
-            int booleanArrTo) {
+                ImmutableList<FlattenedScalarType> order,
+                int byteArrFrom,
+                int byteArrTo,
+                int shortArrFrom,
+                int shortArrTo,
+                int intArrFrom,
+                int intArrTo,
+                int longArrFrom,
+                int longArrTo,
+                int floatArrFrom,
+                int floatArrTo,
+                int doubleArrFrom,
+                int doubleArrTo,
+                int booleanArrFrom,
+                int booleanArrTo) {
 
             this.byteArrFrom = byteArrFrom;
             this.byteArrTo = byteArrTo;
@@ -93,11 +94,11 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
 
     @SuppressWarnings("DataFlowIssue")
     public BoxedHeapPool(
-        ComponentRegistry componentRegistry,
-        List<Class<? extends CleanComponent>> components,
-        int initSize,
-        int growStep,
-        int shrinkStep) {
+            ComponentRegistry componentRegistry,
+            List<Class<? extends CleanComponent>> components,
+            int initSize,
+            int growStep,
+            int shrinkStep) {
 
         super(componentRegistry, components, initSize);
         this.growStep = growStep;
@@ -302,10 +303,10 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
 
         for (Class<? extends CleanComponent> clazz : this.components) {
             CleanComponent component = Preconditions.checkNotNull(
-                Arrays.stream(components)
-                    .filter(c -> c.getClass().equals(clazz))
-                    .findFirst()
-                    .orElse(null));
+                    Arrays.stream(components)
+                            .filter(c -> c.getClass().equals(clazz))
+                            .findFirst()
+                            .orElse(null));
 
             Object[] args = componentRegistry.flattenComponent(component);
             ComDataLocation location = componentDataLocations.get(clazz);

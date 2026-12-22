@@ -73,10 +73,10 @@ public final class EcsDebugCommand extends CommandBase {
 
     @Override
     public @NonNull List<String> getTabCompletions(
-        MinecraftServer server,
-        ICommandSender sender,
-        String[] args,
-        @Nullable BlockPos pos) {
+            MinecraftServer server,
+            ICommandSender sender,
+            String[] args,
+            @Nullable BlockPos pos) {
 
         return args.length == 1 ? getListOfStringsMatchingLastWord(args, ACTIONS) : List.of();
     }
@@ -100,7 +100,7 @@ public final class EcsDebugCommand extends CommandBase {
 
         active = new Run(sender, client.world, options);
         chat(sender, "Collecting " + BASELINE_FRAMES + " baseline frames, then running " + options.scenarios
-            + " (entities=" + options.rows + ", workers=" + options.workers + ")");
+                + " (entities=" + options.rows + ", workers=" + options.workers + ")");
     }
 
     static Options parse(String[] args) throws CommandException {
@@ -121,7 +121,7 @@ public final class EcsDebugCommand extends CommandBase {
 
         int rows = args.length > 1 ? parseInt(args[1], 1, MAX_ROWS) : DEFAULT_ROWS;
         int workers = args.length > 2 ? parseInt(args[2], 1, MAX_WORKERS)
-            : Math.min(4, Runtime.getRuntime().availableProcessors());
+                : Math.min(4, Runtime.getRuntime().availableProcessors());
         return new Options(scenarios, rows, workers);
     }
 
@@ -184,7 +184,7 @@ public final class EcsDebugCommand extends CommandBase {
         try {
             int completed = run.finished.join();
             KirinoCommonCore.LOGGER.info("[ECS test] PASS ({}/{} scenarios, entities={}, workers={})", completed,
-                run.options.scenarios.size(), run.options.rows, run.options.workers);
+                    run.options.scenarios.size(), run.options.rows, run.options.workers);
             if (sameWorld) {
                 chat(run.sender, "PASS (" + completed + " scenarios). Per-scenario metrics are in latest.log");
                 chat(run.sender, frames);
@@ -199,10 +199,10 @@ public final class EcsDebugCommand extends CommandBase {
     private static String formatResult(EcsDebugSuite.Result result) {
         String allocation = result.allocatedBytes() < 0 ? "unavailable" : result.allocatedBytes() + " B";
         String lifecycle = result.scenario() == EcsDebugSuite.Scenario.LIFECYCLE
-            ? (result.heldJobChecked() ? " | admitted async job: checked" : " | admitted async job: unavailable on this CPU") : "";
+                ? (result.heldJobChecked() ? " | admitted async job: checked" : " | admitted async job: unavailable on this CPU") : "";
         return String.format(Locale.ROOT, "%s PASS | %.2f ms | allocated %s | flush x%d total %.2f ms max %.2f ms%s",
-            result.scenario(), millis(result.elapsedNanos()), allocation, result.flushCount(), millis(result.flushNanos()),
-            millis(result.maxFlushNanos()), lifecycle);
+                result.scenario(), millis(result.elapsedNanos()), allocation, result.flushCount(), millis(result.flushNanos()),
+                millis(result.maxFlushNanos()), lifecycle);
     }
 
     private static void chat(ICommandSender sender, String message) {
@@ -257,7 +257,7 @@ public final class EcsDebugCommand extends CommandBase {
 
             Arrays.sort(samples, 0, size);
             return String.format(Locale.ROOT, "n=%d p50=%.2f ms p95=%.2f ms max=%.2f ms", size,
-                millis(samples[(size - 1) / 2]), millis(samples[(95 * size - 1) / 100]), millis(samples[size - 1]));
+                    millis(samples[(size - 1) / 2]), millis(samples[(95 * size - 1) / 100]), millis(samples[size - 1]));
         }
     }
 }

@@ -50,9 +50,9 @@ class SchemaArrayMetadataTest {
     void layoutNestedColumnsAndMembersExposesTypedArraysWithResolvedIdentity() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("leaf", Leaf.class, new MemberLayout("value"),
-            new StructDef(new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.INT)));
         structs.registerStructType("root", Root.class, new MemberLayout("leaf", "position"),
-            new StructDef(new FieldDef("leaf"), new FieldDef(ScalarType.VEC3)));
+                new StructDef(new FieldDef("leaf"), new FieldDef(ScalarType.VEC3)));
         structs.lock();
         SchemaLayout layout = structs.getLayout("root");
         SchemaLayout.Member[] members = layout.members().elements();

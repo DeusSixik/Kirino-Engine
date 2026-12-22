@@ -28,10 +28,10 @@ final class LegacyJobExecutor {
     }
 
     public ExecutionHandle executeParallelJob(
-        com.cleanroommc.kirino.ecs.api.EntityManager manager,
-        Class<? extends ParallelJob> clazz,
-        @Nullable Map<String, Object> externalData,
-        Executor executor) {
+            com.cleanroommc.kirino.ecs.api.EntityManager manager,
+            Class<? extends ParallelJob> clazz,
+            @Nullable Map<String, Object> externalData,
+            Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
             throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation.");
@@ -47,12 +47,12 @@ final class LegacyJobExecutor {
         if (!parallelJobExternalDataQueries.isEmpty()) {
             if (externalData == null) {
                 throw new IllegalArgumentException("Argument \"externalData\" must not be null since there are "
-                    + parallelJobExternalDataQueries.size() + " external data queries.");
+                        + parallelJobExternalDataQueries.size() + " external data queries.");
             }
 
             for (String key : parallelJobExternalDataQueries.keySet()) {
                 Preconditions.checkArgument(externalData.containsKey(key),
-                    "Missing the entry \"%s\" from \"externalData\".", key);
+                        "Missing the entry \"%s\" from \"externalData\".", key);
             }
         }
 
@@ -66,8 +66,8 @@ final class LegacyJobExecutor {
             int threadOrdinal = 0;
             for (ArchetypeDataPool archetype : archetypes) {
                 ParallelJob job = newParallelJob(
-                    instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
-                    archetype, externalData);
+                        instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
+                        archetype, externalData);
 
                 PoolRows rows = archetype.getRows();
                 int rowLimit = rows.limit;
@@ -82,7 +82,7 @@ final class LegacyJobExecutor {
                     int jobWorkload = job.estimateWorkload(i);
                     if (jobWorkload < 1) {
                         throw new IllegalStateException("The estimated workload at \"index\"=" + i
-                            + " must be greater than or equal to 1. (Parallel job class: " + clazz.getName() + ").");
+                                + " must be greater than or equal to 1. (Parallel job class: " + clazz.getName() + ").");
                     }
 
                     workload += jobWorkload;
@@ -125,8 +125,8 @@ final class LegacyJobExecutor {
                             final int finalStartIndex = startIndex;
 
                             final ParallelJob jobPerThread = newParallelJob(
-                                instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
-                                archetype, externalData);
+                                    instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
+                                    archetype, externalData);
 
                             futures.add(CompletableFuture.runAsync(() -> {
                                 for (int j = finalStartIndex; j < endIndexExclusive; j++) {
@@ -157,8 +157,8 @@ final class LegacyJobExecutor {
                         final int finalStartIndex = startIndex;
 
                         final ParallelJob jobPerThread = newParallelJob(
-                            instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
-                            archetype, externalData);
+                                instantiator, parallelJobDataQueries, parallelJobExternalDataQueries,
+                                archetype, externalData);
 
                         futures.add(CompletableFuture.runAsync(() -> {
                             for (int j = finalStartIndex; j < rowLimit; j++) {
@@ -184,8 +184,8 @@ final class LegacyJobExecutor {
     }
 
     private static CompletableFuture<Void> finishExecution(
-        List<CompletableFuture<Void>> futures,
-        EntityManager.ExecutionScope execution) {
+            List<CompletableFuture<Void>> futures,
+            EntityManager.ExecutionScope execution) {
 
         CompletableFuture<Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
@@ -210,11 +210,11 @@ final class LegacyJobExecutor {
     }
 
     private ParallelJob newParallelJob(
-        JobInstantiator instantiator,
-        Map<JobDataQuery, JobDataInjector> parallelJobDataQueries,
-        Map<String, JobDataInjector> parallelJobExternalDataQueries,
-        ArchetypeDataPool archetype,
-        @Nullable Map<String, Object> externalData) {
+            JobInstantiator instantiator,
+            Map<JobDataQuery, JobDataInjector> parallelJobDataQueries,
+            Map<String, JobDataInjector> parallelJobExternalDataQueries,
+            ArchetypeDataPool archetype,
+            @Nullable Map<String, Object> externalData) {
 
         ParallelJob job = (ParallelJob) instantiator.instantiate();
 
@@ -223,7 +223,7 @@ final class LegacyJobExecutor {
             SchemaLayout.Column column = jobRegistry.getParallelJobColumn(job.getClass(), entry.getKey());
             Class<? extends CleanComponent> component = entry.getKey().componentClass().asSubclass(CleanComponent.class);
             PrimitiveArray array = column == null ? archetype.getArray(component, entry.getKey().fieldAccessChain())
-                : archetype.getArray(component, column);
+                    : archetype.getArray(component, column);
             entry.getValue().inject(job, array);
         }
 

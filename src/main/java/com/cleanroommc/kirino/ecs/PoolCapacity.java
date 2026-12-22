@@ -23,7 +23,7 @@ final class PoolCapacity {
      */
     static void validateRequested(int capacity) {
         Preconditions.checkArgument(capacity >= 0 && capacity <= MAX_CAPACITY,
-            "Invalid pool \"capacity\"=%s.", capacity);
+                "Invalid pool \"capacity\"=%s.", capacity);
     }
 
     /**

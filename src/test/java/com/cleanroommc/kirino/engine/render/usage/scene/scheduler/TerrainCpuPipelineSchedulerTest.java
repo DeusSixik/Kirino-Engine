@@ -149,10 +149,10 @@ class TerrainCpuPipelineSchedulerTest {
         final RendererTestSupport.Flow destroy = new RendererTestSupport.Flow();
         final List<Integer> lods = new ArrayList<>();
         final TerrainCpuPipelineScheduler scheduler = new TerrainCpuPipelineScheduler(fsm, priority, destroy,
-            generation, lod -> {
-                assertSame(renderThread, Thread.currentThread());
-                lods.add(lod);
-            }, Runnable::run);
+                generation, lod -> {
+                    assertSame(renderThread, Thread.currentThread());
+                    lods.add(lod);
+                }, Runnable::run);
         final TerrainCpuPipelineScheduler.UpdateHint hint = scheduler.updateHint;
 
         Fixture() {

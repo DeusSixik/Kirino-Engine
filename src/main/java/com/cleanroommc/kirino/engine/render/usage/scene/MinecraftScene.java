@@ -252,7 +252,7 @@ public class MinecraftScene extends CleanWorld {
 
     public void releaseWorldReferences() {
         com.google.common.base.Preconditions.checkState(!isAnySystemFlowExecuting(),
-            "Wait for scene flows before releasing their world references.");
+                "Wait for scene flows before releasing their world references.");
         worldControl.releaseWorldReferences();
         chunkMeshletGenSystem.getSystem().releaseWorldReferences();
         chunkDelta.chunksDestroyedLastFrame.clear();

@@ -19,7 +19,7 @@ class FieldRegistryTest {
         verifyLookups(registry);
         assertThrows(IllegalStateException.class, registry::lock);
         assertThrows(IllegalStateException.class,
-            () -> registry.registerFieldType("extra", String.class, new FieldDef(ScalarType.INT)));
+                () -> registry.registerFieldType("extra", String.class, new FieldDef(ScalarType.INT)));
     }
 
     @Test
@@ -28,11 +28,11 @@ class FieldRegistryTest {
         FieldDef original = new FieldDef(ScalarType.INT);
         registry.registerFieldType("int", int.class, original);
         assertThrows(IllegalStateException.class,
-            () -> registry.registerFieldType("int", float.class, new FieldDef(ScalarType.FLOAT)));
+                () -> registry.registerFieldType("int", float.class, new FieldDef(ScalarType.FLOAT)));
         assertThrows(IllegalArgumentException.class,
-            () -> registry.registerFieldType("alias", int.class, new FieldDef(ScalarType.INT)));
+                () -> registry.registerFieldType("alias", int.class, new FieldDef(ScalarType.INT)));
         assertThrows(NullPointerException.class,
-            () -> registry.registerFieldType("bad", float.class, null));
+                () -> registry.registerFieldType("bad", float.class, null));
         assertSame(original, registry.getFieldDef("int"));
         assertSame(original, registry.getFieldDef(int.class));
         assertEquals("int", registry.getFieldTypeName(int.class));
@@ -47,7 +47,7 @@ class FieldRegistryTest {
     void flattenFieldWrappedPrimitivesUsesPrimitiveRegistrations() {
         FieldRegistry registry = new FieldRegistry(new StructRegistry());
         ScalarType[] types = {ScalarType.BYTE, ScalarType.SHORT, ScalarType.INT, ScalarType.LONG,
-            ScalarType.FLOAT, ScalarType.DOUBLE, ScalarType.BOOL};
+                ScalarType.FLOAT, ScalarType.DOUBLE, ScalarType.BOOL};
         Object[] values = {(byte) 2, (short) 3, 1000, 2000L, 1.25f, 2.5d, true};
         for (ScalarType type : types) {
             registry.registerFieldType(type.name(), type.clazz, new FieldDef(type));
@@ -73,7 +73,7 @@ class FieldRegistryTest {
         assertThrows(IllegalArgumentException.class, registry::lock);
         assertSame(definition, registry.getFieldDef(Point.class));
         structs.registerStructType("point", Point.class, new MemberLayout("value"),
-            new StructDef(new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.INT)));
         structs.lock();
         registry.registerFieldType("vector", Vector3f.class, new FieldDef(ScalarType.VEC3));
         registry.lock();

@@ -44,18 +44,18 @@ public class WorldControl {
             ChunkCreateCallback chunkCreateCallback,
             SingleFlow<ChunkMeshletGenSystem> chunkMeshletGenSystem) {
         this(terrainFsm, meshletFsm, worldFsm, entityManager, chunkDestroyCallback, chunkCreateCallback,
-            chunkMeshletGenSystem.getSystem()::setWorld, chunkMeshletGenSystem.getSystem()::setChunkProvider);
+                chunkMeshletGenSystem.getSystem()::setWorld, chunkMeshletGenSystem.getSystem()::setChunkProvider);
     }
 
     WorldControl(
-        TerrainCpuPipelineFSM terrainFsm,
-        MeshletGpuPipelineFSM meshletFsm,
-        WorldControlFSM worldFsm,
-        EntityManager entityManager,
-        ChunkDestroyCallback destroyCallback,
-        ChunkCreateCallback createCallback,
-        Consumer<WorldClient> setWorld,
-        Consumer<ChunkProviderClient> setProvider) {
+            TerrainCpuPipelineFSM terrainFsm,
+            MeshletGpuPipelineFSM meshletFsm,
+            WorldControlFSM worldFsm,
+            EntityManager entityManager,
+            ChunkDestroyCallback destroyCallback,
+            ChunkCreateCallback createCallback,
+            Consumer<WorldClient> setWorld,
+            Consumer<ChunkProviderClient> setProvider) {
 
         this.terrainFsm = terrainFsm;
         this.meshletFsm = meshletFsm;
@@ -94,8 +94,8 @@ public class WorldControl {
     void attach(WorldClient minecraftWorld, ChunkProviderClient provider) {
         Preconditions.checkState(!detached && minecraftChunkProvider == null, "A world is already attached or retired.");
         Preconditions.checkState(MethodHolder.getLoadChunkCallback(provider) == null
-            && MethodHolder.getUnloadChunkCallback(provider) == null,
-            "The chunk provider already has an owner for its callbacks.");
+                && MethodHolder.getUnloadChunkCallback(provider) == null,
+                "The chunk provider already has an owner for its callbacks.");
 
         // entrypoint: load in a new world
         KirinoClientDebug.MeshletGpuTimeline$loadInNewWorld();
@@ -175,7 +175,7 @@ public class WorldControl {
 
     private void requireBindingThread() {
         Preconditions.checkState(Thread.currentThread() == bindingThread,
-            "World callbacks must run on the owning render thread.");
+                "World callbacks must run on the owning render thread.");
     }
 
     public void releaseWorldReferences() {
@@ -287,11 +287,11 @@ public class WorldControl {
         }
 
         record Delegate(
-            MethodHandle loadChunkCallbackSetter,
-            MethodHandle unloadChunkCallbackSetter,
-            MethodHandle loadGetter,
-            MethodHandle unloadGetter,
-            MethodHandle loadedChunksGetter) {
+                MethodHandle loadChunkCallbackSetter,
+                MethodHandle unloadChunkCallbackSetter,
+                MethodHandle loadGetter,
+                MethodHandle unloadGetter,
+                MethodHandle loadedChunksGetter) {
         }
     }
 }

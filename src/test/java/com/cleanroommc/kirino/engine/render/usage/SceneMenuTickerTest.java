@@ -35,6 +35,6 @@ class SceneMenuTickerTest {
             throw failure;
         });
         assertSame(failure, assertThrows(IllegalStateException.class,
-            () -> ticker.onRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, 0))));
+                () -> ticker.onRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, 0))));
     }
 }

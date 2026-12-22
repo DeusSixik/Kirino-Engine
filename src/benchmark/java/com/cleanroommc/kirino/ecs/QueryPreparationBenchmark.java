@@ -68,7 +68,7 @@ public class QueryPreparationBenchmark {
         }
 
         markers = new CleanComponent[]{new M0(), new M1(), new M2(), new M3(), new M4(),
-            new M5(), new M6(), new M7(), new M8()};
+                new M5(), new M6(), new M7(), new M8()};
         ComponentRegistry components = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         for (int i = 0; i < markers.length; i++) {
             components.registerComponent("marker" + i, markers[i].getClass(), new MemberLayout());
@@ -154,7 +154,7 @@ public class QueryPreparationBenchmark {
     private static final class MethodHolder {
 
         private static final MethodHandle GET_CACHE = Preconditions.checkNotNull(
-            ReflectionUtils.getFieldGetter(EntityManager.class, "queryCache", QueryCache.class));
+                ReflectionUtils.getFieldGetter(EntityManager.class, "queryCache", QueryCache.class));
 
         static QueryCache cache(EntityManager manager) {
             try {

@@ -129,13 +129,13 @@ final class RuntimeLifecycle {
     void finish(boolean reset) {
         Lease current = CURRENT.get();
         Preconditions.checkState(current == null || current.owner() != this,
-            "Cannot wait for runtime shutdown from its own execution.");
+                "Cannot wait for runtime shutdown from its own execution.");
 
         List<Lease> ancestors = ANCESTORS.get();
         if (ancestors != null) {
             for (Lease ancestor : ancestors) {
                 Preconditions.checkState(ancestor.owner() != this,
-                    "Cannot wait for runtime shutdown from a nested execution.");
+                        "Cannot wait for runtime shutdown from a nested execution.");
             }
         }
 
@@ -151,7 +151,7 @@ final class RuntimeLifecycle {
                 Throwable cleanupFailure = manager.clearEntities(canReset);
                 if (reset && !canReset) {
                     cleanupFailure = ExecutionFailures.merge(cleanupFailure,
-                        new IllegalStateException("The runtime epoch is exhausted."));
+                            new IllegalStateException("The runtime epoch is exhausted."));
                 }
 
                 try {

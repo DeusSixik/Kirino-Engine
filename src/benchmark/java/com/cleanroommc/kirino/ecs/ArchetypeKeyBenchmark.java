@@ -110,7 +110,7 @@ public class ArchetypeKeyBenchmark {
         @Override
         public boolean equals(Object other) {
             return this == other || other instanceof LegacyKey that
-                && components.size() == that.components.size() && components.containsAll(that.components);
+                    && components.size() == that.components.size() && components.containsAll(that.components);
         }
     }
 

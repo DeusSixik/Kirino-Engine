@@ -104,7 +104,7 @@ public class CallbackFieldReadBenchmark {
         }
 
         return context.getInt(ChunkComponent.class, CHUNK_X) + context.getInt(ChunkComponent.class, CHUNK_Y)
-            + context.getInt(ChunkComponent.class, CHUNK_Z);
+                + context.getInt(ChunkComponent.class, CHUNK_Z);
     }
 
     private static final class MethodHolder {
@@ -115,21 +115,21 @@ public class CallbackFieldReadBenchmark {
             try {
                 Class<?> type = Class.forName("com.cleanroommc.kirino.ecs.EntityManager$DestroyContext");
                 DELEGATE = new Delegate(
-                    Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityManager.class, "destroyContext", type))
-                        .asType(MethodType.methodType(EntityDestroyContext.class, EntityManager.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getFieldSetter(type, "pool", ArchetypeDataPool.class))
-                        .asType(MethodType.methodType(void.class, EntityDestroyContext.class, ArchetypeDataPool.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getFieldSetter(type, "entityID", int.class))
-                        .asType(MethodType.methodType(void.class, EntityDestroyContext.class, int.class)));
+                        Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityManager.class, "destroyContext", type))
+                                .asType(MethodType.methodType(EntityDestroyContext.class, EntityManager.class)),
+                        Preconditions.checkNotNull(ReflectionUtils.getFieldSetter(type, "pool", ArchetypeDataPool.class))
+                                .asType(MethodType.methodType(void.class, EntityDestroyContext.class, ArchetypeDataPool.class)),
+                        Preconditions.checkNotNull(ReflectionUtils.getFieldSetter(type, "entityID", int.class))
+                                .asType(MethodType.methodType(void.class, EntityDestroyContext.class, int.class)));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }
         }
 
         static EntityDestroyContext context(
-            EntityManager manager,
-            ArchetypeDataPool pool,
-            int entity) throws Throwable {
+                EntityManager manager,
+                ArchetypeDataPool pool,
+                int entity) throws Throwable {
 
             EntityDestroyContext context = (EntityDestroyContext) DELEGATE.getter.invokeExact(manager);
             DELEGATE.pool.invokeExact(context, pool);

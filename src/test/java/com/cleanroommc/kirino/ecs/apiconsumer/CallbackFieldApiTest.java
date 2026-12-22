@@ -38,11 +38,11 @@ class CallbackFieldApiTest {
                 assertEquals(Double.doubleToRawLongBits(copy.d), Double.doubleToRawLongBits(context.getDouble(Values.class, "d")));
                 assertEquals(copy.flag, context.getBool(Values.class, "flag"));
                 assertEquals(Float.floatToRawIntBits(copy.position.x),
-                    Float.floatToRawIntBits(context.getFloat(Values.class, "position", "x")));
+                        Float.floatToRawIntBits(context.getFloat(Values.class, "position", "x")));
                 assertEquals(Float.floatToRawIntBits(copy.position.y),
-                    Float.floatToRawIntBits(context.getFloat(Values.class, "position", "y")));
+                        Float.floatToRawIntBits(context.getFloat(Values.class, "position", "y")));
                 assertEquals(Float.floatToRawIntBits(copy.matrix.m30()),
-                    Float.floatToRawIntBits(context.getFloat(Values.class, "matrix", "m30")));
+                        Float.floatToRawIntBits(context.getFloat(Values.class, "matrix", "m30")));
                 copy.i = -1;
                 assertEquals(713, context.getInt(Values.class, "i"));
                 calls.incrementAndGet();
@@ -115,10 +115,10 @@ class CallbackFieldApiTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger result = new AtomicInteger();
             var entity = runtime.entityManager.createEntity(context -> result.set(context.getInt(RuntimeApiTest.Value.class, "value")),
-                null, new RuntimeApiTest.Value());
+                    null, new RuntimeApiTest.Value());
             runtime.entityManager.flush();
             runtime.jobScheduler.executeParallelJob(runtime.entityManager, RuntimeApiTest.IncrementJob.class,
-                null, Runnable::run).future().join();
+                    null, Runnable::run).future().join();
             RuntimeApiTest.Value pending = new RuntimeApiTest.Value();
             pending.value = 99;
             entity.trySetComponent(pending);

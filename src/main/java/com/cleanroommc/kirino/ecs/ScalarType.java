@@ -20,8 +20,8 @@ enum ScalarType {
     VEC4(Vector4f.class, FlattenedScalarType.FLOAT, 4, "x", "y", "z", "w"),
     MAT3(Matrix3f.class, FlattenedScalarType.FLOAT, 9, "m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22"),
     MAT4(Matrix4f.class, FlattenedScalarType.FLOAT, 16,
-        "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13",
-        "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
+            "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13",
+            "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
 
     public final Class<?> clazz;
     public final String[] fieldNames;

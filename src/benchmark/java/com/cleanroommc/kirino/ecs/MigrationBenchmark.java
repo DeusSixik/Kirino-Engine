@@ -44,7 +44,7 @@ public class MigrationBenchmark {
         CleanroomEnvironment.setSide(net.minecraftforge.fml.relauncher.Side.CLIENT);
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("child", Child.class, new MemberLayout("id", "position", "matrix"),
-            new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
+                new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
         for (ScalarType type : ScalarType.values()) {
@@ -55,10 +55,10 @@ public class MigrationBenchmark {
         fields.lock();
         registry = new ComponentRegistry(fields);
         registry.registerComponent("scalars", Scalars.class, new MemberLayout("b", "s", "id", "l", "f", "d", "flag"),
-            "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL");
+                "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL");
         registry.registerComponent("wide", Wide.class,
-            new MemberLayout("b", "s", "id", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4", "a", "c"),
-            "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "VEC2", "VEC3", "VEC4", "MAT3", "MAT4", "child", "child");
+                new MemberLayout("b", "s", "id", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4", "a", "c"),
+                "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "VEC2", "VEC3", "VEC4", "MAT3", "MAT4", "child", "child");
         registry.registerComponent("added", Added.class, new MemberLayout("value"), "INT");
         registry.lock();
         Scalars data = schema.equals("wide") ? new Wide() : new Scalars();
@@ -171,11 +171,11 @@ public class MigrationBenchmark {
     public void verify() {
         for (int id = 0; id < batchSize; id++) {
             if (!Arrays.equals(expected, registry.flattenComponent(rebuildingSource.getComponent(id, valueType)))
-                || !Arrays.equals(expected, registry.flattenComponent(handles[id].readComponent(valueType).orElseThrow()))
-                || !Arrays.equals(expected, registry.flattenComponent(directSource.getComponent(id, valueType)))
-                || !Arrays.equals(expected, registry.flattenComponent(rebuildingHandles[id].readComponent(valueType).orElseThrow()))
-                || rebuildingTarget.containsEntity(id) || directTarget.containsEntity(id)
-                || handles[id].contains(Added.class) || rebuildingHandles[id].contains(Added.class)) {
+                    || !Arrays.equals(expected, registry.flattenComponent(handles[id].readComponent(valueType).orElseThrow()))
+                    || !Arrays.equals(expected, registry.flattenComponent(directSource.getComponent(id, valueType)))
+                    || !Arrays.equals(expected, registry.flattenComponent(rebuildingHandles[id].readComponent(valueType).orElseThrow()))
+                    || rebuildingTarget.containsEntity(id) || directTarget.containsEntity(id)
+                    || handles[id].contains(Added.class) || rebuildingHandles[id].contains(Added.class)) {
                 throw new IllegalStateException("Migration changed component values or membership.");
             }
         }

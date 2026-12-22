@@ -31,7 +31,7 @@ class WorldSceneRuntimeTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void switchWorldCancelledJobObserverStillDrainsBeforeResetWithoutTouchingParent(
-        boolean gpuCompletesFirst) throws Exception {
+            boolean gpuCompletesFirst) throws Exception {
 
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         CleanECSRuntime parent = RuntimeApiTest.runtime(home, SceneJob.class);
@@ -125,7 +125,7 @@ class WorldSceneRuntimeTest {
 
             runtime.entityManager.flush();
             flow = SingleFlow.newBuilder(new World(runtime), Step.class)
-                .addTransition(new Step(() -> updates++), SingleFlow.START_NODE, SingleFlow.END_NODE).build();
+                    .addTransition(new Step(() -> updates++), SingleFlow.START_NODE, SingleFlow.END_NODE).build();
         }
 
         @Override

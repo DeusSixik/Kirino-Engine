@@ -15,7 +15,7 @@ public final class MeshletBufferCapacity {
 
     public static long requiredBytes(int meshletCount, int stride, int padding) {
         Preconditions.checkArgument(meshletCount >= 0 && stride > 0 && padding >= 0,
-            "Invalid meshlet buffer layout or count.");
+                "Invalid meshlet buffer layout or count.");
 
         return (long) meshletCount * stride + padding;
     }
@@ -24,7 +24,7 @@ public final class MeshletBufferCapacity {
         long required = requiredBytes(meshletCount, stride, padding);
         if (required > maximum) {
             throw new IllegalStateException(name + " capacity exceeded: meshlets=" + meshletCount
-                + ", requiredBytes=" + required + ", maxBytes=" + maximum + ".");
+                    + ", requiredBytes=" + required + ", maxBytes=" + maximum + ".");
         }
 
         return (int) required;

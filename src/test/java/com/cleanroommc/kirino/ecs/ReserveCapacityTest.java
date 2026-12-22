@@ -78,7 +78,7 @@ class ReserveCapacityTest {
         EntityManager.ExecutionScope scope = manager.beginExecution(manager.newQuery());
         try {
             assertThrows(IllegalStateException.class,
-                () -> manager.reserveCapacity(List.of(Value.class), 1024));
+                    () -> manager.reserveCapacity(List.of(Value.class), 1024));
             assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
         } finally {
             scope.close();

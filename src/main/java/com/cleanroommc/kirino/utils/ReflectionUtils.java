@@ -472,8 +472,13 @@ public final class ReflectionUtils {
      * @return A {@link MethodHandle} representing the method
      */
     @Nullable
-    public static MethodHandle getMethod(Class<?> clazz, String methodName, @Nullable String obfMethodName,
-                                         Class<?> returnClass, Class<?>... params) {
+    public static MethodHandle getMethod(
+            Class<?> clazz,
+            String methodName,
+            @Nullable String obfMethodName,
+            Class<?> returnClass,
+            Class<?>... params) {
+
         Optional<MethodHandles.Lookup> lookupResult = getPrivateLookup(clazz);
         Preconditions.checkState(lookupResult.isPresent());
 
@@ -526,8 +531,7 @@ public final class ReflectionUtils {
      * @return A {@link MethodHandle} representing the method
      */
     @Nullable
-    public static MethodHandle getMethod(Class<?> clazz, String methodName,
-                                         Class<?> returnClass, Class<?>... params) {
+    public static MethodHandle getMethod(Class<?> clazz, String methodName, Class<?> returnClass, Class<?>... params) {
         return getMethod(clazz, methodName, null, returnClass, params);
     }
     //</editor-fold>

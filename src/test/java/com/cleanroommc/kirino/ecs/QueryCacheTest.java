@@ -58,7 +58,7 @@ class QueryCacheTest {
         ArchetypeDataPool[] first = fixture.manager.selectPools(original);
         assertEquals(16, first.length);
         assertSame(first, fixture.manager.selectPools(EntityQuery.query().with(M1.class).with(M0.class)
-            .with(M1.class).without(M2.class).without(M2.class)));
+                .with(M1.class).without(M2.class).without(M2.class)));
 
         original.without(M1.class);
         assertEquals(0, fixture.manager.selectPools(original).length);
@@ -69,7 +69,7 @@ class QueryCacheTest {
         }
 
         assertEquals(16, fixture.manager.selectPools(
-            EntityQuery.query().with(M0.class).with(M1.class).without(M2.class)).length);
+                EntityQuery.query().with(M0.class).with(M1.class).without(M2.class)).length);
     }
 
     @Test
@@ -370,10 +370,10 @@ class QueryCacheTest {
     }
 
     private record Fixture(
-        ComponentRegistry components,
-        EntityManager manager,
-        CleanEntityHandle[] handles,
-        CleanComponent[] markers) {
+            ComponentRegistry components,
+            EntityManager manager,
+            CleanEntityHandle[] handles,
+            CleanComponent[] markers) {
     }
 
     public static class DynamicJob implements ParallelJob {

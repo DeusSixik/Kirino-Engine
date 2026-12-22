@@ -33,13 +33,13 @@ class EcsValidationTest {
     void fieldOrdinalsValidLongPathsAndInvalidPathsPreserveResolutionAndErrors() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("leaf", Leaf.class, new MemberLayout(LONG_FIELD),
-            new StructDef(new FieldDef(ScalarType.INT)));
+                new StructDef(new FieldDef(ScalarType.INT)));
         structs.registerStructType("nested", Nested.class, new MemberLayout("leaf"),
-            new StructDef(new FieldDef("leaf")));
+                new StructDef(new FieldDef("leaf")));
         assertEquals(0, structs.getFieldOrdinal("nested", "leaf", LONG_FIELD));
         assertThrows(IllegalArgumentException.class, () -> structs.getFieldOrdinal("nested"));
         var error = assertThrows(IllegalArgumentException.class,
-            () -> structs.getFieldOrdinal("leaf", LONG_FIELD + "missing"));
+                () -> structs.getFieldOrdinal("leaf", LONG_FIELD + "missing"));
         assertTrue(error.getMessage().contains(LONG_FIELD + "missing"));
         assertThrows(NullPointerException.class, () -> structs.getFieldOrdinal("nested", new String[]{null}));
 
@@ -49,7 +49,7 @@ class EcsValidationTest {
         fields.registerFieldType("leafField", Leaf.class, new FieldDef("leaf"));
         ComponentRegistry components = new ComponentRegistry(fields);
         components.registerComponent("test", TestComponent.class, new MemberLayout("id", "position", "leaf"),
-            "integer", "vector", "leafField");
+                "integer", "vector", "leafField");
         assertEquals(0, components.getFieldOrdinal("test", "id"));
         assertEquals(3, components.getFieldOrdinal("test", "position", "z"));
         assertEquals(4, components.getFieldOrdinal("test", "leaf", LONG_FIELD));
@@ -86,10 +86,10 @@ class EcsValidationTest {
     @Test
     void scalarConversionsAllTypesPreserveRoundTripAndTypeValidation() {
         Object[][] values = {
-            {(byte) 1}, {(short) 2}, {3}, {4L}, {1.5f}, {2.5d}, {true},
-            {1f, 2f}, {1f, 2f, 3f}, {1f, 2f, 3f, 4f},
-            {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f},
-            {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f}
+                {(byte) 1}, {(short) 2}, {3}, {4L}, {1.5f}, {2.5d}, {true},
+                {1f, 2f}, {1f, 2f, 3f}, {1f, 2f, 3f, 4f},
+                {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f},
+                {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f}
         };
         ScalarType[] types = ScalarType.values();
         assertEquals(types.length, values.length);
@@ -151,11 +151,11 @@ class EcsValidationTest {
         handle.future().join();
         assertFalse(handle.async());
         assertThrows(IllegalStateException.class,
-            () -> scheduler.executeParallelJob(entities, InvalidJob.class, null, Runnable::run));
+                () -> scheduler.executeParallelJob(entities, InvalidJob.class, null, Runnable::run));
         assertThrows(IllegalArgumentException.class,
-            () -> scheduler.executeParallelJob(entities, ExternalJob.class, null, Runnable::run));
+                () -> scheduler.executeParallelJob(entities, ExternalJob.class, null, Runnable::run));
         assertThrows(IllegalArgumentException.class,
-            () -> scheduler.executeParallelJob(entities, ExternalJob.class, Map.of(), Runnable::run));
+                () -> scheduler.executeParallelJob(entities, ExternalJob.class, Map.of(), Runnable::run));
     }
 
     public static class Leaf {

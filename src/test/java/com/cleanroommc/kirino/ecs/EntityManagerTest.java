@@ -395,9 +395,9 @@ class EntityManagerTest {
     }
 
     private static ArchetypeDataPool pool(
-        EntityManager entities,
-        int index,
-        Class<? extends CleanComponent>... components) {
+            EntityManager entities,
+            int index,
+            Class<? extends CleanComponent>... components) {
 
         EntityQuery query = entities.newQuery();
         for (Class<? extends CleanComponent> component : components) {

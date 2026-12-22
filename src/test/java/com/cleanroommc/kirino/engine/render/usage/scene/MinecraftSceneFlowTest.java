@@ -28,7 +28,7 @@ class MinecraftSceneFlowTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"chunkPrioritizationSystem", "chunkMeshletGenSystem", "meshletDestroySystem",
-        "meshletDebugSystem", "meshletBufferWriteSystem"})
+            "meshletDebugSystem", "meshletBufferWriteSystem"})
     void flowFailurePreventsFlushWorldChangesAndPublishingRenderOutput(String field) throws Throwable {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger flushes = new AtomicInteger();
@@ -66,14 +66,14 @@ class MinecraftSceneFlowTest {
 
     private static MinecraftScene scene(AtomicInteger flushes, JobScheduler scheduler) {
         EntityManager entities = (EntityManager) Proxy.newProxyInstance(MinecraftSceneFlowTest.class.getClassLoader(),
-            new Class<?>[]{EntityManager.class}, (proxy, method, arguments) -> {
-                if (method.getName().equals("flush")) {
-                    flushes.incrementAndGet();
-                    return null;
-                }
+                new Class<?>[]{EntityManager.class}, (proxy, method, arguments) -> {
+                    if (method.getName().equals("flush")) {
+                        flushes.incrementAndGet();
+                        return null;
+                    }
 
-                throw new AssertionError("Unexpected manager operation: " + method.getName() + ".");
-            });
+                    throw new AssertionError("Unexpected manager operation: " + method.getName() + ".");
+                });
         return new MinecraftScene(null, entities, scheduler, null, null, null, null, null, Runnable::run, Runnable::run);
     }
 }

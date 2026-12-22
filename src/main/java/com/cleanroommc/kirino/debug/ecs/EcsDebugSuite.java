@@ -45,13 +45,13 @@ public final class EcsDebugSuite {
     }
 
     record Result(
-        Scenario scenario,
-        long elapsedNanos,
-        long allocatedBytes,
-        int flushCount,
-        long flushNanos,
-        long maxFlushNanos,
-        boolean heldJobChecked) {
+            Scenario scenario,
+            long elapsedNanos,
+            long allocatedBytes,
+            int flushCount,
+            long flushNanos,
+            long maxFlushNanos,
+            boolean heldJobChecked) {
     }
 
     private static final String VERIFICATION = "kirino:debug-ecs/verification";
@@ -62,23 +62,23 @@ public final class EcsDebugSuite {
     }
 
     static void run(
-        CleanECSRuntime template,
-        List<Scenario> scenarios,
-        int rows,
-        int workerCount,
-        Consumer<Result> report) throws Exception {
+            CleanECSRuntime template,
+            List<Scenario> scenarios,
+            int rows,
+            int workerCount,
+            Consumer<Result> report) throws Exception {
 
         long[] threadIds = new long[workerCount + 1];
         threadIds[0] = Thread.currentThread().threadId();
         int[] nextWorker = {1};
         try (ThreadPoolExecutor workers = new ThreadPoolExecutor(workerCount, workerCount, 0L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(), task -> {
-                int ordinal = nextWorker[0]++;
-                Thread thread = new Thread(task, "Kirino ECS debug worker " + ordinal);
-                thread.setDaemon(true);
-                threadIds[ordinal] = thread.threadId();
-                return thread;
-            })) {
+                new LinkedBlockingQueue<>(), task -> {
+                    int ordinal = nextWorker[0]++;
+                    Thread thread = new Thread(task, "Kirino ECS debug worker " + ordinal);
+                    thread.setDaemon(true);
+                    threadIds[ordinal] = thread.threadId();
+                    return thread;
+                })) {
             workers.prestartAllCoreThreads();
             for (Scenario scenario : scenarios) {
                 FlushMetrics flushes = new FlushMetrics();
@@ -100,7 +100,7 @@ public final class EcsDebugSuite {
                 long elapsed = System.nanoTime() - start;
                 long after = allocatedBytes(threadIds);
                 report.accept(new Result(scenario, elapsed, before < 0 || after < before ? -1 : after - before,
-                    flushes.count, flushes.total, flushes.max, heldJobChecked));
+                        flushes.count, flushes.total, flushes.max, heldJobChecked));
             }
         }
     }
@@ -197,11 +197,11 @@ public final class EcsDebugSuite {
     }
 
     private static void concurrent(
-        CleanECSRuntime runtime,
-        int rows,
-        int workerCount,
-        ExecutorService workers,
-        FlushMetrics flushes) throws Exception {
+            CleanECSRuntime runtime,
+            int rows,
+            int workerCount,
+            ExecutorService workers,
+            FlushMetrics flushes) throws Exception {
 
         EntityManager entities = runtime.entityManager;
         CleanEntityHandle[] handles = new CleanEntityHandle[rows];
@@ -257,7 +257,7 @@ public final class EcsDebugSuite {
             boolean survives = i % 2 != 0;
             expected[i] = survives ? rows + i : ABSENT;
             check(handles[i].valid() == survives && handles[i].isAlive() == survives,
-                "Concurrent commands left the wrong entity state at row ", i);
+                    "Concurrent commands left the wrong entity state at row ", i);
             check(!survives || !handles[i].contains(Marker.class), "Concurrent REMOVE left a marker at row ", i);
         }
 
@@ -298,7 +298,7 @@ public final class EcsDebugSuite {
             drained = runtime.quiesce();
             if (async) {
                 check(!drained.isDone() && runtime.state() == CleanECSRuntime.State.QUIESCING,
-                    "Quiesce completed before admitted jobs finished");
+                        "Quiesce completed before admitted jobs finished");
             }
 
             expectRejection(() -> entities.createEntity(row(rows, rows)), "create after quiesce");
@@ -314,7 +314,7 @@ public final class EcsDebugSuite {
         runtime.reset();
         check(runtime.state() == CleanECSRuntime.State.RUNNING, "Reset did not reopen the session");
         check(!pending.valid() && !verification.queued.valid() && destroyed[0] == rows,
-            "Reset did not discard pending data or clean committed rows");
+                "Reset did not discard pending data or clean committed rows");
         for (CleanEntityHandle handle : old) {
             check(!handle.valid() && !handle.tryDestroy(), "A handle survived reset");
         }
@@ -364,8 +364,8 @@ public final class EcsDebugSuite {
             WidePayload actual = handles[i].readComponent(WidePayload.class).orElseThrow();
             WidePayload expected = payloads[i % payloads.length];
             check(expected.first.equals(actual.first) && expected.second.equals(actual.second)
-                && expected.third.equals(actual.third) && expected.fourth.equals(actual.fourth),
-                "Migration changed the wide payload at row ", i);
+                    && expected.third.equals(actual.third) && expected.fourth.equals(actual.fourth),
+                    "Migration changed the wide payload at row ", i);
         }
     }
 
@@ -400,7 +400,7 @@ public final class EcsDebugSuite {
 
     private static ExecutionHandle launch(CleanECSRuntime runtime, Verification verification, Executor workers) {
         return runtime.jobScheduler.executeParallelJob(runtime.entityManager, VerifyRows.class,
-            Map.of(VERIFICATION, verification), workers);
+                Map.of(VERIFICATION, verification), workers);
     }
 
     private static void await(CountDownLatch latch) {
@@ -524,12 +524,12 @@ public final class EcsDebugSuite {
         public void execute(@NonNull EntityCommands commands, int index, int entityID, int threadOrdinal) {
             int id = ids.getInt(index);
             Preconditions.checkState(id >= 0 && id < verification.expected.length && verification.expected[id] != ABSENT,
-                "Job visited an unexpected row %s.", id);
+                    "Job visited an unexpected row %s.", id);
 
             int value = values.getInt(index);
             Preconditions.checkState(value == verification.expected[id] && positions.getFloat(index) == id
                     && verification.visits.compareAndSet(id, 0, 1),
-                "Job visited row %s twice or read incorrect component data.", id);
+                    "Job visited row %s twice or read incorrect component data.", id);
 
             if (verification.update) {
                 values.setInt(index, value + 1);

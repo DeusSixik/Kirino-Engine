@@ -49,15 +49,15 @@ abstract class ArchetypeDataPool {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     ArchetypeDataPool(
-        ComponentRegistry componentRegistry,
-        List<Class<? extends CleanComponent>> components,
-        int initSize) {
+            ComponentRegistry componentRegistry,
+            List<Class<? extends CleanComponent>> components,
+            int initSize) {
 
         Preconditions.checkArgument(initSize >= 0 && initSize <= PoolCapacity.MAX_CAPACITY, "Invalid initial pool capacity.");
 
         this.componentRegistry = componentRegistry;
         this.components = ObjectArrayView.copyOf(components,
-            size -> (Class<? extends CleanComponent>[]) new Class[size]);
+                size -> (Class<? extends CleanComponent>[]) new Class[size]);
         this.initSize = initSize;
         currentSize = initSize;
     }

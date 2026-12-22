@@ -16,7 +16,7 @@ class DirectStorageTest {
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(All.class), 1);
         PrimitiveArray[] columns = registry.getLayout(All.class).columns().stream()
-            .map(column -> pool.getArray(All.class, column)).toArray(PrimitiveArray[]::new);
+                .map(column -> pool.getArray(All.class, column)).toArray(PrimitiveArray[]::new);
         Object[] first = values(1);
         pool.addEntity(1000, new CleanComponent[]{registry.newComponent("all", first)});
         pool.addEntity(1001, new CleanComponent[]{registry.newComponent("all", values(2))});
@@ -87,7 +87,7 @@ class DirectStorageTest {
     void nestedComponentsAndMultipleTypesWriteDirectlyWithoutAliasing() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("child", Child.class, new MemberLayout("id", "position"),
-            new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3)));
+                new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
         fields.registerFieldType("child", Child.class, new FieldDef("child"));
@@ -147,7 +147,7 @@ class DirectStorageTest {
         assertThrows(IllegalArgumentException.class, () -> pool.removeEntity(3));
         assertThrows(IllegalArgumentException.class, () -> pool.getComponent(3, All.class));
         assertThrows(IllegalArgumentException.class,
-            () -> pool.addEntity(9, new CleanComponent[]{registry.newComponent("all", values(1))}));
+                () -> pool.addEntity(9, new CleanComponent[]{registry.newComponent("all", values(1))}));
     }
 
     @Test
@@ -248,7 +248,7 @@ class DirectStorageTest {
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("all", All.class,
-            new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4"), names);
+                new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4"), names);
         registry.lock();
         return registry;
     }

@@ -53,21 +53,21 @@ class FlowExecutionApiTest {
         AssertionError second = new AssertionError("second worker");
         List<String> events = new ArrayList<>();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> {
-                if (index == 0) {
-                    throw first;
-                }
+                launch(scheduler, entities, workers, index -> {
+                    if (index == 0) {
+                        throw first;
+                    }
 
-                throw second;
-            }));
+                    throw second;
+                }));
         var flow = builder(runtime, system)
-            .setEndNodeCallback(() -> events.add("end"))
-            .setFinishCallback(() -> events.add("success"))
-            .setFailureCallback(failure -> {
-                assertSame(first, failure);
-                runtime.entityManager.flush();
-                events.add("failure");
-            }).build();
+                .setEndNodeCallback(() -> events.add("end"))
+                .setFinishCallback(() -> events.add("success"))
+                .setFailureCallback(failure -> {
+                    assertSame(first, failure);
+                    runtime.entityManager.flush();
+                    events.add("failure");
+                }).build();
         var result = flow.executeAsync(Runnable::run);
         assertEquals(2, workers.pending.size());
         workers.runNext();
@@ -98,11 +98,11 @@ class FlowExecutionApiTest {
             throw primary;
         });
         var flow = builder(runtime, system).setFinishCallback(() -> fail("Unexpected success"))
-            .setFailureCallback(failure -> {
-                assertSame(primary, failure);
-                failures.incrementAndGet();
-                throw callback;
-            }).build();
+                .setFailureCallback(failure -> {
+                    assertSame(primary, failure);
+                    failures.incrementAndGet();
+                    throw callback;
+                }).build();
         var result = flow.executeAsync(Runnable::run);
         assertPending(flow, result);
         assertThrows(IllegalStateException.class, runtime.entityManager::flush);
@@ -131,7 +131,7 @@ class FlowExecutionApiTest {
         };
         AtomicInteger finished = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, partial, index -> finished.incrementAndGet()));
+                launch(scheduler, entities, partial, index -> finished.incrementAndGet()));
         var flow = builder(runtime, system).build();
         var result = flow.executeAsync(Runnable::run);
         assertPending(flow, result);
@@ -205,7 +205,7 @@ class FlowExecutionApiTest {
         AtomicInteger executed = new AtomicInteger();
         AtomicInteger finished = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> executed.incrementAndGet()));
+                launch(scheduler, entities, workers, index -> executed.incrementAndGet()));
         var flow = builder(runtime, system).setFinishCallback(finished::incrementAndGet).build();
         var observer = flow.executeAsync(orchestration);
         if (cancel) {
@@ -239,7 +239,7 @@ class FlowExecutionApiTest {
         var executor = Executors.newSingleThreadExecutor();
         try {
             TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-                launch(scheduler, entities, executor, index -> executed.incrementAndGet()));
+                    launch(scheduler, entities, executor, index -> executed.incrementAndGet()));
             var flow = builder(runtime, system).setFinishCallback(finished::incrementAndGet).build();
             flow.executeAsync(executor).get(5, TimeUnit.SECONDS);
             assertFalse(flow.isExecuting());
@@ -361,13 +361,13 @@ class FlowExecutionApiTest {
             }
         };
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> {
-            }));
+                launch(scheduler, entities, workers, index -> {
+                }));
         var flow = builder(runtime, system).setEndNodeCallback(() -> fail("Rejected end ran"))
-            .setFailureCallback(actual -> {
-                assertSame(rejected, actual);
-                failures.incrementAndGet();
-            }).build();
+                .setFailureCallback(actual -> {
+                    assertSame(rejected, actual);
+                    failures.incrementAndGet();
+                }).build();
         var result = flow.executeAsync(orchestration);
         workers.runNext();
         assertPending(flow, result);
@@ -465,18 +465,18 @@ class FlowExecutionApiTest {
         IllegalStateException primary = new IllegalStateException("barrier");
         AtomicInteger failures = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> {
-            }));
+                launch(scheduler, entities, workers, index -> {
+                }));
         var flow = builder(runtime, system)
-            .addBarrierNode("independent", () -> {
-                throw primary;
-            })
-            .addDummyTransition(SystemExeFlowGraph.START_NODE, "independent")
-            .addDummyTransition("independent", SystemExeFlowGraph.END_NODE)
-            .setFailureCallback(actual -> {
-                assertSame(primary, actual);
-                failures.incrementAndGet();
-            }).build();
+                .addBarrierNode("independent", () -> {
+                    throw primary;
+                })
+                .addDummyTransition(SystemExeFlowGraph.START_NODE, "independent")
+                .addDummyTransition("independent", SystemExeFlowGraph.END_NODE)
+                .setFailureCallback(actual -> {
+                    assertSame(primary, actual);
+                    failures.incrementAndGet();
+                }).build();
         var result = flow.executeAsync(Runnable::run);
         assertPending(flow, result);
         assertEquals(0, failures.get());
@@ -526,9 +526,9 @@ class FlowExecutionApiTest {
             self.register(array);
             array[0] = CompletableFuture.completedFuture(null);
             assertThrows(NullPointerException.class,
-                () -> self.register(new JobScheduler.ExecutionHandle(null, 1, false)));
+                    () -> self.register(new JobScheduler.ExecutionHandle(null, 1, false)));
             assertThrows(NullPointerException.class,
-                () -> self.register(new CompletableFuture[]{null}));
+                    () -> self.register(new CompletableFuture[]{null}));
         });
         var flow = builder(runtime, system).build();
         var result = flow.executeAsync(Runnable::run);
@@ -591,20 +591,20 @@ class FlowExecutionApiTest {
     }
 
     private static JobScheduler.ExecutionHandle launch(
-        JobScheduler scheduler,
-        EntityManager entities,
-        Executor workers,
-        IntConsumer action) {
+            JobScheduler scheduler,
+            EntityManager entities,
+            Executor workers,
+            IntConsumer action) {
 
         return scheduler.executeParallelJob(entities, ControlledJob.class, Map.of("action", action), workers);
     }
 
     private static SystemExeFlowGraph.Builder<SingleFlow<TaskSystem>> builder(
-        CleanECSRuntime runtime,
-        TaskSystem system) {
+            CleanECSRuntime runtime,
+            TaskSystem system) {
 
         return SingleFlow.newBuilder(new World(runtime), TaskSystem.class)
-            .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE);
+                .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE);
     }
 
     private static void assertPending(SystemExeFlowGraph flow, CompletableFuture<Void> result) {

@@ -31,12 +31,12 @@ class MeshletDestroyCallbackTest {
             }
         });
         EntityDestroyContext context = (EntityDestroyContext) Proxy.newProxyInstance(getClass().getClassLoader(),
-            new Class<?>[]{EntityDestroyContext.class}, (proxy, method, arguments) -> {
-                assertEquals("getInt", method.getName());
-                assertSame(MeshletComponent.class, arguments[0]);
-                assertArrayEquals(new String[]{"meshletId"}, (String[]) arguments[1]);
-                return 713;
-            });
+                new Class<?>[]{EntityDestroyContext.class}, (proxy, method, arguments) -> {
+                    assertEquals("getInt", method.getName());
+                    assertSame(MeshletComponent.class, arguments[0]);
+                    assertArrayEquals(new String[]{"meshletId"}, (String[]) arguments[1]);
+                    return 713;
+                });
         new MeshletDestroyCallback(storage, slot).beforeDestroy(context);
         assertEquals(713, disposed.get());
     }

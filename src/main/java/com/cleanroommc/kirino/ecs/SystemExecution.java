@@ -77,7 +77,7 @@ final class SystemExecution {
 
     private synchronized void register(CompletableFuture<Void>[] futures, ExecutionHandle[] handles) {
         Preconditions.checkState(!active || updateThread == Thread.currentThread(),
-            "Executions may only be registered during the owning system update.");
+                "Executions may only be registered during the owning system update.");
 
         if (futures != null) {
             for (CompletableFuture<Void> future : futures) {

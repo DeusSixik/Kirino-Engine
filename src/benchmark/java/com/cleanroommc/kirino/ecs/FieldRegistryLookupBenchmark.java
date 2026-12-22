@@ -43,8 +43,8 @@ public class FieldRegistryLookupBenchmark {
         registry.lock();
         previousTypes.lock();
         Class<?>[] missingTypes = {String.class, Object.class, Number.class, CharSequence.class,
-            Runnable.class, Thread.class, Class.class, ClassLoader.class, Exception.class,
-            IllegalArgumentException.class, int[].class, float[].class};
+                Runnable.class, Thread.class, Class.class, ClassLoader.class, Exception.class,
+                IllegalArgumentException.class, int[].class, float[].class};
         int hitPercent = switch (lookup) {
             case "present" -> 100;
             case "mixed99" -> 99;

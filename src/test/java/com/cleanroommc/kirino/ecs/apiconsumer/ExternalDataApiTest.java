@@ -44,7 +44,7 @@ class ExternalDataApiTest {
             runtime.entityManager.flush();
             Probe probe = new Probe();
             runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class,
-                Map.of(AMOUNT, 7, PROBE, probe, "renamedAmount", "ignored", "renamedProbe", "ignored"), Runnable::run).future().join();
+                    Map.of(AMOUNT, 7, PROBE, probe, "renamedAmount", "ignored", "renamedProbe", "ignored"), Runnable::run).future().join();
             assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
             assertEquals(1, probe.visits.get());
             assertEquals(7, probe.inheritedAmount);
@@ -72,8 +72,8 @@ class ExternalDataApiTest {
             }
 
             IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs,
-                    task -> submissions.incrementAndGet()));
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs,
+                            task -> submissions.incrementAndGet()));
             assertTrue(failure.getMessage().contains(AMOUNT));
             assertEquals(0, queries.get());
             assertEquals(0, submissions.get());
@@ -97,10 +97,10 @@ class ExternalDataApiTest {
             assertEquals(1, probe.visits.get());
             inputs.remove(TEXT);
             assertThrows(IllegalArgumentException.class,
-                () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
             inputs.put(TEXT, 7);
             assertThrows(IllegalArgumentException.class,
-                () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
         }
     }
 
@@ -148,7 +148,7 @@ class ExternalDataApiTest {
                 var entity = session.entityManager.createEntity(new RuntimeApiTest.Value());
                 session.entityManager.flush();
                 session.jobScheduler.executeParallelJob(session.entityManager, NamedJob.class,
-                    Map.of(AMOUNT, 7, PROBE, new Probe()), Runnable::run).future().join();
+                        Map.of(AMOUNT, 7, PROBE, new Probe()), Runnable::run).future().join();
                 assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
                 session.reset();
             }
@@ -178,14 +178,14 @@ class ExternalDataApiTest {
             inputs.put(PROBE, new Probe());
             inputs.put(key, null);
             assertThrows(IllegalArgumentException.class,
-                () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs,
-                    task -> fail("Invalid inputs reached the executor")));
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs,
+                            task -> fail("Invalid inputs reached the executor")));
         }
     }
 
     private static Map<String, Object> primitiveInputs() {
         return new HashMap<>(Map.of("b", Byte.MIN_VALUE, "s", Short.MAX_VALUE, "i", Integer.MAX_VALUE,
-            "l", Long.MIN_VALUE, "f", -0.0f, "d", Double.POSITIVE_INFINITY, "flag", true, "c", '\uffff'));
+                "l", Long.MIN_VALUE, "f", -0.0f, "d", Double.POSITIVE_INFINITY, "flag", true, "c", '\uffff'));
     }
 
     public static class Probe {

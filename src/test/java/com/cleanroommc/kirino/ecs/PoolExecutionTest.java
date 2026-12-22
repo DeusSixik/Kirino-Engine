@@ -62,7 +62,7 @@ class PoolExecutionTest {
         jobs.registerParallelJob(RowAuditJob.class);
         List<Runnable> pending = new ArrayList<>();
         var handle = RuntimeBootstrap.newJobScheduler(jobs).executeParallelJob(entities,
-            RowAuditJob.class, Map.of("probe", probe), pending::add);
+                RowAuditJob.class, Map.of("probe", probe), pending::add);
         assertEquals(asynchronous, handle.async());
         if (asynchronous) {
             assertFalse(pending.isEmpty());
@@ -129,7 +129,7 @@ class PoolExecutionTest {
             pending.add(task);
         };
         assertThrows(RejectedExecutionException.class,
-            () -> fixture.scheduler.executeParallelJob(fixture.entities, Job.class, null, rejecting));
+                () -> fixture.scheduler.executeParallelJob(fixture.entities, Job.class, null, rejecting));
         assertThrows(IllegalStateException.class, () -> fixture.pool.removeEntity(1));
         pending.getFirst().run();
         fixture.pool.removeEntity(1);
@@ -154,7 +154,7 @@ class PoolExecutionTest {
     void invalidWorkloadReleasesGuardWithoutSchedulingTasks() throws Exception {
         Fixture fixture = fixture();
         assertThrows(IllegalStateException.class,
-            () -> fixture.scheduler.executeParallelJob(fixture.entities, InvalidJob.class, null, Runnable::run));
+                () -> fixture.scheduler.executeParallelJob(fixture.entities, InvalidJob.class, null, Runnable::run));
         fixture.pool.removeEntity(1);
         assertFalse(fixture.pool.containsEntity(1));
     }
@@ -164,7 +164,7 @@ class PoolExecutionTest {
         Fixture fixture = fixture();
         fixture.pool.removeEntity(2);
         assertThrows(IllegalStateException.class,
-            () -> fixture.scheduler.executeParallelJob(fixture.entities, ThrowingJob.class, null, Runnable::run));
+                () -> fixture.scheduler.executeParallelJob(fixture.entities, ThrowingJob.class, null, Runnable::run));
         fixture.pool.removeEntity(1);
         assertFalse(fixture.pool.containsEntity(1));
     }
@@ -175,7 +175,7 @@ class PoolExecutionTest {
         List<Runnable> pending = new ArrayList<>();
 
         CompletionException failure = assertThrows(CompletionException.class,
-            () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedWorkloadJob.class, null, pending::add));
+                () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedWorkloadJob.class, null, pending::add));
 
         assertEquals("checked workload failure", failure.getCause().getMessage());
         assertTrue(pending.isEmpty());
@@ -189,7 +189,7 @@ class PoolExecutionTest {
         fixture.pool.removeEntity(2);
 
         CompletionException failure = assertThrows(CompletionException.class,
-            () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedTaskJob.class, null, Runnable::run));
+                () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedTaskJob.class, null, Runnable::run));
 
         assertEquals("checked task failure", failure.getCause().getMessage());
         fixture.entities.flush();
@@ -261,7 +261,7 @@ class PoolExecutionTest {
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(Value.class), 1);
         EntityManager entities = new EntityManager(registry, components ->
-            components.equals(List.of(Value.class)) ? pool : new HeapPool(registry, components, 100));
+                components.equals(List.of(Value.class)) ? pool : new HeapPool(registry, components, 100));
         CleanEntityHandle temporary = entities.createEntity();
         assertEquals(1, entities.createEntity(new Value()).index);
         assertEquals(2, entities.createEntity(new Value()).index);

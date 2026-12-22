@@ -78,7 +78,7 @@ public class MeshletComputeSystem {
                 replacement.bind();
                 replacement.allocImmutable(required, 0);
                 Preconditions.checkState(replacement.fetchBufferSize64() == required,
-                    "Failed to allocate meshlet ranges: \"requiredBytes\"=%s.", required);
+                        "Failed to allocate meshlet ranges: \"requiredBytes\"=%s.", required);
 
                 replacement.clearUint0();
                 if (rangeSsbo != null) {

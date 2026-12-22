@@ -169,7 +169,7 @@ class EntityPublicAccessTest {
         entities.flush();
 
         try (var scope = entities.beginExecution(entities.newQuery());
-             var producers = Executors.newFixedThreadPool(4)) {
+                var producers = Executors.newFixedThreadPool(4)) {
             var results = new java.util.ArrayList<java.util.concurrent.Future<Boolean>>();
             for (int i = 0; i < 32; i++) {
                 results.add(producers.submit(() -> scope.commands().tryDestroy(handle.index)));
@@ -216,7 +216,7 @@ class EntityPublicAccessTest {
     @Test
     void jobCommandApiDoesNotExposeManagerOrStorageOperations() throws Exception {
         assertEquals(EntityCommands.class,
-            ParallelJob.class.getMethod("execute", EntityCommands.class, int.class, int.class, int.class).getParameterTypes()[0]);
+                ParallelJob.class.getMethod("execute", EntityCommands.class, int.class, int.class, int.class).getParameterTypes()[0]);
         assertThrows(NoSuchMethodException.class, () -> EntityCommands.class.getMethod("flush"));
         assertThrows(NoSuchMethodException.class, () -> EntityCommands.class.getMethod("startQuery", EntityQuery.class));
         assertThrows(NoSuchMethodException.class, () -> EntityManager.class.getMethod("destroyEntity", int.class));
@@ -249,10 +249,10 @@ class EntityPublicAccessTest {
         }
 
         var fields = java.util.Map.of("getByte", byte.class, "getShort", short.class, "getInt", int.class,
-            "getLong", long.class, "getFloat", float.class, "getDouble", double.class, "getBool", boolean.class);
+                "getLong", long.class, "getFloat", float.class, "getDouble", double.class, "getBool", boolean.class);
         for (var field : fields.entrySet()) {
             assertEquals(field.getValue(),
-                EntityDestroyContext.class.getMethod(field.getKey(), Class.class, String[].class).getReturnType());
+                    EntityDestroyContext.class.getMethod(field.getKey(), Class.class, String[].class).getReturnType());
         }
     }
 

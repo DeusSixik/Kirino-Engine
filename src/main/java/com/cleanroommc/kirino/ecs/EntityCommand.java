@@ -15,13 +15,13 @@ import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
  * @param target        Target composition for CREATE, ADD, or REMOVE, otherwise null.
  */
 record EntityCommand(
-    int index,
-    int generation,
-    Type type,
-    ObjectArrayView<CleanComponent> components,
-    CleanComponent component,
-    Class<? extends CleanComponent> componentType,
-    ArchetypeKey target) {
+        int index,
+        int generation,
+        Type type,
+        ObjectArrayView<CleanComponent> components,
+        CleanComponent component,
+        Class<? extends CleanComponent> componentType,
+        ArchetypeKey target) {
 
     enum Type {
         CREATE,

@@ -52,9 +52,9 @@ public abstract class CleanSystem {
      */
     @NonNull
     public static <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(
-        @NonNull EntityManager entityManager,
-        @NonNull JobScheduler jobScheduler,
-        @NonNull Class<T> type) {
+            @NonNull EntityManager entityManager,
+            @NonNull JobScheduler jobScheduler,
+            @NonNull Class<T> type) {
 
         Preconditions.checkNotNull(entityManager);
         Preconditions.checkNotNull(jobScheduler);
@@ -72,7 +72,7 @@ public abstract class CleanSystem {
             try {
                 Class<?> implementation = Class.forName("com.cleanroommc.kirino.ecs.SingleFlowExecutor");
                 FACTORY = Preconditions.checkNotNull(ReflectionUtils.getMethod(implementation, "newBuilder",
-                    SystemExeFlowGraph.Builder.class, EntityManager.class, JobScheduler.class, Class.class, Function.class));
+                        SystemExeFlowGraph.Builder.class, EntityManager.class, JobScheduler.class, Class.class, Function.class));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }
@@ -80,9 +80,9 @@ public abstract class CleanSystem {
 
         @SuppressWarnings("unchecked")
         static <T extends CleanSystem> SystemExeFlowGraph.Builder<SingleFlow<T>> newBuilder(
-            EntityManager entities,
-            JobScheduler scheduler,
-            Class<T> type) {
+                EntityManager entities,
+                JobScheduler scheduler,
+                Class<T> type) {
 
             try {
                 return (SystemExeFlowGraph.Builder<SingleFlow<T>>) FACTORY.invokeExact(entities, scheduler, (Class) type, STATE);

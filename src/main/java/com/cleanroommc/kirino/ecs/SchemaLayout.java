@@ -35,11 +35,11 @@ final class SchemaLayout {
     private final ImmutableMap<String, PathNode> paths;
 
     SchemaLayout(
-        String name,
-        Class<?> javaClass,
-        List<Member> members,
-        List<Column> columns,
-        Map<String, PathNode> paths) {
+            String name,
+            Class<?> javaClass,
+            List<Member> members,
+            List<Column> columns,
+            Map<String, PathNode> paths) {
 
         this.name = name;
         this.javaClass = javaClass;
@@ -143,7 +143,7 @@ final class SchemaLayout {
             Preconditions.checkNotNull(path);
             Preconditions.checkNotNull(type);
             Preconditions.checkArgument(!path.isEmpty() && ordinal >= 0 && typeIndex >= 0,
-                "Invalid column metadata.");
+                    "Invalid column metadata.");
         }
     }
 

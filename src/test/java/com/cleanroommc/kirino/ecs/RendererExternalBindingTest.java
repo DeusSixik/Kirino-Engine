@@ -51,13 +51,13 @@ class RendererExternalBindingTest {
         componentEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
         for (var plan : ComponentScanningHelper.scanComponentClasses(componentEvent, fields)) {
             components.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
-                plan.memberLayout(), plan.fieldTypeNames());
+                    plan.memberLayout(), plan.fieldTypeNames());
         }
 
         components.lock();
         JobRegistry registry = new JobRegistry(components);
         List<Class<? extends ParallelJob>> jobs = List.of(ChunkMeshletGenJob.class, ChunkPrioritizationJob.class,
-            MeshletDebugJob.class, MeshletDestroyJob.class, MeshletBufferWriteJob.class);
+                MeshletDebugJob.class, MeshletDestroyJob.class, MeshletBufferWriteJob.class);
         for (var type : jobs) {
             registry.registerParallelJob(type);
             for (var field : type.getDeclaredFields()) {
@@ -78,11 +78,11 @@ class RendererExternalBindingTest {
             }
         };
         List<CleanSystem> producers = List.of(
-            new ChunkMeshletGenSystem(null, null, null, null, Runnable::run),
-            new ChunkPrioritizationSystem(null, Runnable::run),
-            new MeshletDebugSystem(null, null, Runnable::run),
-            new MeshletDestroySystem(new CallbackDrivenChunkDelta(), Runnable::run),
-            new MeshletBufferWriteSystem(null, Runnable::run));
+                new ChunkMeshletGenSystem(null, null, null, null, Runnable::run),
+                new ChunkPrioritizationSystem(null, Runnable::run),
+                new MeshletDebugSystem(null, null, Runnable::run),
+                new MeshletDestroySystem(new CallbackDrivenChunkDelta(), Runnable::run),
+                new MeshletBufferWriteSystem(null, Runnable::run));
         for (CleanSystem producer : producers) {
             execute(world, producer.getClass(), producer);
         }
@@ -100,13 +100,13 @@ class RendererExternalBindingTest {
 
     private static <T extends CleanSystem> void execute(CleanWorld world, Class<T> type, CleanSystem system) {
         SingleFlow.newBuilder(world, type)
-            .addTransition(type.cast(system), SingleFlow.START_NODE, SingleFlow.END_NODE).build().execute();
+                .addTransition(type.cast(system), SingleFlow.START_NODE, SingleFlow.END_NODE).build().execute();
     }
 
     private static final class MethodHolder {
 
         static final MethodHandle DATA = Preconditions.checkNotNull(
-            ReflectionUtils.getFieldGetter(ChunkMeshletGenSystem.class, "externalData", Map.class));
+                ReflectionUtils.getFieldGetter(ChunkMeshletGenSystem.class, "externalData", Map.class));
 
         @SuppressWarnings("unchecked")
         static Map<String, Object> data(ChunkMeshletGenSystem system) throws Throwable {

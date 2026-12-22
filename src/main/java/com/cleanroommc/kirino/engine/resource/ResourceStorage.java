@@ -67,7 +67,7 @@ public final class ResourceStorage {
         Preconditions.checkNotNull(slot);
         Preconditions.checkNotNull(resource);
         Preconditions.checkState(!isResourceSealedInternal(slot),
-            "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
+                "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
 
         storage.put(slot.id(), resource);
     }
@@ -76,7 +76,7 @@ public final class ResourceStorage {
         Preconditions.checkState(!sealed, "The storage is sealed. You are no longer allowed to make changes.");
         Preconditions.checkNotNull(slot);
         Preconditions.checkState(!isResourceSealedInternal(slot),
-            "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
+                "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
 
         storage.remove(slot.id());
     }

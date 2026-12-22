@@ -55,7 +55,7 @@ class RuntimeLifecycleApiTest {
         live.trySetComponent(value(99));
         live.tryDestroy();
         var reserved = runtime.entityManager.createEntity(context -> fail("Reserved entity has no committed lifetime"),
-            context -> creates.incrementAndGet(), value(1));
+                context -> creates.incrementAndGet(), value(1));
         runtime.close();
         assertEquals(CLOSED, runtime.state());
         assertFalse(live.valid());
@@ -88,7 +88,7 @@ class RuntimeLifecycleApiTest {
         assertFalse(oldFlow.isExecuting());
         flow(runtime, new System(() -> updates.incrementAndGet())).execute();
         runtime.jobScheduler.executeParallelJob(runtime.entityManager, RuntimeApiTest.IncrementJob.class,
-            null, Runnable::run).future().join();
+                null, Runnable::run).future().join();
         assertEquals(3, replacement.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
         runtime.reset();
         var third = runtime.entityManager.createEntity(value(3));
@@ -145,10 +145,10 @@ class RuntimeLifecycleApiTest {
         AtomicInteger updates = new AtomicInteger();
         AtomicInteger failures = new AtomicInteger();
         var graph = SingleFlow.newBuilder(new World(runtime), System.class)
-            .addTransition(new System(updates::incrementAndGet), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
-            .setStartNodeCallback(updates::incrementAndGet)
-            .setFinishCallback(() -> fail("Stopped graph completed successfully"))
-            .setFailureCallback(failure -> failures.incrementAndGet()).build();
+                .addTransition(new System(updates::incrementAndGet), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
+                .setStartNodeCallback(updates::incrementAndGet)
+                .setFinishCallback(() -> fail("Stopped graph completed successfully"))
+                .setFailureCallback(failure -> failures.incrementAndGet()).build();
         var result = graph.executeAsync(queue);
         result.cancel(false);
         var stopped = runtime.quiesce();
@@ -171,8 +171,8 @@ class RuntimeLifecycleApiTest {
         });
         system.external = external;
         var graph = SingleFlow.newBuilder(new World(runtime), System.class)
-            .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
-            .setFailureCallback(failure -> failures.incrementAndGet()).build();
+                .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
+                .setFailureCallback(failure -> failures.incrementAndGet()).build();
         graph.executeAsync(Runnable::run);
         var stopped = runtime.quiesce();
         assertFalse(stopped.isDone());
@@ -242,9 +242,9 @@ class RuntimeLifecycleApiTest {
         launch(runtime, Runnable::run, probe).future().join();
         flow(runtime, new System(probe.action)).execute();
         var graph = SingleFlow.newBuilder(new World(runtime), System.class)
-            .addTransition(new System(() -> {
-            }), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
-            .setFinishCallback(probe.action).build();
+                .addTransition(new System(() -> {
+                }), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
+                .setFinishCallback(probe.action).build();
         graph.execute();
         runtime.close();
     }
@@ -458,7 +458,7 @@ class RuntimeLifecycleApiTest {
         CleanECSRuntime first = runtime();
         CleanECSRuntime second = runtime();
         assertThrows(IllegalArgumentException.class, () -> first.jobScheduler.executeParallelJob(
-            second.entityManager, RuntimeApiTest.IncrementJob.class, null, Runnable::run));
+                second.entityManager, RuntimeApiTest.IncrementJob.class, null, Runnable::run));
         first.close();
         second.close();
     }
@@ -475,14 +475,14 @@ class RuntimeLifecycleApiTest {
         var submitter = Executors.newSingleThreadExecutor();
         try {
             var submitted = submitter.submit(() -> runtime.jobScheduler.executeParallelJob(runtime.entityManager,
-                BlockingQueryJob.class, null, Runnable::run));
+                    BlockingQueryJob.class, null, Runnable::run));
             assertTrue(queryEntered.await(5, TimeUnit.SECONDS));
             var stopped = runtime.quiesce();
             assertFalse(stopped.isDone());
             assertEquals(QUIESCING, runtime.state());
             releaseQuery.countDown();
             assertInstanceOf(IllegalStateException.class,
-                assertThrows(java.util.concurrent.ExecutionException.class, () -> submitted.get(5, TimeUnit.SECONDS)).getCause());
+                    assertThrows(java.util.concurrent.ExecutionException.class, () -> submitted.get(5, TimeUnit.SECONDS)).getCause());
             assertThrows(CompletionException.class, stopped::join);
             assertEquals(QUIESCENT, runtime.state());
             assertThrows(IllegalStateException.class, runtime::close);
@@ -550,7 +550,7 @@ class RuntimeLifecycleApiTest {
 
     private static SingleFlow<System> flow(CleanECSRuntime runtime, System system) {
         return SingleFlow.newBuilder(new World(runtime), System.class)
-            .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE).build();
+                .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE).build();
     }
 
     private static void await(CountDownLatch latch) {

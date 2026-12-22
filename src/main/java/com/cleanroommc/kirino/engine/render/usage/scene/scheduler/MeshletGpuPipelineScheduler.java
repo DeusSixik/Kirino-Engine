@@ -48,16 +48,16 @@ public final class MeshletGpuPipelineScheduler implements UpdateScheduler {
             Executor systemFlowExecutor) {
 
         this(meshletFsm, storage, meshletGpuRegistry, meshletComputeSystem,
-            (SystemExeFlowGraph) meshletBufferWriteSystem, systemFlowExecutor);
+                (SystemExeFlowGraph) meshletBufferWriteSystem, systemFlowExecutor);
     }
 
     MeshletGpuPipelineScheduler(
-        MeshletGpuPipelineFSM meshletFsm,
-        ResourceStorage storage,
-        ResourceSlot<MeshletGpuRegistry> meshletGpuRegistry,
-        ResourceSlot<MeshletComputeSystem> meshletComputeSystem,
-        SystemExeFlowGraph meshletBufferWriteSystem,
-        Executor systemFlowExecutor) {
+            MeshletGpuPipelineFSM meshletFsm,
+            ResourceStorage storage,
+            ResourceSlot<MeshletGpuRegistry> meshletGpuRegistry,
+            ResourceSlot<MeshletComputeSystem> meshletComputeSystem,
+            SystemExeFlowGraph meshletBufferWriteSystem,
+            Executor systemFlowExecutor) {
 
         this.meshletFsm = meshletFsm;
         this.storage = storage;

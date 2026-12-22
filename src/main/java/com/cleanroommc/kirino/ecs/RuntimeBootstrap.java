@@ -79,18 +79,18 @@ final class RuntimeBootstrap {
                 structClass.getDeclaredConstructor();
             } catch (NoSuchMethodException e) {
                 throw new RuntimeException(
-                    "CleanStruct " + structClass.getName() + " is missing a default constructor with no parameters.", e);
+                        "CleanStruct " + structClass.getName() + " is missing a default constructor with no parameters.", e);
             }
 
             structRegistry.registerStructType(
-                plan.structName(),
-                structClass,
-                plan.memberLayout(),
-                plan.structDef());
+                    plan.structName(),
+                    structClass,
+                    plan.memberLayout(),
+                    plan.structDef());
             fieldRegistry.registerFieldType(
-                plan.structName(),
-                structClass,
-                new FieldDef(plan.structName()));
+                    plan.structName(),
+                    structClass,
+                    new FieldDef(plan.structName()));
 
             logger.debug("Registered struct \"{}\". Loaded \"{}\".", plan.structName(), plan.structClass());
         }
@@ -112,7 +112,7 @@ final class RuntimeBootstrap {
             Class<? extends CleanComponent> componentClass;
             try {
                 componentClass = Class.forName(plan.componentClass(), false, Thread.currentThread().getContextClassLoader())
-                    .asSubclass(CleanComponent.class);
+                        .asSubclass(CleanComponent.class);
             } catch (ClassNotFoundException e) { // impossible
                 throw new RuntimeException("Unexpected class not found.", e);
             }
@@ -121,14 +121,14 @@ final class RuntimeBootstrap {
                 componentClass.getDeclaredConstructor();
             } catch (NoSuchMethodException e) {
                 throw new RuntimeException(
-                    "CleanComponent " + componentClass.getName() + " is missing a default constructor with no parameters.", e);
+                        "CleanComponent " + componentClass.getName() + " is missing a default constructor with no parameters.", e);
             }
 
             componentRegistry.registerComponent(
-                plan.componentName(),
-                componentClass,
-                plan.memberLayout(),
-                plan.fieldTypeNames());
+                    plan.componentName(),
+                    componentClass,
+                    plan.memberLayout(),
+                    plan.fieldTypeNames());
 
             logger.debug("Registered component \"{}\". Loaded \"{}\".", plan.componentName(), plan.componentClass());
         }
@@ -156,12 +156,12 @@ final class RuntimeBootstrap {
             jobRegistry.registerParallelJob(clazz);
             JobDefinition definition = jobRegistry.getDefinition(clazz);
             logger.debug("Parallel job \"{}\" registered. Data queries are as follows:{}", clazz.getName(),
-                definition.dataBindings.length == 0 && definition.externalBindings.length == 0 ? " (Empty)" : "");
+                    definition.dataBindings.length == 0 && definition.externalBindings.length == 0 ? " (Empty)" : "");
 
             List<String> arrayQueries = new ArrayList<>();
             for (JobDefinition.DataBinding binding : definition.dataBindings) {
                 arrayQueries.add(componentRegistry.getComponentName(binding.component) + "; "
-                    + String.join(".", binding.column.path()));
+                        + String.join(".", binding.column.path()));
             }
 
             List<String> externalQueries = new ArrayList<>();
@@ -224,10 +224,10 @@ final class RuntimeBootstrap {
 
         static {
             DELEGATE = new Delegate(ReflectionUtils.getFieldGetter(JobRegistrationEvent.class, "parallelJobClasses", List.class),
-                Preconditions.checkNotNull(ReflectionUtils.getConstructor(JobScheduler.class, Object.class)),
-                Preconditions.checkNotNull(ReflectionUtils.getConstructor(CleanECSRuntime.class,
-                    com.cleanroommc.kirino.ecs.api.EntityManager.class, JobScheduler.class)),
-                Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(JobScheduler.class, "executor", Object.class)));
+                    Preconditions.checkNotNull(ReflectionUtils.getConstructor(JobScheduler.class, Object.class)),
+                    Preconditions.checkNotNull(ReflectionUtils.getConstructor(CleanECSRuntime.class,
+                            com.cleanroommc.kirino.ecs.api.EntityManager.class, JobScheduler.class)),
+                    Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(JobScheduler.class, "executor", Object.class)));
 
             Preconditions.checkNotNull(DELEGATE.parallelJobsGetter);
         }
@@ -260,8 +260,8 @@ final class RuntimeBootstrap {
         }
 
         static CleanECSRuntime newRuntime(
-            com.cleanroommc.kirino.ecs.api.EntityManager entities,
-            JobScheduler scheduler) {
+                com.cleanroommc.kirino.ecs.api.EntityManager entities,
+                JobScheduler scheduler) {
 
             try {
                 return (CleanECSRuntime) DELEGATE.runtimeConstructor.invokeExact(entities, scheduler);
@@ -272,10 +272,10 @@ final class RuntimeBootstrap {
         }
 
         record Delegate(
-            MethodHandle parallelJobsGetter,
-            MethodHandle schedulerConstructor,
-            MethodHandle runtimeConstructor,
-            MethodHandle executorGetter) {
+                MethodHandle parallelJobsGetter,
+                MethodHandle schedulerConstructor,
+                MethodHandle runtimeConstructor,
+                MethodHandle executorGetter) {
         }
     }
 }

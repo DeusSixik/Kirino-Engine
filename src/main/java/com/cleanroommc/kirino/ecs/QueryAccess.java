@@ -26,14 +26,14 @@ final class QueryAccess {
     private static final class MethodHolder {
 
         private static final Delegate DELEGATE = new Delegate(
-            Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustHave", ReferenceSet.class)),
-            Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustNotHave", ReferenceSet.class)));
+                Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustHave", ReferenceSet.class)),
+                Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustNotHave", ReferenceSet.class)));
 
         @SuppressWarnings("unchecked")
         private static ReferenceSet<Class<? extends CleanComponent>> conditions(EntityQuery query, boolean required) {
             try {
                 return required ? (ReferenceSet<Class<? extends CleanComponent>>) DELEGATE.mustHave.invokeExact(query)
-                    : (ReferenceSet<Class<? extends CleanComponent>>) DELEGATE.mustNotHave.invokeExact(query);
+                        : (ReferenceSet<Class<? extends CleanComponent>>) DELEGATE.mustNotHave.invokeExact(query);
             } catch (Throwable failure) {
                 Throwables.throwIfUnchecked(failure);
                 throw new CompletionException(failure);

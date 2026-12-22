@@ -43,11 +43,11 @@ public class PoolCapacityBenchmark {
         fields.lock();
         registry = new ComponentRegistry(fields);
         registry.registerComponent("scalars", Scalars.class,
-            new MemberLayout("b", "s", "id", "l", "f", "d", "flag"),
-            "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL");
+                new MemberLayout("b", "s", "id", "l", "f", "d", "flag"),
+                "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL");
         registry.registerComponent("wide", Wide.class,
-            new MemberLayout("b", "s", "id", "l", "f", "d", "flag", "a", "c", "e", "g"),
-            "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "MAT4", "MAT4", "MAT4", "MAT4");
+                new MemberLayout("b", "s", "id", "l", "f", "d", "flag", "a", "c", "e", "g"),
+                "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "MAT4", "MAT4", "MAT4", "MAT4");
         registry.lock();
         Scalars value = schema.equals("wide") ? new Wide() : new Scalars();
         value.b = 3;
@@ -68,7 +68,7 @@ public class PoolCapacityBenchmark {
         verify(candidate);
         verify(fixed);
         if (!Arrays.equals(registry.flattenComponent(candidate.getComponent(rows - 1, types.getFirst())),
-            registry.flattenComponent(fixed.getComponent(rows - 1, types.getFirst())))) {
+                registry.flattenComponent(fixed.getComponent(rows - 1, types.getFirst())))) {
             throw new IllegalStateException("Different component values.");
         }
 
@@ -79,7 +79,7 @@ public class PoolCapacityBenchmark {
         verify(candidate);
         verify(fixed);
         if (candidateIDs != candidate.getArray(types.getFirst(), "id")
-            || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
+                || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
             throw new IllegalStateException("Column identity changed.");
         }
     }
@@ -160,7 +160,7 @@ public class PoolCapacityBenchmark {
         verify(candidate);
         verify(fixed);
         if (candidateIDs != candidate.getArray(types.getFirst(), "id")
-            || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
+                || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
             throw new IllegalStateException("Column identity changed.");
         }
     }
@@ -172,7 +172,7 @@ public class PoolCapacityBenchmark {
 
         PrimitiveArray ids = pool.getArray(types.getFirst(), "id");
         if (!Arrays.equals(registry.flattenComponent(payload[0]),
-            registry.flattenComponent(pool.getComponent(rows - 1, types.getFirst())))) {
+                registry.flattenComponent(pool.getComponent(rows - 1, types.getFirst())))) {
             throw new IllegalStateException("Component values changed.");
         }
 

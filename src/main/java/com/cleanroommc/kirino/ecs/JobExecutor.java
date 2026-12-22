@@ -47,17 +47,17 @@ final class JobExecutor {
     }
 
     public ExecutionHandle executeParallelJob(
-        com.cleanroommc.kirino.ecs.api.EntityManager manager,
-        Class<? extends ParallelJob> clazz,
-        @Nullable Map<String, Object> externalData,
-        Executor executor) {
+            com.cleanroommc.kirino.ecs.api.EntityManager manager,
+            Class<? extends ParallelJob> clazz,
+            @Nullable Map<String, Object> externalData,
+            Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
             throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation.");
         }
 
         Preconditions.checkArgument(owner == null || owner == entityManager,
-            "The scheduler and manager belong to different runtimes.");
+                "The scheduler and manager belong to different runtimes.");
 
         RuntimeLifecycle.Lease lease = entityManager.lifecycle.acquire(entityManager.lifecycle.epoch());
         RuntimeLifecycle.Lease previous = lease.enter();
@@ -90,11 +90,11 @@ final class JobExecutor {
      * @return Observer handle for the launch.
      */
     private ExecutionHandle executeAccepted(
-        EntityManager entityManager,
-        Class<? extends ParallelJob> clazz,
-        Map<String, Object> externalData,
-        Executor executor,
-        RuntimeLifecycle.Lease lease) {
+            EntityManager entityManager,
+            Class<? extends ParallelJob> clazz,
+            Map<String, Object> externalData,
+            Executor executor,
+            RuntimeLifecycle.Lease lease) {
 
         JobDefinition definition = jobRegistry.getDefinition(clazz);
         Preconditions.checkState(definition != null, "Parallel job type \"%s\" isn't registered.", clazz);
@@ -239,9 +239,9 @@ final class JobExecutor {
      * @return Actual completion after guard release. Later failures are combined with the initial cause.
      */
     private static CompletableFuture<Void> finishExecution(
-        List<CompletableFuture<Void>> futures,
-        EntityManager.ExecutionScope execution,
-        Throwable initialFailure) {
+            List<CompletableFuture<Void>> futures,
+            EntityManager.ExecutionScope execution,
+            Throwable initialFailure) {
 
         CompletableFuture<Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {

@@ -139,9 +139,9 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     }
 
     private Object2ObjectBiMap(
-        Object2ObjectOpenHashMap<TKey, TValue> forward,
-        Object2ObjectOpenHashMap<TValue, TKey> backward,
-        Object2ObjectBiMap<TValue, TKey> inverse) {
+            Object2ObjectOpenHashMap<TKey, TValue> forward,
+            Object2ObjectOpenHashMap<TValue, TKey> backward,
+            Object2ObjectBiMap<TValue, TKey> inverse) {
 
         this.forward = forward;
         this.backward = backward;
@@ -257,7 +257,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
             var entry = iterator.next();
             TValue value = function.apply(entry.getKey(), entry.getValue());
             Preconditions.checkArgument(replacement.putIfAbsent(value, entry.getKey()) == ABSENT,
-                "Value \"%s\" is already present.", value);
+                    "Value \"%s\" is already present.", value);
 
             newValues[index++] = value;
         }

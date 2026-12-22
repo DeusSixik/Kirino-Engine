@@ -43,8 +43,8 @@ class EcsFullPipelineApiTest {
     void runtimeFlowJobsStructuralCommitAndNextPassPreserveLargeWorkload() throws Exception {
         PipelineCounters callbacks = new PipelineCounters();
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, MutationJob.class, MarkerJob.class,
-            AggregateJob.class);
-             var workers = Executors.newFixedThreadPool(4)) {
+                AggregateJob.class);
+                var workers = Executors.newFixedThreadPool(4)) {
             PipelineWorld world = new PipelineWorld(runtime);
             CleanEntityHandle[] handles = new CleanEntityHandle[ENTITY_COUNT];
             for (int id = 0; id < handles.length; id++) {
@@ -64,7 +64,7 @@ class EcsFullPipelineApiTest {
             world.update();
 
             PipelineSystem mutationSystem = new PipelineSystem(workers, MutationJob.class,
-                Map.of("callbacks", callbacks));
+                    Map.of("callbacks", callbacks));
             runFlow(world, mutationSystem);
             if (Runtime.getRuntime().availableProcessors() > 1) {
                 assertTrue(mutationSystem.lastExecution.async());
@@ -120,11 +120,11 @@ class EcsFullPipelineApiTest {
 
                 int expectedValue = id + 1 + (id % 4 == 0 ? 100 : 0);
                 assertEquals(expectedValue, handles[id].readComponent(PipelineValue.class).orElseThrow().value,
-                    "value id=" + id);
+                        "value id=" + id);
                 assertEquals(id % 4 == 0, handles[id].contains(PipelineMarker.class), "marker id=" + id);
                 if (id % 4 == 0) {
                     assertEquals(1, handles[id].readComponent(PipelineMarker.class).orElseThrow().processed,
-                        "processed marker id=" + id);
+                            "processed marker id=" + id);
                 }
             }
 
@@ -137,8 +137,8 @@ class EcsFullPipelineApiTest {
 
     private static void runFlow(PipelineWorld world, PipelineSystem system) {
         SingleFlow<PipelineSystem> flow = SingleFlow.newBuilder(world, PipelineSystem.class)
-            .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
-            .build();
+                .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
+                .build();
         flow.execute();
         assertFalse(flow.isExecuting());
     }

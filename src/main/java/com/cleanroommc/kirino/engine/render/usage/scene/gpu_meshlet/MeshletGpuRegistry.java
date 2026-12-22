@@ -190,11 +190,11 @@ public class MeshletGpuRegistry {
         // which is valid at this phase. finishWriting --> beginComputing --> beginWriting
         int count = meshletBufferSlotAllocator.getMeshletCount();
         MeshletBufferCapacity.checkedBytes("Meshlet vertex buffer", count,
-            MeshletConstants.WORST_CASE_MESHLET_VERTEX_BYTES, 4, vertexOutputBuffer.getMaxBufferSize());
+                MeshletConstants.WORST_CASE_MESHLET_VERTEX_BYTES, 4, vertexOutputBuffer.getMaxBufferSize());
         MeshletBufferCapacity.checkedBytes("Meshlet index buffer", count,
-            MeshletConstants.WORST_CASE_MESHLET_INDEX_BYTES, 4, vertexOutputBuffer.getMaxBufferSize());
+                MeshletConstants.WORST_CASE_MESHLET_INDEX_BYTES, 4, vertexOutputBuffer.getMaxBufferSize());
         MeshletBufferCapacity.checkedBytes("Meshlet draw index buffer", count,
-            MeshletConstants.WORST_CASE_MESHLET_INDEX_BYTES, 4, drawIndexOutputBuffer.getMaxBufferSize());
+                MeshletConstants.WORST_CASE_MESHLET_INDEX_BYTES, 4, drawIndexOutputBuffer.getMaxBufferSize());
         if (!vertexOutputBuffer.growVertex(count)) {
             throw new RuntimeException("Failed to grow the write target vertex buffer for " + count + " meshlets.");
         }

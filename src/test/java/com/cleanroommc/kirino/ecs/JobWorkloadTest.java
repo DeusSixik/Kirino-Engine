@@ -289,7 +289,7 @@ class JobWorkloadTest {
         List<Runnable> pending = new ArrayList<>();
 
         CompletionException failure = assertThrows(CompletionException.class,
-            () -> launch(fixture, probe, pending::add));
+                () -> launch(fixture, probe, pending::add));
 
         assertEquals("checked estimate failure", failure.getCause().getMessage());
         assertEquals(2, pending.size());
@@ -444,7 +444,7 @@ class JobWorkloadTest {
 
     private static ExecutionHandle launch(Fixture fixture, Probe probe, Executor executor) {
         return fixture.executor.executeParallelJob(fixture.entities, Job.class,
-            Map.of("probe", probe), executor);
+                Map.of("probe", probe), executor);
     }
 
     private static Fixture fixture() {

@@ -61,7 +61,7 @@ public class BlockMeshGenerator {
     public BlockInfo genFullBlockInfo(int worldX, int worldY, int worldZ, IBlockAccess blockAccess, IBlockState blockState, BufferBuilder bufferBuilder) {
         if (BlockUnifier.getBlockModelType(blockState) != BlockModelType.FULL_BLOCK) {
             throw new IllegalStateException("Expected a full block at (" + worldX + ", " + worldY + ", " + worldZ
-                + "), got " + blockState + ".");
+                    + "), got " + blockState + ".");
         }
 
         Preconditions.checkArgument(MethodHolder.getByteBuffer(bufferBuilder).capacity() >= 112 * 6,

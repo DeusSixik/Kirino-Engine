@@ -67,7 +67,7 @@ class JobBindingTest {
         Probe probe = new Probe(1);
 
         var handle = new JobExecutor(jobs).executeParallelJob(entities, AliasJob.class,
-            Map.of("probe", probe, "increment", 7), Runnable::run);
+                Map.of("probe", probe, "increment", 7), Runnable::run);
         handle.future().join();
 
         assertEquals(2, handle.totalThreadCount());
@@ -101,11 +101,11 @@ class JobBindingTest {
         List<Runnable> pending = new ArrayList<>();
 
         var execution = RuntimeBootstrap.newJobScheduler(jobs(components)).executeParallelJob(entities,
-            AliasJob.class, external, task -> {
-                pending.add(task);
-                external.put("increment", 99);
-                external.put("probe", replacement);
-            });
+                AliasJob.class, external, task -> {
+                    pending.add(task);
+                    external.put("increment", 99);
+                    external.put("probe", replacement);
+                });
 
         assertTrue(execution.async());
         assertTrue(pending.size() > 1);
@@ -179,8 +179,8 @@ class JobBindingTest {
         Probe probe = new Probe(KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread);
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-            () -> new JobExecutor(jobs(components)).executeParallelJob(entities, AliasJob.class,
-                Map.of("increment", 1, "probe", probe), pending::add));
+                () -> new JobExecutor(jobs(components)).executeParallelJob(entities, AliasJob.class,
+                        Map.of("increment", 1, "probe", probe), pending::add));
 
         assertEquals("expected binding failure", failure.getMessage());
         assertEquals(2, pending.size());
@@ -209,7 +209,7 @@ class JobBindingTest {
         List<Runnable> pending = new ArrayList<>();
 
         var execution = new JobExecutor(registry).executeParallelJob(entities, HugeWorkloadJob.class,
-            Map.of("probe", probe, "increment", 7), pending::add);
+                Map.of("probe", probe, "increment", 7), pending::add);
 
         if (Runtime.getRuntime().availableProcessors() > 1) {
             assertTrue(execution.async());
@@ -247,7 +247,7 @@ class JobBindingTest {
         input.put("number", 99);
         input.put("shared", "replacement");
         ExternalJob job = (ExternalJob) definition.instantiate(
-            definition.resolveColumns(new HeapPool(components, List.of(), 0)), values);
+                definition.resolveColumns(new HeapPool(components, List.of(), 0)), values);
 
         assertEquals(42, job.number);
         assertNull(job.nullable);
@@ -261,8 +261,8 @@ class JobBindingTest {
     void registrationInvalidFieldsDoNotPublishPartialDefinitions() {
         JobRegistry registry = new JobRegistry(components());
         for (Class<? extends ParallelJob> type : List.of(InvalidPathJob.class,
-            ConflictingAnnotationsJob.class, FinalFieldJob.class, WrongTypeJob.class,
-            UnregisteredComponentJob.class, AbstractJob.class, NoDefaultConstructorJob.class, BlankExternalKeyJob.class)) {
+                ConflictingAnnotationsJob.class, FinalFieldJob.class, WrongTypeJob.class,
+                UnregisteredComponentJob.class, AbstractJob.class, NoDefaultConstructorJob.class, BlankExternalKeyJob.class)) {
             assertThrows(RuntimeException.class, () -> registry.registerParallelJob(type), type.getName());
             assertNull(registry.getDefinition(type), type.getName());
         }
@@ -282,13 +282,13 @@ class JobBindingTest {
         assertEquals(0, definition.externalBindings.length);
         EntityManager entities = new EntityManager(components);
         assertThrows(IllegalStateException.class, () -> new JobExecutor(registry).executeParallelJob(
-            entities, AliasJob.class, null, Runnable::run));
+                entities, AliasJob.class, null, Runnable::run));
         entities.flush();
     }
 
     private static void run(JobExecutor executor, EntityManager entities, int increment) {
         executor.executeParallelJob(entities, AliasJob.class,
-            Map.of("increment", increment, "probe", new Probe(1)), Runnable::run).future().join();
+                Map.of("increment", increment, "probe", new Probe(1)), Runnable::run).future().join();
     }
 
     private static JobRegistry jobs(ComponentRegistry components) {

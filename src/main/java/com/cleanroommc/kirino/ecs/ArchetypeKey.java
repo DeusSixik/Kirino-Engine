@@ -40,11 +40,11 @@ final class ArchetypeKey {
 
             if (membership != null) {
                 Preconditions.checkArgument(membership.add(component),
-                    "Duplicate component type \"%s\".", component);
+                        "Duplicate component type \"%s\".", component);
             } else {
                 for (int previous = 0; previous < i; previous++) {
                     Preconditions.checkArgument(components[previous] != component,
-                        "Duplicate component type \"%s\".", component);
+                            "Duplicate component type \"%s\".", component);
                 }
             }
 

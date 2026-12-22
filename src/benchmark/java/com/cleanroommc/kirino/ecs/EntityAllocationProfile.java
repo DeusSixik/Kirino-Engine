@@ -10,7 +10,7 @@ public final class EntityAllocationProfile {
 
     private static final ThreadMXBean ALLOCATIONS = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
     private static final String[] PHASES = {"enqueueDestroy", "flushDestroy", "enqueueCreate", "flushCreate",
-        "enqueueAdd", "flushAdd", "enqueueRemove", "flushRemove"};
+            "enqueueAdd", "flushAdd", "enqueueRemove", "flushRemove"};
 
     public static void main(String[] args) throws Exception {
         String schema = args.length == 0 ? "small" : args[0];
@@ -40,26 +40,26 @@ public final class EntityAllocationProfile {
         for (int i = 0; i < PHASES.length; i++) {
             int entities = i < 4 ? count / 2 : count;
             System.out.printf(Locale.ROOT, "%s: %.3f B/batch, %.3f B/entity%n",
-                PHASES[i], allocated[i] / (double) iterations, allocated[i] / (double) (iterations * entities));
+                    PHASES[i], allocated[i] / (double) iterations, allocated[i] / (double) (iterations * entities));
         }
 
         ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(fixture.type)
-            .without(EntityLoadFixture.Marker.class)).getFirst();
+                .without(EntityLoadFixture.Marker.class)).getFirst();
         var values = pool.getArray(fixture.type, fixture.idField);
         for (CleanEntityHandle handle : handles) {
             if (!handle.isAlive() || handle.contains(EntityLoadFixture.Marker.class)
-                || values.getInt(pool.getEntityRow(handle.index)) != 713) {
+                    || values.getInt(pool.getEntityRow(handle.index)) != 713) {
                 throw new IllegalStateException("Profiling changed entity state.");
             }
         }
     }
 
     private static void run(
-        EntityManager manager,
-        CleanEntityHandle[] handles,
-        EntityLoadFixture fixture,
-        EntityLoadFixture.Marker marker,
-        long[] allocated) {
+            EntityManager manager,
+            CleanEntityHandle[] handles,
+            EntityLoadFixture fixture,
+            EntityLoadFixture.Marker marker,
+            long[] allocated) {
 
         long before = bytes();
         for (int i = 0; i < handles.length / 2; i++) {

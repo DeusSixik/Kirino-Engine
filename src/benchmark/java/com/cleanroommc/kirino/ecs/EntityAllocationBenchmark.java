@@ -129,7 +129,7 @@ public class EntityAllocationBenchmark {
 
     private void verify(EntityManager manager, CleanEntityHandle[] handles) {
         ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(fixture.type)
-            .without(EntityLoadFixture.Marker.class)).getFirst();
+                .without(EntityLoadFixture.Marker.class)).getFirst();
         var values = pool.getArray(fixture.type, fixture.idField);
         int count = 0;
         for (int row = 0; row < pool.getRows().limit; row++) {

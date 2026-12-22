@@ -48,7 +48,7 @@ class RuntimeSessionApiTest {
         scene.jobScheduler.executeParallelJob(scene.entityManager, RuntimeApiTest.IncrementJob.class, null, Runnable::run).future().join();
         assertEquals(1, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
         assertThrows(IllegalArgumentException.class, () -> parent.jobScheduler.executeParallelJob(
-            scene.entityManager, RuntimeApiTest.IncrementJob.class, null, Runnable::run));
+                scene.entityManager, RuntimeApiTest.IncrementJob.class, null, Runnable::run));
         assertThrows(IllegalStateException.class, parent::newSession);
         scene.close();
     }
@@ -64,9 +64,9 @@ class RuntimeSessionApiTest {
         second.entityManager.flush();
         try (var workers = Executors.newFixedThreadPool(2)) {
             var a = workers.submit(() -> first.jobScheduler.executeParallelJob(first.entityManager,
-                RuntimeApiTest.IncrementJob.class, null, Runnable::run).future().join());
+                    RuntimeApiTest.IncrementJob.class, null, Runnable::run).future().join());
             var b = workers.submit(() -> second.jobScheduler.executeParallelJob(second.entityManager,
-                RuntimeApiTest.IncrementJob.class, null, Runnable::run).future().join());
+                    RuntimeApiTest.IncrementJob.class, null, Runnable::run).future().join());
             a.get(5, TimeUnit.SECONDS);
             b.get(5, TimeUnit.SECONDS);
         }

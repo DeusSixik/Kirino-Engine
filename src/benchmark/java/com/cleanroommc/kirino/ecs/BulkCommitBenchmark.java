@@ -44,7 +44,7 @@ public class BulkCommitBenchmark {
         }
 
         order = EntityLoadFixture.order(rows, operation.equals("destroyReverse") ? "reverse"
-            : operation.equals("destroyShuffled") ? "shuffled" : "forward");
+                : operation.equals("destroyShuffled") ? "shuffled" : "forward");
     }
 
     @Setup(Level.Invocation)

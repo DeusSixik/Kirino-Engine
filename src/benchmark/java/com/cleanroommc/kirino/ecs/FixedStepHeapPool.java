@@ -31,11 +31,11 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     private int executions;
 
     public FixedStepHeapPool(
-        ComponentRegistry registry,
-        List<Class<? extends CleanComponent>> components,
-        int initSize,
-        int growStep,
-        int shrinkStep) {
+            ComponentRegistry registry,
+            List<Class<? extends CleanComponent>> components,
+            int initSize,
+            int growStep,
+            int shrinkStep) {
 
         super(registry, components, initSize);
         this.growStep = growStep;

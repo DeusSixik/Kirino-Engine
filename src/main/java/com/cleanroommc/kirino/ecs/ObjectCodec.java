@@ -43,7 +43,7 @@ final class ObjectCodec {
             Class<?> actual = access.fieldType(i);
             if (actual != expected && MethodType.methodType(actual).unwrap().returnType() != expected) {
                 throw new IllegalArgumentException("Field type mismatch in " + layout.name() + "." + member.name()
-                    + ": expected " + expected.getName() + ", got " + actual.getName() + ".");
+                        + ": expected " + expected.getName() + ", got " + actual.getName() + ".");
             }
 
             references[i] = !actual.isPrimitive();
@@ -80,7 +80,7 @@ final class ObjectCodec {
         Preconditions.checkNotNull(values);
         if (values.length != layout.unitCount()) {
             throw new IllegalArgumentException("Expected " + layout.unitCount() + " values for \"" + layout.name()
-                + "\", got " + values.length + ".");
+                    + "\", got " + values.length + ".");
         }
 
         SchemaLayout.Column[] columns = layout.columns().elements();
@@ -88,7 +88,7 @@ final class ObjectCodec {
             Object value = Preconditions.checkNotNull(values[i]);
             if (!columns[i].type().boxedClass.isInstance(value)) {
                 throw new IllegalArgumentException("Invalid value for " + layout.name() + "."
-                    + String.join(".", columns[i].path().elements()) + ".");
+                        + String.join(".", columns[i].path().elements()) + ".");
             }
         }
 
@@ -118,7 +118,7 @@ final class ObjectCodec {
     public void validate(Object instance) {
         Preconditions.checkNotNull(instance);
         Preconditions.checkArgument(layout.javaClass().isInstance(instance),
-            "Expected type \"%s\".", layout.javaClass());
+                "Expected type \"%s\".", layout.javaClass());
 
         validateReferences(instance);
     }

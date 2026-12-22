@@ -34,20 +34,20 @@ class StructRegistry {
      * @throws NullPointerException     If a required argument is null.
      */
     public synchronized void registerStructType(
-        @NonNull String name,
-        @NonNull Class<?> clazz,
-        @NonNull MemberLayout memberLayout,
-        @NonNull StructDef structDef) {
+            @NonNull String name,
+            @NonNull Class<?> clazz,
+            @NonNull MemberLayout memberLayout,
+            @NonNull StructDef structDef) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!structData.containsKey(name),
-            "Struct \"%s\" is already registered.", name);
+                "Struct \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkNotNull(structDef);
         Preconditions.checkArgument(!structDataByClass.containsKey(clazz),
-            "Struct class \"%s\" is already registered.", clazz.getName());
+                "Struct class \"%s\" is already registered.", clazz.getName());
 
         final Data registryData = new Data(name, clazz, structDef, memberLayout, -1);
 
@@ -141,7 +141,7 @@ class StructRegistry {
 
         final Data registryData = structData.get(name);
         Preconditions.checkArgument(registryData != null,
-            "Struct type \"%s\" doesn't exist.", name);
+                "Struct type \"%s\" doesn't exist.", name);
 
         return flattenedUnitCount(registryData);
     }
@@ -192,7 +192,7 @@ class StructRegistry {
         }
 
         SchemaLayout layout = SchemaCompiler.compile(name, data.structClass, data.structDef.fields, data.memberLayout,
-            nested -> compileLayout(nested, compiled, visiting));
+                nested -> compileLayout(nested, compiled, visiting));
         visiting.remove(name);
         compiled.put(name, layout);
         return layout;

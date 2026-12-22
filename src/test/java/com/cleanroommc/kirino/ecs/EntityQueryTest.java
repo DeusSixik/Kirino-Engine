@@ -57,12 +57,12 @@ class EntityQueryTest {
         entities.flush();
         List<ArchetypeDataPool> pools = entities.startQuery(entities.newQuery());
         List<Supplier<Collection<Class<? extends CleanComponent>>>> factories = List.of(
-            ArrayList::new, ObjectArrayList::new, ReferenceArrayList::new,
-            ReferenceArraySet::new, ReferenceOpenHashSet::new);
+                ArrayList::new, ObjectArrayList::new, ReferenceArrayList::new,
+                ReferenceArraySet::new, ReferenceOpenHashSet::new);
         List<List<Class<? extends CleanComponent>>> requirements = List.of(
-            List.of(), List.of(A.class), List.of(A.class, A.class), List.of(A.class, B.class));
+                List.of(), List.of(A.class), List.of(A.class, A.class), List.of(A.class, B.class));
         List<List<Class<? extends CleanComponent>>> exclusions = List.of(
-            List.of(), List.of(B.class), List.of(B.class, B.class), List.of(A.class));
+                List.of(), List.of(B.class), List.of(B.class, B.class), List.of(A.class));
         for (var factory : factories) {
             for (var required : requirements) {
                 for (var excluded : exclusions) {

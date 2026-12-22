@@ -35,9 +35,9 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
     }
 
     private PreviousObject2ObjectBiMap(
-        Object2ObjectOpenHashMap<TKey, TValue> forward,
-        Object2ObjectOpenHashMap<TValue, TKey> backward,
-        PreviousObject2ObjectBiMap<TValue, TKey> inverse) {
+            Object2ObjectOpenHashMap<TKey, TValue> forward,
+            Object2ObjectOpenHashMap<TValue, TKey> backward,
+            PreviousObject2ObjectBiMap<TValue, TKey> inverse) {
 
         this.forward = forward;
         this.backward = backward;

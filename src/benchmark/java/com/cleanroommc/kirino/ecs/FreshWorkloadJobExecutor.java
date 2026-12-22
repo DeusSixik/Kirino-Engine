@@ -25,10 +25,10 @@ final class FreshWorkloadJobExecutor {
     }
 
     public ExecutionHandle executeParallelJob(
-        com.cleanroommc.kirino.ecs.api.EntityManager manager,
-        Class<? extends ParallelJob> clazz,
-        @Nullable Map<String, Object> externalData,
-        Executor executor) {
+            com.cleanroommc.kirino.ecs.api.EntityManager manager,
+            Class<? extends ParallelJob> clazz,
+            @Nullable Map<String, Object> externalData,
+            Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
             throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation.");
@@ -148,8 +148,8 @@ final class FreshWorkloadJobExecutor {
     }
 
     private static CompletableFuture<Void> finishExecution(
-        List<CompletableFuture<Void>> futures,
-        EntityManager.ExecutionScope execution) {
+            List<CompletableFuture<Void>> futures,
+            EntityManager.ExecutionScope execution) {
 
         CompletableFuture<Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {

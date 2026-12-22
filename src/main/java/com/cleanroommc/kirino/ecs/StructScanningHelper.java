@@ -26,9 +26,9 @@ final class StructScanningHelper {
     }
 
     private static List<FieldInfo> getValidFields(
-        Map<String, ClassInfo> allClassInfos,
-        ClassInfo structClassInfo,
-        FieldRegistry fieldRegistry) {
+            Map<String, ClassInfo> allClassInfos,
+            ClassInfo structClassInfo,
+            FieldRegistry fieldRegistry) {
 
         List<FieldInfo> fields = new ArrayList<>();
 
@@ -45,8 +45,8 @@ final class StructScanningHelper {
     }
 
     private static List<StructRegisterPlan> generatePlans(
-        Map<String, List<FieldInfo>> structs,
-        FieldRegistry fieldRegistry) {
+            Map<String, List<FieldInfo>> structs,
+            FieldRegistry fieldRegistry) {
 
         List<StructRegisterPlan> plans = new ArrayList<>();
 
@@ -101,16 +101,16 @@ final class StructScanningHelper {
      */
     @NonNull
     public static List<@NonNull StructRegisterPlan> scanStructClasses(
-        @NonNull StructScanningEvent event,
-        @NonNull FieldRegistry fieldRegistry) {
+            @NonNull StructScanningEvent event,
+            @NonNull FieldRegistry fieldRegistry) {
 
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);
 
         List<String> scanPackageNames = MethodHolder.getScanPackageNames(event);
         Map<String, ClassInfo> allClassInfos = ClassScanUtils.scan(
-            scanPackageNames,
-            CleanStructSignature.class.getName());
+                scanPackageNames,
+                CleanStructSignature.class.getName());
 
         Map<String, List<FieldInfo>> structs = new TreeMap<>();
         for (Map.Entry<String, ClassInfo> entry : allClassInfos.entrySet()) {

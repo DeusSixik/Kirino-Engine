@@ -43,11 +43,11 @@ class FieldRegistry {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!fieldData.containsKey(name),
-            "Field \"%s\" is already registered.", name);
+                "Field \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(fieldDef);
         Preconditions.checkArgument(!fieldDataByClass.containsKey(clazz),
-            "Field class \"%s\" is already registered.", clazz.getName());
+                "Field class \"%s\" is already registered.", clazz.getName());
 
         Data data = new Data(name, clazz, fieldDef);
         fieldData.put(name, data);
@@ -68,9 +68,9 @@ class FieldRegistry {
         for (Data data : fieldData.values()) {
             FieldDef definition = data.definition;
             Class<?> expected = definition.fieldKind == FieldKind.SCALAR ? definition.scalarType.clazz
-                : structRegistry.getLayout(definition.structTypeName).javaClass();
+                    : structRegistry.getLayout(definition.structTypeName).javaClass();
             Preconditions.checkArgument(data.clazz == expected,
-                "Field type \"%s\" has an incompatible Java class.", data.name);
+                    "Field type \"%s\" has an incompatible Java class.", data.name);
         }
 
         lockRegistry = true;
@@ -192,7 +192,7 @@ class FieldRegistry {
 
         FieldDef fieldDef = getFieldDef(fieldClass);
         Preconditions.checkArgument(fieldDef != null,
-            "Field type \"%s\" isn't registered.", fieldInstance.getClass());
+                "Field type \"%s\" isn't registered.", fieldInstance.getClass());
 
         if (fieldDef.fieldKind == FieldKind.SCALAR) {
             return fieldDef.scalarType.flattenScalar(fieldInstance);

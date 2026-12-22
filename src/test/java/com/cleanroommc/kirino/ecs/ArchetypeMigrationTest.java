@@ -44,7 +44,7 @@ class ArchetypeMigrationTest {
         assertEquals(0, source.getEntityID(0));
         assertArrayEquals(expected, registry.flattenComponent(source.getComponent(0, Value.class)));
         assertArrayEquals(registry.flattenComponent(value(2)),
-            registry.flattenComponent(source.getComponent(Integer.MIN_VALUE, Value.class)));
+                registry.flattenComponent(source.getComponent(Integer.MIN_VALUE, Value.class)));
     }
 
     @Test
@@ -68,7 +68,7 @@ class ArchetypeMigrationTest {
             assertEquals(0, retainedSource.length());
             for (int id = 0; id < 128; id++) {
                 assertArrayEquals(registry.flattenComponent(value(id + cycle)),
-                    registry.flattenComponent(target.getComponent(id, Value.class)));
+                        registry.flattenComponent(target.getComponent(id, Value.class)));
                 source.addEntityFrom(id, target, null);
                 target.removeEntity(id);
             }
@@ -77,7 +77,7 @@ class ArchetypeMigrationTest {
             assertEquals(0, retainedTarget.length());
             for (int id = 0; id < 128; id++) {
                 assertArrayEquals(registry.flattenComponent(value(id + cycle)),
-                    registry.flattenComponent(source.getComponent(id, Value.class)));
+                        registry.flattenComponent(source.getComponent(id, Value.class)));
                 source.removeEntity(id);
             }
 
@@ -221,7 +221,7 @@ class ArchetypeMigrationTest {
     private static ComponentRegistry registry() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("child", Child.class, new MemberLayout("id", "position", "matrix"),
-            new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
+                new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
         for (ScalarType type : ScalarType.values()) {
@@ -232,8 +232,8 @@ class ArchetypeMigrationTest {
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("value", Value.class,
-            new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4", "first", "second"),
-            "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "VEC2", "VEC3", "VEC4", "MAT3", "MAT4", "child", "child");
+                new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4", "first", "second"),
+                "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "VEC2", "VEC3", "VEC4", "MAT3", "MAT4", "child", "child");
         registry.registerComponent("added", Added.class, new MemberLayout("value"), "INT");
         registry.registerComponent("marker", Marker.class, new MemberLayout());
         registry.lock();
