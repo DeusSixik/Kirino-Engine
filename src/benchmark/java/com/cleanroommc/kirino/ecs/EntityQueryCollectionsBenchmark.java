@@ -37,7 +37,7 @@ public class EntityQueryCollectionsBenchmark {
     private long expectedMatches;
 
     @Setup
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("unchecked")
     public void setup() {
         factory = switch (collection) {
             case "ArrayList" -> ArrayList::new;
@@ -55,14 +55,14 @@ public class EntityQueryCollectionsBenchmark {
         };
         int excludedCount = scenario.equals("single") ? 0 : scenario.equals("wide") ? 4 : 2;
         int repetitions = scenario.equals("duplicates") ? 4 : 1;
-        Class<? extends CleanComponent>[] types = new Class[]{
+        Class<? extends CleanComponent>[] types = (Class<? extends CleanComponent>[]) new Class<?>[]{
                 C00.class, C01.class, C02.class, C03.class, C04.class, C05.class, C06.class, C07.class,
                 C08.class, C09.class, C10.class, C11.class, C12.class, C13.class, C14.class, C15.class,
                 C16.class, C17.class, C18.class, C19.class, C20.class, C21.class, C22.class, C23.class,
                 C24.class, C25.class
         };
-        required = new Class[requiredCount * repetitions];
-        excluded = new Class[excludedCount * repetitions];
+        required = (Class<? extends CleanComponent>[]) new Class<?>[requiredCount * repetitions];
+        excluded = (Class<? extends CleanComponent>[]) new Class<?>[excludedCount * repetitions];
         for (int i = 0; i < required.length; i++) {
             required[i] = types[i % requiredCount];
         }

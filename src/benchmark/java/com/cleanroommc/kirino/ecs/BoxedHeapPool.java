@@ -92,7 +92,6 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     private final List<Integer> freeIndexes = new ArrayList<>();
     private int indexCounter = 0;
 
-    @SuppressWarnings("DataFlowIssue")
     BoxedHeapPool(
             ComponentRegistry componentRegistry,
             List<Class<? extends CleanComponent>> components,

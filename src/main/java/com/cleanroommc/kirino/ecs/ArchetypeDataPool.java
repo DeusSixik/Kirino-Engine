@@ -47,7 +47,7 @@ abstract class ArchetypeDataPool {
         return currentSize;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("unchecked")
     ArchetypeDataPool(
             ComponentRegistry componentRegistry,
             List<Class<? extends CleanComponent>> components,
@@ -57,7 +57,7 @@ abstract class ArchetypeDataPool {
 
         this.componentRegistry = componentRegistry;
         this.components = ObjectArrayView.copyOf(components,
-                size -> (Class<? extends CleanComponent>[]) new Class[size]);
+                size -> (Class<? extends CleanComponent>[]) new Class<?>[size]);
         this.initSize = initSize;
         currentSize = initSize;
     }

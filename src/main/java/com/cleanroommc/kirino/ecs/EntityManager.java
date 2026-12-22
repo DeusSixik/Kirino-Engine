@@ -74,11 +74,11 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         final ObjectArrayView<Class<? extends CleanComponent>> components;
         ArchetypeDataPool pool;
 
-        @SuppressWarnings({"unchecked", "rawtypes"})
+        @SuppressWarnings("unchecked")
         Archetype(ArchetypeKey key, List<Class<? extends CleanComponent>> components) {
             this.key = key;
             this.components = ObjectArrayView.copyOf(components,
-                    size -> (Class<? extends CleanComponent>[]) new Class[size]);
+                    size -> (Class<? extends CleanComponent>[]) new Class<?>[size]);
         }
     }
 

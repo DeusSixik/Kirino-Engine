@@ -135,7 +135,6 @@ class StructRegistry {
     }
     //</editor-fold>
 
-    @SuppressWarnings("DataFlowIssue")
     public int flattenedUnitCount(@NonNull String name) {
         Preconditions.checkNotNull(name);
 

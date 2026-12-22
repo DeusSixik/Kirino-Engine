@@ -168,7 +168,6 @@ class ComponentRegistry {
      * @param name             Component name must be valid
      * @param fieldAccessChain The field access chain must be valid
      */
-    @SuppressWarnings("DataFlowIssue")
     public int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
         return getLayout(name).resolve(fieldAccessChain).ordinal();
     }
@@ -215,7 +214,6 @@ class ComponentRegistry {
      * @param args Arguments must match the flattened component one-by-one
      */
     @Nullable
-    @SuppressWarnings("DataFlowIssue")
     public CleanComponent newComponent(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
@@ -230,7 +228,6 @@ class ComponentRegistry {
 
     // -----Component Deconstruction-----
 
-    @SuppressWarnings("DataFlowIssue")
     public @NonNull Object @NonNull [] flattenComponent(@NonNull CleanComponent component) {
         Class<?> componentClass = Preconditions.checkNotNull(component).getClass();
         Data data = componentDataByClass.get(componentClass);
