@@ -49,7 +49,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         public final int doubleArrTo;
         public final int booleanArrFrom;
         public final int booleanArrTo;
-        public final ImmutableList<FlattenedScalarType> order;
+        private final ImmutableList<FlattenedScalarType> order;
 
         private ComDataLocation(
                 ImmutableList<FlattenedScalarType> order,
@@ -93,7 +93,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     private int indexCounter = 0;
 
     @SuppressWarnings("DataFlowIssue")
-    public BoxedHeapPool(
+    BoxedHeapPool(
             ComponentRegistry componentRegistry,
             List<Class<? extends CleanComponent>> components,
             int initSize,
@@ -411,7 +411,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
 
     @NonNull
     @Override
-    public PoolRows getRows() {
+    PoolRows getRows() {
         PoolRows rows = new PoolRows(indexCounter);
         rows.limit = indexCounter;
         for (int row : freeIndexes) {
@@ -421,7 +421,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         return rows;
     }
 
-    public ArrayRange getArrayRange() {
+    ArrayRange getArrayRange() {
         return new ArrayRange(0, indexCounter, new HashSet<>(freeIndexes));
     }
 

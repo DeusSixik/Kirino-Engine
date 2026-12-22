@@ -17,7 +17,7 @@ public class LegacyStructRegistry {
 
     private boolean lockRegistry = false;
 
-    public void registerStructType(
+    void registerStructType(
             @NonNull String name,
             @NonNull Class<?> clazz,
             @NonNull MemberLayout memberLayout,
@@ -63,7 +63,7 @@ public class LegacyStructRegistry {
     }
 
     @Nullable
-    public MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -91,7 +91,7 @@ public class LegacyStructRegistry {
     }
 
     @Nullable
-    public StructDef getStructDef(@NonNull String name) {
+    StructDef getStructDef(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -357,7 +357,7 @@ public class LegacyStructRegistry {
         private final MemberLayout memberLayout;
         private int unit;
 
-        public Data(String name, Class<?> structClass, StructDef structDef, MemberLayout memberLayout, int unit) {
+        private Data(String name, Class<?> structClass, StructDef structDef, MemberLayout memberLayout, int unit) {
             this.name = name;
             this.structClass = structClass;
             this.structDef = structDef;
@@ -377,11 +377,11 @@ public class LegacyStructRegistry {
             return unit;
         }
 
-        public MemberLayout getMemberLayout() {
+        MemberLayout getMemberLayout() {
             return memberLayout;
         }
 
-        public StructDef getStructDef() {
+        StructDef getStructDef() {
             return structDef;
         }
 

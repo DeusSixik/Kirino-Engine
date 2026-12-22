@@ -244,12 +244,12 @@ class ComponentRegistry {
 
         public final String name;
         public final Class<? extends CleanComponent> componentClass;
-        public final ComponentDesc componentDesc;
-        public final MemberLayout memberLayout;
-        public final SchemaLayout layout;
+        final ComponentDesc componentDesc;
+        private final MemberLayout memberLayout;
+        final SchemaLayout layout;
         private volatile ObjectCodec codec;
 
-        public Data(
+        private Data(
                 String name,
                 Class<? extends CleanComponent> componentClass,
                 ComponentDesc componentDesc,

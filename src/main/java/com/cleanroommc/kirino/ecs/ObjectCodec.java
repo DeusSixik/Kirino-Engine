@@ -57,7 +57,7 @@ final class ObjectCodec {
 
         private final Map<SchemaLayout, ObjectCodec> codecs = new Reference2ObjectOpenHashMap<>();
 
-        public ObjectCodec prepare(SchemaLayout layout) {
+        ObjectCodec prepare(SchemaLayout layout) {
             ObjectCodec codec = codecs.get(layout);
             if (codec == null) {
                 codec = new ObjectCodec(layout, this);

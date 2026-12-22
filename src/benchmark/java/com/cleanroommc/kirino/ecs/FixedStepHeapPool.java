@@ -233,7 +233,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    public PoolRows getRows() {
+    PoolRows getRows() {
         PoolRows rows = new PoolRows(rowLimit);
         rows.limit = rowLimit;
         for (int row : freeRows) {

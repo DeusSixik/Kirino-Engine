@@ -158,7 +158,7 @@ abstract class ArchetypeDataPool {
      * @return Pool-owned metadata stable while this pool is guarded.
      */
     @NonNull
-    public abstract PoolRows getRows();
+    abstract PoolRows getRows();
 
     /**
      * Finds the entity ID at an occupied row.

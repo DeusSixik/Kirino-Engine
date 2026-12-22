@@ -120,6 +120,7 @@ public class QueryPreparationBenchmark {
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public ArchetypeDataPool[] scan() {
         int variant = nextScan++ & (distinctQueries - 1);
         return entities.startQuery(query(variant)).toArray(ArchetypeDataPool[]::new);
@@ -135,6 +136,7 @@ public class QueryPreparationBenchmark {
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public ArchetypeDataPool[] cachedSelection() {
         invalidateIfNeeded();
         int variant = nextCached++ & (distinctQueries - 1);

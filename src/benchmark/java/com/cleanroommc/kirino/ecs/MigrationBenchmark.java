@@ -240,7 +240,7 @@ public class MigrationBenchmark {
 
         @Override
         @NonNull
-        public PoolRows getRows() {
+        PoolRows getRows() {
             return delegate.getRows();
         }
 

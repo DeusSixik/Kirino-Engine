@@ -15,7 +15,7 @@ public class LegacyAccessHandlePool {
 
     private final Map<Class<?>, Element> membersMap = new Reference2ObjectOpenHashMap<>();
 
-    public void register(@NonNull Class<?> clazz, @NonNull MemberLayout memberLayout) {
+    void register(@NonNull Class<?> clazz, @NonNull MemberLayout memberLayout) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
 

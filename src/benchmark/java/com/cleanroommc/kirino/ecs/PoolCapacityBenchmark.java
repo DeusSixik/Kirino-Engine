@@ -85,6 +85,7 @@ public class PoolCapacityBenchmark {
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public ArchetypeDataPool candidateGrowth() {
         HeapPool pool = newCandidate();
         fill(pool, 0, rows);
@@ -92,6 +93,7 @@ public class PoolCapacityBenchmark {
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public ArchetypeDataPool fixedGrowth() {
         FixedStepHeapPool pool = newFixed();
         fill(pool, 0, rows);

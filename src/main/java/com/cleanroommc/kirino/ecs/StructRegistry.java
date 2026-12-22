@@ -258,7 +258,7 @@ class StructRegistry {
         private volatile SchemaLayout layout;
         private volatile ObjectCodec codec;
 
-        public Data(String name, Class<?> structClass, StructDef structDef, MemberLayout memberLayout, int unit) {
+        private Data(String name, Class<?> structClass, StructDef structDef, MemberLayout memberLayout, int unit) {
             this.name = name;
             this.structClass = structClass;
             this.structDef = structDef;
@@ -278,11 +278,11 @@ class StructRegistry {
             return unit;
         }
 
-        public MemberLayout getMemberLayout() {
+        MemberLayout getMemberLayout() {
             return memberLayout;
         }
 
-        public StructDef getStructDef() {
+        StructDef getStructDef() {
             return structDef;
         }
 

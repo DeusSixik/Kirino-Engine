@@ -322,7 +322,7 @@ final class HeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    public PoolRows getRows() {
+    PoolRows getRows() {
         return rows;
     }
 

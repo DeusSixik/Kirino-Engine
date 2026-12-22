@@ -83,11 +83,13 @@ public class FieldRegistryLookupBenchmark {
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public FieldDef previousClassToNameToDefinition() {
         return previousLookup(nextQuery());
     }
 
     @Benchmark
+    @SuppressWarnings("ClassEscapesDefinedScope")
     public FieldDef indexedClassToDefinition() {
         return registry.getFieldDef(nextQuery());
     }
