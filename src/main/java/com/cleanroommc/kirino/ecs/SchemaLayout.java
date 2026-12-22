@@ -15,23 +15,32 @@ import java.util.Map;
  * segments as read-only so the index and positional metadata stay consistent.</p>
  */
 final class SchemaLayout {
+
     private final String name;
     private final Class<?> javaClass;
+
     /**
      * Top-level Java fields in schema order, including their flattened ranges.
      */
     private final ObjectArrayView<Member> members;
+
     /**
      * Primitive columns indexed by their global ordinal in this layout.
      */
     private final ObjectArrayView<Column> columns;
+
     /**
      * Path trie keyed by field names. Each resolved leaf refers to a column in the layout.
      */
     private final ImmutableMap<String, PathNode> paths;
 
-    SchemaLayout(String name, Class<?> javaClass, List<Member> members,
-                 List<Column> columns, Map<String, PathNode> paths) {
+    SchemaLayout(
+        String name,
+        Class<?> javaClass,
+        List<Member> members,
+        List<Column> columns,
+        Map<String, PathNode> paths) {
+
         this.name = name;
         this.javaClass = javaClass;
         this.members = ObjectArrayView.copyOf(members, Member[]::new);
@@ -84,15 +93,14 @@ final class SchemaLayout {
      */
     public Column resolve(String... path) {
         Preconditions.checkNotNull(path);
-        if (path.length == 0) {
-            throw new IllegalArgumentException("Field path must not be empty for " + name + ".");
-        }
+        Preconditions.checkArgument(path.length != 0, "Field path must not be empty for \"%s\".", name);
 
         PathNode node = null;
         Map<String, PathNode> children = paths;
         for (String segment : path) {
             Preconditions.checkNotNull(segment);
         }
+
         for (String segment : path) {
             node = children.get(segment);
             if (node == null) {
@@ -101,6 +109,7 @@ final class SchemaLayout {
 
             children = node.children;
         }
+
         if (node.column == null) {
             throw new IllegalArgumentException("Field path must reach a primitive field: " + String.join(".", path) + " in " + name + ".");
         }
@@ -129,16 +138,17 @@ final class SchemaLayout {
      * @param typeIndex Zero-based position among columns of the same primitive type.
      */
     public record Column(ObjectArrayView<String> path, FlattenedScalarType type, int ordinal, int typeIndex) {
+
         public Column {
             Preconditions.checkNotNull(path);
             Preconditions.checkNotNull(type);
-            if (path.isEmpty() || ordinal < 0 || typeIndex < 0) {
-                throw new IllegalArgumentException("Invalid column metadata.");
-            }
+            Preconditions.checkArgument(!path.isEmpty() && ordinal >= 0 && typeIndex >= 0,
+                "Invalid column metadata.");
         }
     }
 
     static final class PathNode {
+
         final ImmutableMap<String, PathNode> children;
         final Column column;
 

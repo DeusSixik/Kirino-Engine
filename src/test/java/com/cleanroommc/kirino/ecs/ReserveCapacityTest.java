@@ -10,8 +10,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ReserveCapacityTest {
+
     @Test
-    void poolReservation_expandsColumnsWithoutPublishingRowsOrChangingReferences() {
+    void poolReservationExpandsColumnsWithoutPublishingRowsOrChangingReferences() {
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(Value.class), 4);
         PrimitiveArray values = pool.getArray(Value.class, "value");
@@ -28,7 +29,7 @@ class ReserveCapacityTest {
     }
 
     @Test
-    void reservation_isMonotonicAndDoesNotShrinkExistingCapacity() {
+    void reservationIsMonotonicAndDoesNotShrinkExistingCapacity() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 4);
         pool.reserveCapacity(1024);
         pool.reserveCapacity(16);
@@ -38,7 +39,7 @@ class ReserveCapacityTest {
     }
 
     @Test
-    void reservation_rejectsInvalidCapacityAndActiveExecutions() {
+    void reservationRejectsInvalidCapacityAndActiveExecutions() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 4);
         assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(-1));
         assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(PoolCapacity.MAX_CAPACITY + 1));
@@ -49,7 +50,7 @@ class ReserveCapacityTest {
     }
 
     @Test
-    void managerReservation_createsExactArchetypePoolBeforeCommitAndPreservesEntities() {
+    void managerReservationCreatesExactArchetypePoolBeforeCommitAndPreservesEntities() {
         EntityManager manager = new EntityManager(registry());
         manager.reserveCapacity(List.of(Value.class), 1024);
         assertEquals(1, manager.startQuery(manager.newQuery().with(Value.class)).size());
@@ -62,7 +63,7 @@ class ReserveCapacityTest {
     }
 
     @Test
-    void managerReservation_rejectsDuplicateComponentsAndLifecycleStop() {
+    void managerReservationRejectsDuplicateComponentsAndLifecycleStop() {
         EntityManager manager = new EntityManager(registry());
         assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class, Value.class), 8));
         assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class), -1));
@@ -72,7 +73,7 @@ class ReserveCapacityTest {
     }
 
     @Test
-    void managerReservation_rejectsWhileAnyExecutionIsActive() {
+    void managerReservationRejectsWhileAnyExecutionIsActive() {
         EntityManager manager = new EntityManager(registry());
         EntityManager.ExecutionScope scope = manager.beginExecution(manager.newQuery());
         try {
@@ -82,11 +83,12 @@ class ReserveCapacityTest {
         } finally {
             scope.close();
         }
+
         assertDoesNotThrow(() -> manager.reserveCapacity(List.of(Value.class), 1024));
     }
 
     @Test
-    void managerReservation_doesNotPublishArchetypeWhenPoolCreationFails() {
+    void managerReservationDoesNotPublishArchetypeWhenPoolCreationFails() {
         AtomicBoolean factoryCalled = new AtomicBoolean();
         EntityManager manager = new EntityManager(registry(), components -> {
             factoryCalled.set(true);
@@ -114,6 +116,7 @@ class ReserveCapacityTest {
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 }

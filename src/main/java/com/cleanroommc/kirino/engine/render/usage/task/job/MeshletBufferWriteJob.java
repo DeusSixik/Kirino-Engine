@@ -14,6 +14,7 @@ import org.jspecify.annotations.NonNull;
 import java.nio.ByteBuffer;
 
 public class MeshletBufferWriteJob implements ParallelJob {
+
     @JobExternalDataQuery(RenderJobDataKeys.MESHLET_GPU_WRITER)
     MeshletGpuWriterContext meshletGpuWriterContext;
 

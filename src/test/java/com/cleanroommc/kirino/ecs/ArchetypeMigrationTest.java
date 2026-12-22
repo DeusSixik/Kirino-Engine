@@ -11,8 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ArchetypeMigrationTest {
+
     @Test
-    void transfer_allTypesAndNestedLayouts_preservesValuesAndRawFloatingBitsAtDifferentRows() {
+    void transferAllTypesAndNestedLayoutsPreservesValuesAndRawFloatingBitsAtDifferentRows() {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class, Marker.class), 0);
         HeapPool target = new HeapPool(registry, List.of(Added.class, Marker.class, Value.class), 0);
@@ -47,18 +48,22 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void cachedTransfer_afterBothPoolsGrowTrimAndRegrow_usesCurrentBackingArrays() {
+    void cachedTransferAfterBothPoolsGrowTrimAndRegrowUsesCurrentBackingArrays() {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
         HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
         PrimitiveArray retainedSource = source.getArray(Value.class, "i");
         PrimitiveArray retainedTarget = target.getArray(Value.class, "i");
         for (int cycle = 0; cycle < 3; cycle++) {
-            for (int id = 0; id < 128; id++) source.addEntity(id, new CleanComponent[]{value(id + cycle)});
+            for (int id = 0; id < 128; id++) {
+                source.addEntity(id, new CleanComponent[]{value(id + cycle)});
+            }
+
             for (int id = 0; id < 128; id++) {
                 target.addEntityFrom(id, source, added(id + 1000));
                 source.removeEntity(id);
             }
+
             source.trimCapacity();
             assertEquals(0, retainedSource.length());
             for (int id = 0; id < 128; id++) {
@@ -67,6 +72,7 @@ class ArchetypeMigrationTest {
                 source.addEntityFrom(id, target, null);
                 target.removeEntity(id);
             }
+
             target.trimCapacity();
             assertEquals(0, retainedTarget.length());
             for (int id = 0; id < 128; id++) {
@@ -74,6 +80,7 @@ class ArchetypeMigrationTest {
                     registry.flattenComponent(source.getComponent(id, Value.class)));
                 source.removeEntity(id);
             }
+
             source.trimCapacity();
             assertSame(retainedSource, source.getArray(Value.class, "i"));
             assertSame(retainedTarget, target.getArray(Value.class, "i"));
@@ -81,7 +88,7 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void invalidTransfer_beforeRowPublication_preservesSourceDestinationAndFreeRow() {
+    void invalidTransferBeforeRowPublicationPreservesSourceDestinationAndFreeRow() {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
         HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
@@ -115,7 +122,7 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void transfer_activeSourceOrDestination_rejectsWithoutPublishingRows() {
+    void transferActiveSourceOrDestinationRejectsWithoutPublishingRows() {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
         HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
@@ -133,7 +140,7 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void manager_chainedCommandsAndDestroyCallback_preserveFinalValuesWithoutConstructingCopies() {
+    void managerChainedCommandsAndDestroyCallbackPreserveFinalValuesWithoutConstructingCopies() {
         ComponentRegistry registry = registry();
         EntityManager manager = new EntityManager(registry);
         AtomicInteger creates = new AtomicInteger();
@@ -167,6 +174,7 @@ class ArchetypeMigrationTest {
             Value.rejectConstruction = false;
             Child.rejectConstruction = false;
         }
+
         Value copy = handle.readComponent(Value.class).orElseThrow();
         assertArrayEquals(expected, registry.flattenComponent(copy));
         copy.first.position.x = 999;
@@ -178,7 +186,7 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void manager_invalidatedDeferredAddition_failsBeforeRemovingOldEntity() {
+    void managerInvalidatedDeferredAdditionFailsBeforeRemovingOldEntity() {
         ComponentRegistry registry = registry();
         EntityManager manager = new EntityManager(registry);
         CleanEntityHandle handle = manager.createEntity(value(17));
@@ -194,7 +202,7 @@ class ArchetypeMigrationTest {
     }
 
     @Test
-    void zeroColumnComponents_andEmptyArchetype_transferMembershipWithoutPayloadCopies() {
+    void zeroColumnComponentsAndEmptyArchetypeTransferMembershipWithoutPayloadCopies() {
         ComponentRegistry registry = registry();
         EntityManager manager = new EntityManager(registry);
         CleanEntityHandle entity = manager.createEntity();
@@ -216,7 +224,10 @@ class ArchetypeMigrationTest {
             new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
-        for (ScalarType type : ScalarType.values()) fields.registerFieldType(type.name(), type.clazz, new FieldDef(type));
+        for (ScalarType type : ScalarType.values()) {
+            fields.registerFieldType(type.name(), type.clazz, new FieldDef(type));
+        }
+
         fields.registerFieldType("child", Child.class, new FieldDef("child"));
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
@@ -231,32 +242,55 @@ class ArchetypeMigrationTest {
 
     private static Value value(int seed) {
         Value value = new Value();
-        value.b = (byte) seed; value.s = (short) (seed * 3); value.i = seed * 5;
-        value.l = Long.MIN_VALUE + seed; value.f = -0.0f; value.d = Double.NEGATIVE_INFINITY;
+        value.b = (byte) seed;
+        value.s = (short) (seed * 3);
+        value.i = seed * 5;
+        value.l = Long.MIN_VALUE + seed;
+        value.f = -0.0f;
+        value.d = Double.NEGATIVE_INFINITY;
         value.flag = seed % 2 == 0;
-        value.v2.set(seed, -seed); value.v3.set(seed + 1, seed + 2, seed + 3);
-        value.v4.set(seed, 2, 3, 4); value.m3.rotationX(seed * 0.1f); value.m4.translation(seed, 9, 10);
-        value.first.id = seed; value.second.id = -seed;
-        value.first.position.set(seed, 8, 9); value.second.matrix.translation(3, seed, 7);
+        value.v2.set(seed, -seed);
+        value.v3.set(seed + 1, seed + 2, seed + 3);
+        value.v4.set(seed, 2, 3, 4);
+        value.m3.rotationX(seed * 0.1f);
+        value.m4.translation(seed, 9, 10);
+        value.first.id = seed;
+        value.second.id = -seed;
+        value.first.position.set(seed, 8, 9);
+        value.second.matrix.translation(3, seed, 7);
         return value;
     }
 
     private static Added added(int value) {
-        Added added = new Added(); added.value = value; return added;
+        Added added = new Added();
+        added.value = value;
+        return added;
     }
 
     public static class Child {
+
         static boolean rejectConstruction;
         public int id;
         public Vector3f position = new Vector3f();
         public Matrix4f matrix = new Matrix4f();
+
         public Child() {
-            if (rejectConstruction) throw new AssertionError("Nested component reconstruction during migration");
+            if (rejectConstruction) {
+                throw new AssertionError("Nested component reconstruction during migration.");
+            }
         }
     }
+
     public static class Value implements CleanComponent {
+
         static boolean rejectConstruction;
-        public byte b; public short s; public int i; public long l; public float f; public double d; public boolean flag;
+        public byte b;
+        public short s;
+        public int i;
+        public long l;
+        public float f;
+        public double d;
+        public boolean flag;
         public Vector2f v2 = new Vector2f();
         public Vector3f v3 = new Vector3f();
         public Vector4f v4 = new Vector4f();
@@ -264,10 +298,19 @@ class ArchetypeMigrationTest {
         public Matrix4f m4 = new Matrix4f();
         public Child first = new Child();
         public Child second = new Child();
+
         public Value() {
-            if (rejectConstruction) throw new AssertionError("Component reconstruction during migration");
+            if (rejectConstruction) {
+                throw new AssertionError("Component reconstruction during migration.");
+            }
         }
     }
-    public static class Added implements CleanComponent { public Integer value; }
-    public static class Marker implements CleanComponent {}
+
+    public static class Added implements CleanComponent {
+
+        public Integer value;
+    }
+
+    public static class Marker implements CleanComponent {
+    }
 }

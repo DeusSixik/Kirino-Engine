@@ -7,17 +7,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshletBufferCapacityTest {
+
     @ParameterizedTest
     @CsvSource({"0, 24576, 4, 4", "21845, 24576, 4, 536862724",
         "21846, 24576, 4, 536887300", "25000, 24576, 4, 614400004",
         "25000, 12, 0, 300000", "25000, 4, 8, 100008",
         "2147483647, 24576, 4, 52776558108676"})
-    void requiredBytes_largeCountsAndFormerLimits_preservesFullSize(int count, int stride, int padding, long expected) {
+    void requiredBytesLargeCountsAndFormerLimitsPreservesFullSize(int count, int stride, int padding, long expected) {
         assertEquals(expected, MeshletBufferCapacity.requiredBytes(count, stride, padding));
     }
 
     @Test
-    void checkedBytes_respectsDriverLimitAndReportsTheRequest() {
+    void checkedBytesRespectsDriverLimitAndReportsTheRequest() {
         int maximum = MeshletBufferCapacity.maximumBytes(Integer.MAX_VALUE);
         assertEquals(614400004, MeshletBufferCapacity.checkedBytes("vertices", 25000, 24576, 4, maximum));
         var failure = assertThrows(IllegalStateException.class,
@@ -31,7 +32,7 @@ class MeshletBufferCapacityTest {
     }
 
     @Test
-    void outputGrowth_overflowingRequests_rejectWithoutTouchingEitherBuffer() {
+    void outputGrowthOverflowingRequestsRejectWithoutTouchingEitherBuffer() {
         VertexOutputDoubleBuffer vertices = new VertexOutputDoubleBuffer();
         DrawIndexOutputDoubleBuffer drawIndices = new DrawIndexOutputDoubleBuffer();
         for (int buffer = 0; buffer < 2; buffer++) {
@@ -53,7 +54,7 @@ class MeshletBufferCapacityTest {
     }
 
     @Test
-    void requiredBytes_invalidLayoutOrCount_isRejected() {
+    void requiredBytesInvalidLayoutOrCountIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> MeshletBufferCapacity.requiredBytes(-1, 4, 0));
         assertThrows(IllegalArgumentException.class, () -> MeshletBufferCapacity.requiredBytes(1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> MeshletBufferCapacity.requiredBytes(1, 4, -1));

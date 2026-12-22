@@ -6,6 +6,7 @@ import com.google.common.base.Preconditions;
  * Calculates geometric growth and optional shrinkage for primitive pool arrays.
  */
 final class PoolCapacity {
+
     /**
      * Maximum supported row count with headroom below the signed int limit.
      */
@@ -21,9 +22,8 @@ final class PoolCapacity {
      * @throws IllegalArgumentException If the request lies outside the supported range.
      */
     static void validateRequested(int capacity) {
-        if (!(capacity >= 0 && capacity <= MAX_CAPACITY)) {
-            throw new IllegalArgumentException("Invalid pool capacity: " + capacity + ".");
-        }
+        Preconditions.checkArgument(capacity >= 0 && capacity <= MAX_CAPACITY,
+            "Invalid pool \"capacity\"=%s.", capacity);
     }
 
     /**

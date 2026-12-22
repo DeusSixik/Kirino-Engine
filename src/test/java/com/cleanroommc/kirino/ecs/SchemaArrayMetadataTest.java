@@ -9,8 +9,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SchemaArrayMetadataTest {
+
     @Test
-    void descriptors_listAndArrayInputs_preserveTypedIndependentStorage() {
+    void descriptorsListAndArrayInputsPreserveTypedIndependentStorage() {
         FieldDef definition = new FieldDef(ScalarType.INT);
         List<FieldDef> definitions = new ArrayList<>(List.of(definition));
         List<String> names = new ArrayList<>(List.of("value"));
@@ -46,7 +47,7 @@ class SchemaArrayMetadataTest {
     }
 
     @Test
-    void layout_nestedColumnsAndMembers_exposesTypedArraysWithResolvedIdentity() {
+    void layoutNestedColumnsAndMembersExposesTypedArraysWithResolvedIdentity() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("leaf", Leaf.class, new MemberLayout("value"),
             new StructDef(new FieldDef(ScalarType.INT)));
@@ -76,7 +77,7 @@ class SchemaArrayMetadataTest {
     }
 
     @Test
-    void emptyMetadata_allArraysHaveCorrectRuntimeTypeAndNoCapacityTail() {
+    void emptyMetadataAllArraysHaveCorrectRuntimeTypeAndNoCapacityTail() {
         FieldDef[] fields = new StructDef().fields.elements();
         String[] names = new MemberLayout().fieldNames.elements();
         ComponentDesc descriptor = new ComponentDesc("empty", List.of(), List.of());
@@ -101,7 +102,17 @@ class SchemaArrayMetadataTest {
         assertEquals(0, components.length);
     }
 
-    public static class Leaf { public int value; }
-    public static class Root { public Leaf leaf; public org.joml.Vector3f position; }
-    public static class Empty {}
+    public static class Leaf {
+
+        public int value;
+    }
+
+    public static class Root {
+
+        public Leaf leaf;
+        public org.joml.Vector3f position;
+    }
+
+    public static class Empty {
+    }
 }

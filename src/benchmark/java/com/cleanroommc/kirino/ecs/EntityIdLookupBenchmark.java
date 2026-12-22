@@ -14,8 +14,10 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class EntityIdLookupBenchmark {
+
     @Param({"present", "missing"})
     public String lookup;
+
     private Int2IntOpenHashMap previousRows;
     private int baseRow;
     private int cursor;
@@ -26,6 +28,7 @@ public class EntityIdLookupBenchmark {
         for (int row = 0; row < 64; row++) {
             previousRows.put(row, 1000 + row);
         }
+
         baseRow = lookup.equals("present") ? 0 : 64;
     }
 

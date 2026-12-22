@@ -18,7 +18,9 @@ import java.util.function.IntFunction;
  * @param <TValue> Element type.
  */
 public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> implements RandomAccess, Cloneable {
+
     private static final ObjectArrayView<?> EMPTY = new ObjectArrayView<>(new Object[0]);
+
     /**
      * Backing array with one slot per list entry.
      */
@@ -80,8 +82,10 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
      * @throws NullPointerException If an argument or element is null.
      */
     @NonNull
-    public static <TValue> ObjectArrayView<TValue> copyOf(@NonNull Collection<? extends @NonNull TValue> collection,
-                                                        @NonNull IntFunction<TValue @NonNull []> arrayFactory) {
+    public static <TValue> ObjectArrayView<TValue> copyOf(
+        @NonNull Collection<? extends @NonNull TValue> collection,
+        @NonNull IntFunction<TValue @NonNull []> arrayFactory) {
+
         Preconditions.checkNotNull(collection);
         Preconditions.checkNotNull(arrayFactory);
 
@@ -108,6 +112,7 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
         for (TValue value : values) {
             Preconditions.checkNotNull(value);
         }
+
         return new ObjectArrayView<>(values);
     }
 

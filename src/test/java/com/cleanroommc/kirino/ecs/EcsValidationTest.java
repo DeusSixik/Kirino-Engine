@@ -1,17 +1,18 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
+import com.cleanroommc.kirino.config.KirinoConfig;
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
-import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
-
-import com.cleanroommc.kirino.config.KirinoConfig;
+import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,12 +24,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EcsValidationTest {
+
     @TempDir
     Path temporaryDirectory;
     private static final String LONG_FIELD = "field".repeat(30);
 
     @Test
-    void fieldOrdinals_validLongPathsAndInvalidPaths_preserveResolutionAndErrors() {
+    void fieldOrdinalsValidLongPathsAndInvalidPathsPreserveResolutionAndErrors() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("leaf", Leaf.class, new MemberLayout(LONG_FIELD),
             new StructDef(new FieldDef(ScalarType.INT)));
@@ -59,7 +61,7 @@ class EcsValidationTest {
     }
 
     @Test
-    void componentAndFieldConversions_validAndMissingTypes_preserveBehavior() {
+    void componentAndFieldConversionsValidAndMissingTypesPreserveBehavior() {
         StructRegistry structs = new StructRegistry();
         FieldRegistry fields = new FieldRegistry(structs);
         fields.registerFieldType("integer", int.class, new FieldDef(ScalarType.INT));
@@ -82,7 +84,7 @@ class EcsValidationTest {
     }
 
     @Test
-    void scalarConversions_allTypes_preserveRoundTripAndTypeValidation() {
+    void scalarConversionsAllTypesPreserveRoundTripAndTypeValidation() {
         Object[][] values = {
             {(byte) 1}, {(short) 2}, {3}, {4L}, {1.5f}, {2.5d}, {true},
             {1f, 2f}, {1f, 2f, 3f}, {1f, 2f, 3f, 4f},
@@ -102,12 +104,13 @@ class EcsValidationTest {
             assertEquals(-1, type.ordinalOffsetOfField("missing"));
             assertThrows(NullPointerException.class, () -> type.ordinalOffsetOfField(null));
         }
+
         assertThrows(NullPointerException.class, () -> FlattenedScalarType.flatten(null));
         assertThrows(NullPointerException.class, () -> FlattenedScalarType.flattenedUnitCount(null));
     }
 
     @Test
-    void entityAccess_validAndInvalidIndexes_preserveBoundsChecks() {
+    void entityAccessValidAndInvalidIndexesPreserveBoundsChecks() {
         EntityManager entities = new EntityManager(emptyComponentRegistry());
         assertThrows(IndexOutOfBoundsException.class, () -> entities.getLatestGeneration(0));
         assertThrows(IndexOutOfBoundsException.class, () -> entities.getComponentTypes(-1));
@@ -122,19 +125,19 @@ class EcsValidationTest {
     }
 
     @Test
-    void scheduler_validWorkAndInvalidInputs_preserveExecutionAndErrors() throws Exception {
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+    void schedulerValidWorkAndInvalidInputsPreserveExecutionAndErrors() throws Exception {
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunchHome = Launch.minecraftHome;
         try {
-            homeField.set(null, temporaryDirectory.toFile());
+            homeField.set(temporaryDirectory.toFile());
             Launch.minecraftHome = temporaryDirectory.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunchHome;
         }
+
         ComponentRegistry components = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         EntityManager entities = new EntityManager(components);
         assertEquals(0, entities.createEntity().index);
@@ -156,35 +159,59 @@ class EcsValidationTest {
     }
 
     public static class Leaf {
+
         public int value;
     }
+
     public static class Nested {
+
         public Leaf leaf;
     }
+
     public static class TestComponent implements CleanComponent {
+
         public int id;
         public Vector3f position;
         public Leaf leaf;
     }
-    public static class MissingComponent implements CleanComponent {}
+
+    public static class MissingComponent implements CleanComponent {
+    }
+
     private static ComponentRegistry emptyComponentRegistry() {
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         registry.registerComponent("missing", MissingComponent.class, new MemberLayout());
         registry.lock();
         return registry;
     }
+
     public static class TestJob implements ParallelJob {
-        public void execute(EntityCommands entities, int index, int entityID, int ordinal) {
+
+        @Override
+        public void execute(@NonNull EntityCommands entities, int index, int entityID, int ordinal) {
             assertEquals(0, entityID);
         }
-        public void query(EntityQuery query) {}
-        public int estimateWorkload(int index) { return 1; }
-    }
-    public static class InvalidJob extends TestJob {
+
         @Override
-        public int estimateWorkload(int index) { return 0; }
+        public void query(@NonNull EntityQuery query) {
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return 1;
+        }
     }
+
+    public static class InvalidJob extends TestJob {
+
+        @Override
+        public int estimateWorkload(int index) {
+            return 0;
+        }
+    }
+
     public static class ExternalJob extends TestJob {
+
         @JobExternalDataQuery
         private Object required;
     }

@@ -12,12 +12,14 @@ import java.util.Arrays;
  * submitting thread, and workers capture their row bounds before submission.</p>
  */
 final class JobWorkload {
+
     private static final int[] NO_ESTIMATES = new int[0];
 
     /**
      * Common positive weight, or zero if estimates are mixed or no rows are occupied.
      */
     int uniform;
+
     /**
      * Reusable dense estimates. Read only the live prefix when weights are mixed.
      */
@@ -61,15 +63,23 @@ final class JobWorkload {
                     return total + prepareMixed(job, rows, row, liveCount, common, estimate);
                 }
             }
+
             liveCount++;
             total += estimate;
         }
+
         uniform = common;
         return total;
     }
 
-    private long prepareMixed(ParallelJob job, PoolRows rows, int firstRow, int liveCount,
-                              int common, int firstEstimate) {
+    private long prepareMixed(
+        ParallelJob job,
+        PoolRows rows,
+        int firstRow,
+        int liveCount,
+        int common,
+        int firstEstimate) {
+
         int rowLimit = rows.limit;
         int[] nextFree = rows.nextFree;
         if (estimates.length < rowLimit) {
@@ -79,10 +89,12 @@ final class JobWorkload {
                     required++;
                 }
             }
+
             if (estimates.length < required) {
                 estimates = new int[required];
             }
         }
+
         Arrays.fill(estimates, 0, liveCount, common);
         estimates[liveCount++] = firstEstimate;
         long total = firstEstimate;
@@ -96,13 +108,14 @@ final class JobWorkload {
             values[liveCount++] = estimate;
             total += estimate;
         }
+
         return total;
     }
 
     private static int estimate(ParallelJob job, int row) {
         int estimate = job.estimateWorkload(row);
         if (estimate < 1) {
-            throw new IllegalStateException("The estimated workload at index=" + row
+            throw new IllegalStateException("The estimated workload at \"index\"=" + row
                 + " must be greater than or equal to 1. (Parallel job class: " + job.getClass().getName() + ").");
         }
 

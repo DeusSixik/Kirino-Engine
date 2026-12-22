@@ -47,15 +47,22 @@ public class WorldControl {
             chunkMeshletGenSystem.getSystem()::setWorld, chunkMeshletGenSystem.getSystem()::setChunkProvider);
     }
 
-    WorldControl(TerrainCpuPipelineFSM terrainFsm, MeshletGpuPipelineFSM meshletFsm, WorldControlFSM worldFsm,
-                 EntityManager entityManager, ChunkDestroyCallback destroyCallback, ChunkCreateCallback createCallback,
-                 Consumer<WorldClient> setWorld, Consumer<ChunkProviderClient> setProvider) {
+    WorldControl(
+        TerrainCpuPipelineFSM terrainFsm,
+        MeshletGpuPipelineFSM meshletFsm,
+        WorldControlFSM worldFsm,
+        EntityManager entityManager,
+        ChunkDestroyCallback destroyCallback,
+        ChunkCreateCallback createCallback,
+        Consumer<WorldClient> setWorld,
+        Consumer<ChunkProviderClient> setProvider) {
+
         this.terrainFsm = terrainFsm;
         this.meshletFsm = meshletFsm;
         this.worldFsm = worldFsm;
         this.entityManager = entityManager;
-        this.chunkDestroyCallback = destroyCallback;
-        this.chunkCreateCallback = createCallback;
+        chunkDestroyCallback = destroyCallback;
+        chunkCreateCallback = createCallback;
         this.setWorld = setWorld;
         this.setProvider = setProvider;
     }
@@ -75,9 +82,11 @@ public class WorldControl {
 
     public void tryUpdateWorld(WorldClient minecraftWorld) {
         Preconditions.checkState(!detached, "This world session has been detached.");
+
         // switching dim will trigger this too
         if (minecraftWorld != null && minecraftChunkProvider != minecraftWorld.getChunkProvider()) {
             Preconditions.checkState(this.minecraftWorld == null, "Switch worlds through the scene lifecycle owner.");
+
             attach(minecraftWorld, minecraftWorld.getChunkProvider());
         }
     }
@@ -102,6 +111,7 @@ public class WorldControl {
             if (detached) {
                 return;
             }
+
             requireBindingThread();
             for (int i = 0; i < 16; i++) {
                 ChunkComponent chunkComponent = new ChunkComponent();
@@ -119,6 +129,7 @@ public class WorldControl {
             if (detached) {
                 return;
             }
+
             requireBindingThread();
             for (int i = 0; i < 16; i++) {
                 ChunkPosKey key = new ChunkPosKey(x, i, z);
@@ -142,15 +153,18 @@ public class WorldControl {
         if (bindingThread != null) {
             requireBindingThread();
         }
+
         detached = true;
         if (minecraftChunkProvider != null) {
             if (MethodHolder.getLoadChunkCallback(minecraftChunkProvider) == loadCallback) {
                 MethodHolder.setLoadChunkCallback(minecraftChunkProvider, null);
             }
+
             if (MethodHolder.getUnloadChunkCallback(minecraftChunkProvider) == unloadCallback) {
                 MethodHolder.setUnloadChunkCallback(minecraftChunkProvider, null);
             }
         }
+
         loadCallback = null;
         unloadCallback = null;
         cachedEarlyChunks = null;
@@ -166,12 +180,14 @@ public class WorldControl {
 
     public void releaseWorldReferences() {
         Preconditions.checkState(detached, "Detach the world before releasing system references.");
+
         setWorld.accept(null);
         setProvider.accept(null);
     }
 
     public void rebuildWorld() {
         Preconditions.checkState(!detached, "This world session has been detached.");
+
         requireBindingThread();
         Preconditions.checkState(worldFsm.getState() == WorldControlFSM.State.NEW_WORLD_REBUILD,
                 "The world control FSM must have a \"NEW_WORLD_REBUILD\" state during this method call.");
@@ -181,6 +197,7 @@ public class WorldControl {
             if (!MethodHolder.getLoadedChunks(minecraftChunkProvider).containsKey(chunkKey.longValue())) {
                 continue;
             }
+
             for (int i = 0; i < 16; i++) {
                 ChunkComponent chunkComponent = new ChunkComponent();
                 chunkComponent.chunkPosX = getX(chunkKey);
@@ -208,6 +225,7 @@ public class WorldControl {
     }
 
     private static final class MethodHolder {
+
         static final Delegate DELEGATE;
 
         static {
@@ -269,11 +287,11 @@ public class WorldControl {
         }
 
         record Delegate(
-                MethodHandle loadChunkCallbackSetter,
-                MethodHandle unloadChunkCallbackSetter,
-                MethodHandle loadGetter,
-                MethodHandle unloadGetter,
-                MethodHandle loadedChunksGetter) {
+            MethodHandle loadChunkCallbackSetter,
+            MethodHandle unloadChunkCallbackSetter,
+            MethodHandle loadGetter,
+            MethodHandle unloadGetter,
+            MethodHandle loadedChunksGetter) {
         }
     }
 }

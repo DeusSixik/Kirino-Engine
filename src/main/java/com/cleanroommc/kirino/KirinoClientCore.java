@@ -70,6 +70,7 @@ public final class KirinoClientCore {
 
     // to isolate static initialization that involves Minecraft
     final static class MC {
+
         private static final Minecraft MINECRAFT;
 
         static {
@@ -600,6 +601,7 @@ public final class KirinoClientCore {
      * Holder class to initialize-on-demand necessary method handles.
      */
     private static final class MethodHolder1 {
+
         static final EntityRendererDelegate DELEGATE;
 
         static {
@@ -791,6 +793,7 @@ public final class KirinoClientCore {
      * Holder class to initialize-on-demand necessary method handles.
      */
     private static final class MethodHolder2 {
+
         static final KirinoEngineDelegate DELEGATE;
 
         static {

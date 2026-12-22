@@ -176,6 +176,7 @@ public class KirinoEngine {
                 if (ecsRuntime.state() != CleanECSRuntime.State.CLOSED) {
                     throw cause;
                 }
+
                 logger.error("Engine ECS shutdown completed with errors.", cause);
             }
         });
@@ -276,6 +277,7 @@ public class KirinoEngine {
 
     //<editor-fold desc="method holder">
     private static final class MethodHolder {
+
         static final Delegate DELEGATE;
 
         static {

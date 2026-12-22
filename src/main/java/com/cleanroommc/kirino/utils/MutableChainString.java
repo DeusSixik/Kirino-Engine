@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.utils;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 public class MutableChainString implements CharSequence {
 
@@ -8,11 +9,11 @@ public class MutableChainString implements CharSequence {
     private int length = 0;
 
     public MutableChainString(int maxCapacity) {
-        this.buffer = new char[maxCapacity];
+        buffer = new char[maxCapacity];
     }
 
-    public MutableChainString set(String... chain) {
-        this.length = 0;
+    public @NonNull MutableChainString set(String @Nullable ... chain) {
+        length = 0;
         if (chain == null || chain.length == 0) {
             append("\"<empty>\"");
             return this;
@@ -25,6 +26,7 @@ public class MutableChainString implements CharSequence {
                 append('.');
             }
         }
+
         append('"');
         return this;
     }
@@ -51,7 +53,7 @@ public class MutableChainString implements CharSequence {
 
     @Override
     public @NonNull CharSequence subSequence(int start, int end) {
-        throw new UnsupportedOperationException("Zero-allocation policy");
+        throw new UnsupportedOperationException("Zero-allocation policy.");
     }
 
     @Override

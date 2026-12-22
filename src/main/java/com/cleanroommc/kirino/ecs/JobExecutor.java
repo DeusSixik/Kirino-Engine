@@ -12,7 +12,6 @@ import com.google.common.base.Throwables;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +22,7 @@ import java.util.concurrent.Executor;
  * Binds and partitions jobs while coordinating runtime admission and pool protection.
  */
 final class JobExecutor {
+
     private final JobRegistry jobRegistry;
     private final EntityManager owner;
     private final JobWorkloadCache workloads = new JobWorkloadCache();
@@ -41,21 +41,23 @@ final class JobExecutor {
 
     CleanECSRuntime newSession(EntityManager manager) {
         Preconditions.checkState(owner == manager, "The scheduler belongs to another runtime.");
+
         EntityManager session = manager.newSessionManager();
         return RuntimeBootstrap.newRuntime(session, new JobExecutor(jobRegistry, session));
     }
 
-    public ExecutionHandle executeParallelJob(com.cleanroommc.kirino.ecs.api.EntityManager manager,
-                                              Class<? extends ParallelJob> clazz,
-                                              @Nullable Map<String, Object> externalData,
-                                              Executor executor) {
+    public ExecutionHandle executeParallelJob(
+        com.cleanroommc.kirino.ecs.api.EntityManager manager,
+        Class<? extends ParallelJob> clazz,
+        @Nullable Map<String, Object> externalData,
+        Executor executor) {
+
         if (!(manager instanceof EntityManager entityManager)) {
             throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation.");
         }
 
-        if (owner != null && owner != entityManager) {
-            throw new IllegalArgumentException("The scheduler and manager belong to different runtimes.");
-        }
+        Preconditions.checkArgument(owner == null || owner == entityManager,
+            "The scheduler and manager belong to different runtimes.");
 
         RuntimeLifecycle.Lease lease = entityManager.lifecycle.acquire(entityManager.lifecycle.epoch());
         RuntimeLifecycle.Lease previous = lease.enter();
@@ -87,11 +89,15 @@ final class JobExecutor {
      * @param lease         Admission to retire after preparation and execution complete.
      * @return Observer handle for the launch.
      */
-    private ExecutionHandle executeAccepted(EntityManager entityManager, Class<? extends ParallelJob> clazz,
-                                            Map<String, Object> externalData, Executor executor,
-                                            RuntimeLifecycle.Lease lease) {
+    private ExecutionHandle executeAccepted(
+        EntityManager entityManager,
+        Class<? extends ParallelJob> clazz,
+        Map<String, Object> externalData,
+        Executor executor,
+        RuntimeLifecycle.Lease lease) {
+
         JobDefinition definition = jobRegistry.getDefinition(clazz);
-        Preconditions.checkState(definition != null, "Parallel job type %s isn't registered.", clazz);
+        Preconditions.checkState(definition != null, "Parallel job type \"%s\" isn't registered.", clazz);
 
         Object[] externalValues = definition.resolveExternalData(externalData);
 
@@ -106,6 +112,7 @@ final class JobExecutor {
             if (archetypes.length != 0) {
                 preparation = workloads.acquire();
             }
+
             int threadOrdinal = 0;
             for (ArchetypeDataPool archetype : archetypes) {
                 PrimitiveArray[] columns = definition.resolveColumns(archetype);
@@ -134,6 +141,7 @@ final class JobExecutor {
 
                         job.execute(commands, i, archetype.getEntityID(i), threadOrdinal);
                     }
+
                     threadOrdinal++;
                 } else {
                     // run asynchronously
@@ -230,8 +238,11 @@ final class JobExecutor {
      * @param initialFailure Synchronous failure to preserve as the primary cause, or null.
      * @return Actual completion after guard release. Later failures are combined with the initial cause.
      */
-    private static CompletableFuture<Void> finishExecution(List<CompletableFuture<Void>> futures,
-                                                           EntityManager.ExecutionScope execution, Throwable initialFailure) {
+    private static CompletableFuture<Void> finishExecution(
+        List<CompletableFuture<Void>> futures,
+        EntityManager.ExecutionScope execution,
+        Throwable initialFailure) {
+
         CompletableFuture<Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             Throwable resultFailure = initialFailure;
@@ -242,11 +253,13 @@ final class JobExecutor {
                     resultFailure = ExecutionFailures.merge(resultFailure, taskFailure);
                 }
             }
+
             try {
                 execution.close();
             } catch (Throwable releaseFailure) {
                 resultFailure = ExecutionFailures.merge(resultFailure, releaseFailure);
             }
+
             if (resultFailure == null) {
                 result.complete(null);
             } else {

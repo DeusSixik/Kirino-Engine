@@ -9,8 +9,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ObjectArrayViewTest {
+
     @Test
-    void copyOf_array_preservesTypeAndCopiesInput() {
+    void copyOfArrayPreservesTypeAndCopiesInput() {
         String[] input = {"first", "second"};
         var list = ObjectArrayView.copyOf(input);
         String[] array = list.elements();
@@ -24,12 +25,13 @@ class ObjectArrayViewTest {
     }
 
     @Test
-    void copyOf_collectionWithFactory_hasExactLengthAndRuntimeArrayType() {
+    void copyOfCollectionWithFactoryHasExactLengthAndRuntimeArrayType() {
         for (int size : new int[]{0, 1, 2, 3, 16, 128}) {
             List<String> input = new ArrayList<>();
             for (int i = 0; i < size; i++) {
                 input.add("value" + i);
             }
+
             var list = ObjectArrayView.copyOf(input, String[]::new);
             String[] elements = list.elements();
             assertEquals(String[].class, elements.getClass());
@@ -38,6 +40,7 @@ class ObjectArrayViewTest {
             input.clear();
             assertEquals(size, list.size());
         }
+
         Object[] genericElements = ObjectArrayView.copyOf(List.of("value")).elements();
         assertArrayEquals(new Object[]{"value"}, genericElements);
         String[] emptyElements = ObjectArrayView.<String>copyOf(new String[0]).elements();
@@ -45,7 +48,7 @@ class ObjectArrayViewTest {
     }
 
     @Test
-    void mutationMethods_iteratorsAndViews_rejectWrites() {
+    void mutationMethodsIteratorsAndViewsRejectWrites() {
         var list = ObjectArrayView.of("a", "b", "c");
         assertThrows(UnsupportedOperationException.class, () -> list.set(0, "x"));
         assertThrows(UnsupportedOperationException.class, () -> list.add("x"));
@@ -74,7 +77,7 @@ class ObjectArrayViewTest {
     }
 
     @Test
-    void factories_nullValuesAreRejectedAndCopiesDoNotShareBackingArrays() {
+    void factoriesNullValuesAreRejectedAndCopiesDoNotShareBackingArrays() {
         assertThrows(NullPointerException.class, () -> ObjectArrayView.copyOf((String[]) null));
         assertThrows(NullPointerException.class, () -> ObjectArrayView.of("a", null));
         assertThrows(NullPointerException.class, () -> ObjectArrayView.copyOf(Arrays.asList("a", null)));
@@ -88,7 +91,7 @@ class ObjectArrayViewTest {
     }
 
     @Test
-    void backingArrayWrites_areVisibleThroughDerivedViewsAndCopiesRemainIndependent() {
+    void backingArrayWritesAreVisibleThroughDerivedViewsAndCopiesRemainIndependent() {
         var view = ObjectArrayView.of("first", "second", "third");
         var slice = view.subList(1, 3);
         var reversed = view.reversed();
@@ -108,7 +111,7 @@ class ObjectArrayViewTest {
     }
 
     @Test
-    void get_rejectsIndicesOutsideTheFixedArray() {
+    void getRejectsIndicesOutsideTheFixedArray() {
         var view = ObjectArrayView.of("value");
 
         assertThrows(IndexOutOfBoundsException.class, () -> view.get(-1));

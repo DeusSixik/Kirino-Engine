@@ -20,6 +20,7 @@ import java.util.Map;
  * class. Typed primitive handles let storage code move values without boxing.</p>
  */
 class AccessHandlePool {
+
     private final Map<Class<?>, Access> membersMap = new Reference2ObjectOpenHashMap<>();
 
     public void register(Class<?> clazz, MemberLayout memberLayout) {
@@ -39,11 +40,11 @@ class AccessHandlePool {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkArgument(!Modifier.isAbstract(clazz.getModifiers()) && !clazz.isInterface(),
-            "Class %s must be concrete.", clazz);
+            "Class \"%s\" must be concrete.", clazz);
 
         try {
             MethodHandle constructor = ReflectionUtils.getConstructor(clazz);
-            Preconditions.checkArgument(constructor != null, "Class %s requires an accessible no-argument constructor.", clazz);
+            Preconditions.checkArgument(constructor != null, "Class \"%s\" requires an accessible no-argument constructor.", clazz);
 
             String[] fieldNames = memberLayout.fieldNames.elements();
             MethodHandle[] getters = new MethodHandle[fieldNames.length];
@@ -56,18 +57,21 @@ class AccessHandlePool {
                 String name = fieldNames[i];
                 Field javaField = findField(clazz, name);
                 VarHandle field = ReflectionUtils.getField(javaField.getDeclaringClass(), name, javaField.getType());
-                Preconditions.checkArgument(field != null, "Cannot access field %s.%s.", clazz.getName(), name);
+                Preconditions.checkArgument(field != null, "Cannot access field \"%s.%s\".", clazz.getName(), name);
                 Preconditions.checkArgument(field.coordinateTypes().size() == 1 && field.isAccessModeSupported(VarHandle.AccessMode.SET),
-                    "Field %s.%s must be a mutable instance field.", clazz.getName(), name);
+                    "Field \"%s.%s\" must be a mutable instance field.", clazz.getName(), name);
 
                 getters[i] = field.toMethodHandle(VarHandle.AccessMode.GET).asType(MethodType.methodType(Object.class, Object.class));
-                setters[i] = field.toMethodHandle(VarHandle.AccessMode.SET).asType(MethodType.methodType(void.class, Object.class, Object.class));
+                setters[i] = field.toMethodHandle(VarHandle.AccessMode.SET)
+                    .asType(MethodType.methodType(void.class, Object.class, Object.class));
                 Class<?> primitive = MethodType.methodType(field.varType()).unwrap().returnType();
                 primitiveGetters[i] = field.toMethodHandle(VarHandle.AccessMode.GET).asType(MethodType.methodType(primitive, Object.class));
-                primitiveSetters[i] = field.toMethodHandle(VarHandle.AccessMode.SET).asType(MethodType.methodType(void.class, Object.class, primitive));
+                primitiveSetters[i] = field.toMethodHandle(VarHandle.AccessMode.SET)
+                    .asType(MethodType.methodType(void.class, Object.class, primitive));
                 types[i] = field.varType();
                 indexes.put(name, i);
             }
+
             return new Access(clazz, constructor.asType(MethodType.methodType(Object.class)), getters,
                 setters, types, indexes.buildOrThrow(), primitiveGetters, primitiveSetters);
         } catch (NoSuchFieldException | IllegalStateException e) {
@@ -105,12 +109,13 @@ class AccessHandlePool {
 
     private Access requireAccess(Class<?> clazz) {
         Access access = membersMap.get(Preconditions.checkNotNull(clazz));
-        Preconditions.checkArgument(access != null, "Class %s isn't registered.", clazz);
+        Preconditions.checkArgument(access != null, "Class \"%s\" isn't registered.", clazz);
 
         return access;
     }
 
     public static final class Access {
+
         private final MethodHandle[] primitiveGetters;
         private final MethodHandle[] primitiveSetters;
         private final Class<?> javaClass;
@@ -120,9 +125,16 @@ class AccessHandlePool {
         private final Class<?>[] types;
         private final ImmutableMap<String, Integer> indexes;
 
-        private Access(Class<?> javaClass, MethodHandle constructor, MethodHandle[] getters,
-                       MethodHandle[] setters, Class<?>[] types, ImmutableMap<String, Integer> indexes,
-                       MethodHandle[] primitiveGetters, MethodHandle[] primitiveSetters) {
+        private Access(
+            Class<?> javaClass,
+            MethodHandle constructor,
+            MethodHandle[] getters,
+            MethodHandle[] setters,
+            Class<?>[] types,
+            ImmutableMap<String, Integer> indexes,
+            MethodHandle[] primitiveGetters,
+            MethodHandle[] primitiveSetters) {
+
             this.primitiveGetters = primitiveGetters;
             this.primitiveSetters = primitiveSetters;
             this.javaClass = javaClass;
@@ -283,7 +295,7 @@ class AccessHandlePool {
 
         private int index(String name) {
             Integer index = indexes.get(name);
-            Preconditions.checkArgument(index != null, "Unknown field %s in %s.", name, javaClass);
+            Preconditions.checkArgument(index != null, "Unknown field \"%s\" in \"%s\".", name, javaClass);
 
             return index;
         }

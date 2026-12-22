@@ -1,7 +1,6 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
-
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -18,6 +17,7 @@ import java.util.*;
  * for concurrent reads. Treat the published layouts and their arrays as read-only.</p>
  */
 class ComponentRegistry {
+
     private final FieldRegistry fieldRegistry;
 
     public ComponentRegistry(FieldRegistry fieldRegistry) {
@@ -46,23 +46,26 @@ class ComponentRegistry {
         @NonNull MemberLayout memberLayout,
         @NonNull String @NonNull ... fieldTypeNames) {
 
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!componentData.containsKey(name),
             "Component \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkNotNull(fieldTypeNames);
+
         for (String fieldType : fieldTypeNames) {
             Preconditions.checkNotNull(fieldType);
         }
 
-        Preconditions.checkArgument(!componentDataByClass.containsKey(clazz), "Component class %s is already registered.", clazz.getName());
+        Preconditions.checkArgument(!componentDataByClass.containsKey(clazz),
+            "Component class \"%s\" is already registered.", clazz.getName());
+
         List<FieldDef> fields = new ArrayList<>();
         for (String fieldTypeName : fieldTypeNames) {
             FieldDef field = fieldRegistry.getFieldDef(fieldTypeName);
             Preconditions.checkArgument(field != null,
-                "Field type %s doesn't exist.", fieldTypeName);
+                "Field type \"%s\" doesn't exist.", fieldTypeName);
 
             fields.add(field);
         }
@@ -81,12 +84,14 @@ class ComponentRegistry {
      * @throws IllegalArgumentException If a layout cannot be bound to its Java class.
      */
     public synchronized void lock() {
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
+
         Map<Data, ObjectCodec> prepared = new IdentityHashMap<>();
         ObjectCodec.Factory factory = new ObjectCodec.Factory();
         for (Data data : componentData.values()) {
             prepared.put(data, factory.prepare(data.layout));
         }
+
         prepared.forEach((data, codec) -> data.codec = codec);
         lockRegistry = true;
     }
@@ -170,9 +175,7 @@ class ComponentRegistry {
 
     public SchemaLayout getLayout(String name) {
         Data data = componentData.get(Preconditions.checkNotNull(name));
-        if (data == null) {
-            throw new IllegalArgumentException("Component type " + name + " doesn't exist.");
-        }
+        Preconditions.checkArgument(data != null, "Component type \"%s\" doesn't exist.", name);
 
         return data.layout;
     }
@@ -180,18 +183,14 @@ class ComponentRegistry {
     public SchemaLayout getLayout(Class<? extends CleanComponent> clazz) {
         Data data = componentDataByClass.get(Preconditions.checkNotNull(clazz));
 
-        if (data == null) {
-            throw new IllegalArgumentException("Component class " + clazz + " isn't registered.");
-        }
+        Preconditions.checkArgument(data != null, "Component class \"%s\" isn't registered.", clazz);
 
         return data.layout;
     }
 
     public ObjectCodec getCodec(Class<? extends CleanComponent> component) {
         Data data = componentDataByClass.get(Preconditions.checkNotNull(component));
-        if (data == null) {
-            throw new IllegalArgumentException("Component class " + component + " isn't registered.");
-        }
+        Preconditions.checkArgument(data != null, "Component class \"%s\" isn't registered.", component);
 
         return codec(data);
     }
@@ -205,6 +204,7 @@ class ComponentRegistry {
         if (data.codec == null) {
             data.codec = new ObjectCodec(data.layout);
         }
+
         return data.codec;
     }
 
@@ -235,9 +235,7 @@ class ComponentRegistry {
         Class<?> componentClass = Preconditions.checkNotNull(component).getClass();
         Data data = componentDataByClass.get(componentClass);
 
-        if(data == null) {
-            throw new IllegalArgumentException("Component type " + componentClass + " isn't registered.");
-        }
+        Preconditions.checkArgument(data != null, "Component type \"%s\" isn't registered.", componentClass);
 
         return codec(data).flatten(component);
     }
@@ -251,7 +249,13 @@ class ComponentRegistry {
         public final SchemaLayout layout;
         private volatile ObjectCodec codec;
 
-        public Data(String name, Class<? extends CleanComponent> componentClass, ComponentDesc componentDesc, MemberLayout memberLayout, SchemaLayout layout) {
+        public Data(
+            String name,
+            Class<? extends CleanComponent> componentClass,
+            ComponentDesc componentDesc,
+            MemberLayout memberLayout,
+            SchemaLayout layout) {
+
             this.name = name;
             this.componentClass = componentClass;
             this.componentDesc = componentDesc;

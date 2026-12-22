@@ -13,8 +13,9 @@ import java.util.concurrent.RejectedExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainCpuPipelineSchedulerTest {
+
     @Test
-    void successfulStages_advanceOnlyWhenPolledOnRenderThreadAndNeverLaunchTwice() throws Exception {
+    void successfulStagesAdvanceOnlyWhenPolledOnRenderThreadAndNeverLaunchTwice() throws Exception {
         Fixture fixture = new Fixture();
         fixture.start();
         fixture.update();
@@ -42,7 +43,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void failedGeneration_doesNotAdvanceOrRetryEvenAfterFsmReset() {
+    void failedGenerationDoesNotAdvanceOrRetryEvenAfterFsmReset() {
         Fixture fixture = new Fixture();
         fixture.startGeneration();
         IllegalStateException failure = new IllegalStateException("generation failed");
@@ -57,7 +58,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void failedPrioritization_neverStartsGeneration() {
+    void failedPrioritizationNeverStartsGeneration() {
         Fixture fixture = new Fixture();
         fixture.start();
         AssertionError failure = new AssertionError("priority failed");
@@ -69,7 +70,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void failedDestroy_keepsDeltaAndNeverRetriesPartialWork() {
+    void failedDestroyKeepsDeltaAndNeverRetriesPartialWork() {
         Fixture fixture = new Fixture();
         fixture.hint.chunkDelta.chunksDestroyedLastFrame.add(new ChunkPosKey(1, 2, 3));
         IllegalArgumentException failure = new IllegalArgumentException("destroy failed");
@@ -82,7 +83,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void successfulDestroy_clearsDeltaAndAdvancesAfterSynchronousWorkReturns() {
+    void successfulDestroyClearsDeltaAndAdvancesAfterSynchronousWorkReturns() {
         Fixture fixture = new Fixture();
         fixture.hint.chunkDelta.chunksDestroyedLastFrame.add(new ChunkPosKey(1, 2, 3));
         fixture.destroy.synchronousAction = () -> {
@@ -97,7 +98,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void initialSubmissionRejection_isStickyAndDoesNotStartNewStages() {
+    void initialSubmissionRejectionIsStickyAndDoesNotStartNewStages() {
         Fixture fixture = new Fixture();
         RejectedExecutionException failure = new RejectedExecutionException("executor stopped");
         fixture.priority.launchFailure = failure;
@@ -110,7 +111,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void cancelledCompletion_doesNotCountAsSuccessfulStage() {
+    void cancelledCompletionDoesNotCountAsSuccessfulStage() {
         Fixture fixture = new Fixture();
         fixture.startGeneration();
         fixture.generation.current().cancel(false);
@@ -121,7 +122,7 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     @Test
-    void stageChangedDuringExecution_doesNotApplyStaleSuccessToNewState() {
+    void stageChangedDuringExecutionDoesNotApplyStaleSuccessToNewState() {
         Fixture fixture = new Fixture();
         fixture.start();
         fixture.fsm.reset();
@@ -133,9 +134,12 @@ class TerrainCpuPipelineSchedulerTest {
     }
 
     private static final class Fixture {
+
         final Thread renderThread = Thread.currentThread();
         final TerrainCpuPipelineFSM fsm = new TerrainCpuPipelineFSM() {
-            @Override public void next() {
+
+            @Override
+            public void next() {
                 assertSame(renderThread, Thread.currentThread());
                 super.next();
             }
@@ -156,12 +160,16 @@ class TerrainCpuPipelineSchedulerTest {
             hint.foregroundRenderDis = 2;
         }
 
-        void update() { assertFalse(scheduler.update(hint)); }
+        void update() {
+            assertFalse(scheduler.update(hint));
+        }
+
         void start() {
             hint.cameraMoved = true;
             update();
             hint.cameraMoved = false;
         }
+
         void startGeneration() {
             start();
             priority.current().complete(null);

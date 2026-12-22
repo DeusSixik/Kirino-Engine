@@ -1,12 +1,13 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.google.common.base.Preconditions;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
+import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
 final class ComponentDesc {
+
     public final String name;
     public final ObjectArrayView<FieldDef> fields;
     public final ObjectArrayView<String> fieldTypeNames;
@@ -31,12 +32,13 @@ final class ComponentDesc {
         FieldDef[] definitions = fields.elements();
         for (int i = 0; i < definitions.length; i++) {
             FieldDef field = definitions[i];
-            if (i == definitions.length - 1){
+            if (i == definitions.length - 1) {
                 builder.append(field.toString(structRegistry));
             } else {
                 builder.append(field.toString(structRegistry)).append(", ");
             }
         }
+
         builder.append(" }");
         return builder.toString();
     }

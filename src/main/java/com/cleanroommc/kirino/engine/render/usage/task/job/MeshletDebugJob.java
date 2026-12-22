@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MeshletDebugJob implements ParallelJob {
+
     @JobExternalDataQuery(RenderJobDataKeys.STORAGE)
     ResourceStorage storage;
 

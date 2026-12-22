@@ -4,6 +4,7 @@ import com.cleanroommc.kirino.KirinoCommonCore;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEvent;
 import com.cleanroommc.kirino.ecs.api.job.event.JobRegistrationEvent;
+import com.google.common.base.Preconditions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.command.CommandBase;
@@ -15,6 +16,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,6 +28,7 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
 
 public final class EcsDebugCommand extends CommandBase {
+
     private static final int BASELINE_FRAMES = 60;
     private static final int MAX_SAMPLES = 8192;
     private static final int DEFAULT_ROWS = 25_000;
@@ -34,27 +38,31 @@ public final class EcsDebugCommand extends CommandBase {
     private static final String[] ACTIONS = {"all", "bulk", "fragmented", "migration", "concurrent", "lifecycle", "status"};
 
     private final Supplier<CleanECSRuntime> runtime;
-    private Run active;
+    private @Nullable Run active;
 
-    public EcsDebugCommand(Supplier<CleanECSRuntime> runtime) {
-        this.runtime = runtime;
+    public EcsDebugCommand(@NonNull Supplier<CleanECSRuntime> runtime) {
+        this.runtime = Preconditions.checkNotNull(runtime);
     }
 
-    public static void registerComponents(ComponentScanningEvent event) {
+    public static void registerComponents(@NonNull ComponentScanningEvent event) {
+        Preconditions.checkNotNull(event);
+
         event.register(EcsDebugSuite.class.getPackageName());
     }
 
-    public static void registerJobs(JobRegistrationEvent event) {
+    public static void registerJobs(@NonNull JobRegistrationEvent event) {
+        Preconditions.checkNotNull(event);
+
         event.register(EcsDebugSuite.VerifyRows.class);
     }
 
     @Override
-    public String getName() {
+    public @NonNull String getName() {
         return "kirinoecs";
     }
 
     @Override
-    public String getUsage(ICommandSender sender) {
+    public @NonNull String getUsage(ICommandSender sender) {
         return USAGE;
     }
 
@@ -64,7 +72,12 @@ public final class EcsDebugCommand extends CommandBase {
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
+    public @NonNull List<String> getTabCompletions(
+        MinecraftServer server,
+        ICommandSender sender,
+        String[] args,
+        @Nullable BlockPos pos) {
+
         return args.length == 1 ? getListOfStringsMatchingLastWord(args, ACTIONS) : List.of();
     }
 
@@ -74,14 +87,17 @@ public final class EcsDebugCommand extends CommandBase {
             chat(sender, active == null ? "No ECS test is running" : active.status);
             return;
         }
+
         Options options = parse(args);
         if (active != null) {
             throw new CommandException("An ECS test is already running. Use /kirinoecs status.");
         }
+
         Minecraft client = Minecraft.getMinecraft();
         if (client.world == null || client.player != sender) {
             throw new CommandException("Join a world before running the ECS test.");
         }
+
         active = new Run(sender, client.world, options);
         chat(sender, "Collecting " + BASELINE_FRAMES + " baseline frames, then running " + options.scenarios
             + " (entities=" + options.rows + ", workers=" + options.workers + ")");
@@ -91,6 +107,7 @@ public final class EcsDebugCommand extends CommandBase {
         if (args.length < 1 || args.length > 3) {
             throw new WrongUsageException(USAGE);
         }
+
         List<EcsDebugSuite.Scenario> scenarios;
         if (args[0].equals("all")) {
             scenarios = List.of(EcsDebugSuite.Scenario.values());
@@ -101,6 +118,7 @@ public final class EcsDebugCommand extends CommandBase {
                 throw new WrongUsageException(USAGE);
             }
         }
+
         int rows = args.length > 1 ? parseInt(args[1], 1, MAX_ROWS) : DEFAULT_ROWS;
         int workers = args.length > 2 ? parseInt(args[2], 1, MAX_WORKERS)
             : Math.min(4, Runtime.getRuntime().availableProcessors());
@@ -113,6 +131,7 @@ public final class EcsDebugCommand extends CommandBase {
         if (run == null || event.phase != TickEvent.Phase.START) {
             return;
         }
+
         Minecraft client = Minecraft.getMinecraft();
         boolean sameWorld = client.world == run.world && client.player == run.sender;
         if (!sameWorld && !run.started) {
@@ -130,6 +149,7 @@ public final class EcsDebugCommand extends CommandBase {
                 run.baseline.add(elapsed);
             }
         }
+
         run.lastFrame = sameWorld ? now : 0;
         if (!run.started && run.baseline.size == BASELINE_FRAMES) {
             start(run);
@@ -197,6 +217,7 @@ public final class EcsDebugCommand extends CommandBase {
     }
 
     private static final class Run {
+
         private final ICommandSender sender;
         private final WorldClient world;
         private final Options options;
@@ -215,6 +236,7 @@ public final class EcsDebugCommand extends CommandBase {
     }
 
     private static final class FrameSamples {
+
         private final long[] samples;
         private int size;
 
@@ -232,6 +254,7 @@ public final class EcsDebugCommand extends CommandBase {
             if (size == 0) {
                 return "no samples";
             }
+
             Arrays.sort(samples, 0, size);
             return String.format(Locale.ROOT, "n=%d p50=%.2f ms p95=%.2f ms max=%.2f ms", size,
                 millis(samples[(size - 1) / 2]), millis(samples[(95 * size - 1) / 100]), millis(samples[size - 1]));

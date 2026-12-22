@@ -22,6 +22,7 @@ import java.util.concurrent.Executor;
 public final class MeshletGpuPipelineScheduler implements UpdateScheduler {
 
     public static class ComputeResult {
+
         public boolean update;
         public int vertexCount;
         public int indexCount;
@@ -50,10 +51,14 @@ public final class MeshletGpuPipelineScheduler implements UpdateScheduler {
             (SystemExeFlowGraph) meshletBufferWriteSystem, systemFlowExecutor);
     }
 
-    MeshletGpuPipelineScheduler(MeshletGpuPipelineFSM meshletFsm, ResourceStorage storage,
-                               ResourceSlot<MeshletGpuRegistry> meshletGpuRegistry,
-                               ResourceSlot<MeshletComputeSystem> meshletComputeSystem,
-                               SystemExeFlowGraph meshletBufferWriteSystem, Executor systemFlowExecutor) {
+    MeshletGpuPipelineScheduler(
+        MeshletGpuPipelineFSM meshletFsm,
+        ResourceStorage storage,
+        ResourceSlot<MeshletGpuRegistry> meshletGpuRegistry,
+        ResourceSlot<MeshletComputeSystem> meshletComputeSystem,
+        SystemExeFlowGraph meshletBufferWriteSystem,
+        Executor systemFlowExecutor) {
+
         this.meshletFsm = meshletFsm;
         this.storage = storage;
         this.meshletGpuRegistry = meshletGpuRegistry;
@@ -207,6 +212,7 @@ public final class MeshletGpuPipelineScheduler implements UpdateScheduler {
 
     private boolean writingSucceeded() {
         Preconditions.checkState(writing != null, "Writing has no associated flow execution.");
+
         if (!writing.isDone()) {
             return false;
         }
@@ -219,9 +225,11 @@ public final class MeshletGpuPipelineScheduler implements UpdateScheduler {
         while (cause instanceof CompletionException && cause.getCause() != null) {
             cause = cause.getCause();
         }
+
         if (failure == null) {
             failure = cause;
         }
+
         Throwables.throwIfUnchecked(failure);
         return new CompletionException(failure);
     }

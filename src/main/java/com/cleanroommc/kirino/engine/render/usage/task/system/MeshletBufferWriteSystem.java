@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 public class MeshletBufferWriteSystem extends CleanSystem {
+
     private final Map<String, Object> externalData;
 
     private final Executor executor;

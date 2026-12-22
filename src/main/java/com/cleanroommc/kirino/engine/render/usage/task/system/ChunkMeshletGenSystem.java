@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 public class ChunkMeshletGenSystem extends CleanSystem {
+
     private final Map<String, Object> externalData;
 
     private final Executor executor;

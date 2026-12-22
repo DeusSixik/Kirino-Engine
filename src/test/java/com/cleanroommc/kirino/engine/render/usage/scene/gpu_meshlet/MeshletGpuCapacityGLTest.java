@@ -6,6 +6,7 @@ import com.cleanroommc.kirino.gl.buffer.GLBuffer;
 import com.cleanroommc.kirino.gl.buffer.view.SSBOView;
 import com.cleanroommc.kirino.gl.buffer.view.VBOView;
 import com.cleanroommc.kirino.gl.texture.accessor.TextureBufferAccessor;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.cleanroommc.test.kirino.gl.ext.GLTestExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,8 +25,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @ExtendWith(GLTestExtension.class)
 class MeshletGpuCapacityGLTest {
+
     @Test
-    void vertexGrowth_above512MiB_usesTheDeviceLimit() {
+    void vertexGrowthAbove512MiBUsesTheDeviceLimit() {
         GLTestExtension.assumeInitialized();
         GLTestExtension.assumeGL46();
         long limit = GLTestExtension.submit(() -> GL32.glGetInteger64(GL43.GL_MAX_SHADER_STORAGE_BLOCK_SIZE)).join();
@@ -47,7 +49,7 @@ class MeshletGpuCapacityGLTest {
     }
 
     @Test
-    void computeTables_above16384_preserveOldRangesAndClearNewEntries() {
+    void computeTablesAbove16384PreserveOldRangesAndClearNewEntries() {
         GLTestExtension.assumeInitialized();
         GLTestExtension.assumeGL46();
         GLTestExtension.submit(() -> {
@@ -67,13 +69,17 @@ class MeshletGpuCapacityGLTest {
                 for (int offset = 0; offset < values.capacity(); offset += 4) {
                     assertEquals(offset < 16384 * 12 ? 713 : 0, values.getInt(offset), "offset=" + offset);
                 }
+
                 buffers.prepareRanges(1);
                 assertSame(after, field(buffers, "rangeSsbo", SSBOView.class));
                 assertThrows(IllegalStateException.class, () -> buffers.prepareRanges(Integer.MAX_VALUE));
                 assertSame(after, field(buffers, "rangeSsbo", SSBOView.class));
 
                 List<Integer> dirty = new ArrayList<>();
-                for (int i = 0; i < 25000; i++) dirty.add(i);
+                for (int i = 0; i < 25000; i++) {
+                    dirty.add(i);
+                }
+
                 assertEquals(25000, buffers.prepareTbo(dirty));
                 VBOView workspace = field(buffers, "tboWorkspace", VBOView.class);
                 workspace.bind();
@@ -81,19 +87,24 @@ class MeshletGpuCapacityGLTest {
                 ByteBuffer uploaded = BufferUtils.createByteBuffer(100004);
                 workspace.downloadBySubData(0, uploaded);
                 assertEquals(25000, uploaded.getInt(0));
-                for (int i = 0; i < dirty.size(); i++) assertEquals(i, uploaded.getInt(4 + i * 4));
+                for (int i = 0; i < dirty.size(); i++) {
+                    assertEquals(i, uploaded.getInt(4 + i * 4));
+                }
 
                 buffers.resetForWorld();
                 after.bind();
                 after.downloadBySubData(0, values);
-                for (int offset = 0; offset < values.capacity(); offset += 4) assertEquals(0, values.getInt(offset));
+                for (int offset = 0; offset < values.capacity(); offset += 4) {
+                    assertEquals(0, values.getInt(offset));
+                }
+
                 assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
             }
         }).join();
     }
 
     @Test
-    void vertexShader_nonzeroDirtyOffset_onlyProcessesTheRequestedEntry() {
+    void vertexShaderNonzeroDirtyOffsetOnlyProcessesTheRequestedEntry() {
         GLTestExtension.assumeInitialized();
         GLTestExtension.assumeGL46();
         GLTestExtension.submit(() -> {
@@ -128,7 +139,10 @@ class MeshletGpuCapacityGLTest {
                     ByteBuffer values = BufferUtils.createByteBuffer(36);
                     ranges.bind();
                     ranges.downloadBySubData(0, values);
-                    for (int offset = 0; offset < 24; offset += 4) assertEquals(42, values.getInt(offset));
+                    for (int offset = 0; offset < 24; offset += 4) {
+                        assertEquals(42, values.getInt(offset));
+                    }
+
                     assertEquals(2304, values.getInt(24));
                     assertEquals(0, values.getInt(28));
                     assertEquals(0, values.getInt(32));
@@ -161,8 +175,7 @@ class MeshletGpuCapacityGLTest {
 
     private static <T> T field(Object target, String name, Class<T> type) {
         try {
-            var field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
+            var field = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(target.getClass(), name);
             return type.cast(field.get(target));
         } catch (ReflectiveOperationException failure) {
             throw new AssertionError(failure);

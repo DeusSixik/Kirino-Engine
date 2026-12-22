@@ -5,6 +5,7 @@ import org.joml.Vector3i;
 
 @CleanStructSignature
 public class Block {
+
     public Vector3i position;
     public int faceMask;
     public int positionAndFaceMask;

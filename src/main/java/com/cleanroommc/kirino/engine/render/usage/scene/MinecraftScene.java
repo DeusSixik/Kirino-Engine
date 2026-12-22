@@ -201,6 +201,7 @@ public class MinecraftScene extends CleanWorld {
         if (retired) {
             return new MeshletRenderPayload(0, 0);
         }
+
         failure.check();
         return meshletRenderPayload;
     }
@@ -209,6 +210,7 @@ public class MinecraftScene extends CleanWorld {
         if (retired) {
             return false;
         }
+
         failure.check();
         return meshletFsm.isPullResultReady();
     }
@@ -234,6 +236,7 @@ public class MinecraftScene extends CleanWorld {
         if (retired) {
             return;
         }
+
         failure.check();
         try {
             updateScene();

@@ -15,6 +15,7 @@ import org.jspecify.annotations.NonNull;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ChunkPrioritizationJob implements ParallelJob {
+
     @JobExternalDataQuery(RenderJobDataKeys.MAX_LOD_COUNTER)
     AtomicInteger maxLodCounter;
 

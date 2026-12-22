@@ -16,6 +16,7 @@ import java.util.List;
  * when hashes collide. Small compositions use a linear membership check.</p>
  */
 final class ArchetypeKey {
+
     private static final int LINEAR_LIMIT = 8;
     private final Class<?>[] components;
     private final ReferenceOpenHashSet<Class<?>> membership;
@@ -38,19 +39,18 @@ final class ArchetypeKey {
             Class<?> component = Preconditions.checkNotNull(components[i]);
 
             if (membership != null) {
-                if (!membership.add(component)) {
-                    throw new IllegalArgumentException("Duplicate component type " + component + ".");
-                }
+                Preconditions.checkArgument(membership.add(component),
+                    "Duplicate component type \"%s\".", component);
             } else {
                 for (int previous = 0; previous < i; previous++) {
-                    if (components[previous] == component) {
-                        throw new IllegalArgumentException("Duplicate component type " + component + ".");
-                    }
+                    Preconditions.checkArgument(components[previous] != component,
+                        "Duplicate component type \"%s\".", component);
                 }
             }
 
             identityHash += System.identityHashCode(component);
         }
+
         hash = identityHash;
     }
 
@@ -59,6 +59,7 @@ final class ArchetypeKey {
         if (this == other) {
             return true;
         }
+
         if (!(other instanceof ArchetypeKey that) || components.length != that.components.length) {
             return false;
         }
@@ -83,6 +84,7 @@ final class ArchetypeKey {
         for (int i = 0; i < components.length; i++) {
             names[i] = components[i].getName();
         }
+
         Arrays.sort(names);
         return "ArchetypeKey{" + String.join(",", names) + "}";
     }

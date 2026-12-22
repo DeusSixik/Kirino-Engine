@@ -1,12 +1,13 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
-
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.google.common.base.Preconditions;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableList;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
@@ -16,8 +17,9 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     int getEntityRow(int entityID) {
         Integer row = entityDataIndexes.get(entityID);
         if (row == null) {
-            throw new IllegalArgumentException("Unknown entity: " + entityID);
+            throw new IllegalArgumentException("Unknown entity: " + entityID + ".");
         }
+
         return row;
     }
     private final int growStep;
@@ -31,6 +33,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     private final List<boolean[]> booleanPool = new ArrayList<>();
 
     public static class ComDataLocation {
+
         public final int byteArrFrom;
         public final int byteArrTo;
         public final int shortArrFrom;
@@ -47,14 +50,23 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         public final int booleanArrTo;
         public final ImmutableList<FlattenedScalarType> order;
 
-        private ComDataLocation(ImmutableList<FlattenedScalarType> order,
-                                int byteArrFrom, int byteArrTo,
-                                int shortArrFrom, int shortArrTo,
-                                int intArrFrom, int intArrTo,
-                                int longArrFrom, int longArrTo,
-                                int floatArrFrom, int floatArrTo,
-                                int doubleArrFrom, int doubleArrTo,
-                                int booleanArrFrom, int booleanArrTo) {
+        private ComDataLocation(
+            ImmutableList<FlattenedScalarType> order,
+            int byteArrFrom,
+            int byteArrTo,
+            int shortArrFrom,
+            int shortArrTo,
+            int intArrFrom,
+            int intArrTo,
+            int longArrFrom,
+            int longArrTo,
+            int floatArrFrom,
+            int floatArrTo,
+            int doubleArrFrom,
+            int doubleArrTo,
+            int booleanArrFrom,
+            int booleanArrTo) {
+
             this.byteArrFrom = byteArrFrom;
             this.byteArrTo = byteArrTo;
             this.shortArrFrom = shortArrFrom;
@@ -79,9 +91,14 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     private final List<Integer> freeIndexes = new ArrayList<>();
     private int indexCounter = 0;
 
-
     @SuppressWarnings("DataFlowIssue")
-    public BoxedHeapPool(ComponentRegistry componentRegistry, List<Class<? extends CleanComponent>> components, int initSize, int growStep, int shrinkStep) {
+    public BoxedHeapPool(
+        ComponentRegistry componentRegistry,
+        List<Class<? extends CleanComponent>> components,
+        int initSize,
+        int growStep,
+        int shrinkStep) {
+
         super(componentRegistry, components, initSize);
         this.growStep = growStep;
         this.shrinkStep = shrinkStep;
@@ -129,6 +146,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                     booleanPool.add(new boolean[initSize]);
                     booleanArrCount++;
                 }
+
                 order.add(flattenedScalarType);
             }
 
@@ -152,12 +170,13 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    void addEntityFrom(int entityID, ArchetypeDataPool source, CleanComponent addition) {
+    void addEntityFrom(int entityID, ArchetypeDataPool source, @Nullable CleanComponent addition) {
         CleanComponent[] values = new CleanComponent[components.size()];
         for (int i = 0; i < values.length; i++) {
             Class<? extends CleanComponent> type = components.get(i);
             values[i] = addition != null && addition.getClass() == type ? addition : source.getComponent(entityID, type);
         }
+
         addEntity(entityID, values);
     }
 
@@ -209,6 +228,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                 args[argIndex] = booleanPool.get(booleanArrIndex)[index];
                 booleanArrIndex++;
             }
+
             argIndex++;
         }
 
@@ -253,6 +273,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                 booleanPool.get(booleanArrIndex)[index] = (Boolean) args[argIndex];
                 booleanArrIndex++;
             }
+
             argIndex++;
         }
     }
@@ -271,6 +292,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                 doublePool.replaceAll(original -> Arrays.copyOf(original, currentSize));
                 booleanPool.replaceAll(original -> Arrays.copyOf(original, currentSize));
             }
+
             index = indexCounter++;
         } else {
             index = freeIndexes.removeLast();
@@ -279,7 +301,11 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         entityDataIndexes.put(entityID, index);
 
         for (Class<? extends CleanComponent> clazz : this.components) {
-            CleanComponent component = Objects.requireNonNull(Arrays.stream(components).filter(c -> c.getClass().equals(clazz)).findFirst().orElse(null));
+            CleanComponent component = Preconditions.checkNotNull(
+                Arrays.stream(components)
+                    .filter(c -> c.getClass().equals(clazz))
+                    .findFirst()
+                    .orElse(null));
 
             Object[] args = componentRegistry.flattenComponent(component);
             ComDataLocation location = componentDataLocations.get(clazz);
@@ -315,6 +341,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                     booleanPool.get(booleanArrIndex)[index] = (Boolean) args[argIndex];
                     booleanArrIndex++;
                 }
+
                 argIndex++;
             }
         }
@@ -329,9 +356,11 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
             while (freeIndexes.contains(indexCounter - 1)) {
                 freeIndexesToRemove.add(--indexCounter);
             }
+
             for (Integer freeIndex : freeIndexesToRemove) {
                 freeIndexes.remove(freeIndex);
             }
+
             if (indexCounter + shrinkStep <= currentSize) {
                 if (currentSize - shrinkStep >= initSize) {
                     currentSize -= shrinkStep;
@@ -359,12 +388,14 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     public PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         SchemaLayout layout = componentRegistry.getLayout(component);
         if (column.ordinal() >= layout.unitCount() || layout.columns().get(column.ordinal()) != column) {
-            throw new IllegalArgumentException("Column doesn't belong to component " + component.getName());
+            throw new IllegalArgumentException("Column doesn't belong to component " + component.getName() + ".");
         }
+
         ComDataLocation location = componentDataLocations.get(component);
         if (location == null) {
-            throw new IllegalArgumentException("Component isn't stored in this archetype: " + component.getName());
+            throw new IllegalArgumentException("Component isn't stored in this archetype: " + component.getName() + ".");
         }
+
         int index = column.typeIndex();
         return switch (column.type()) {
             case BYTE -> new HeapPrimitiveArray(bytePool.get(location.byteArrFrom + index));
@@ -385,6 +416,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
         for (int row : freeIndexes) {
             rows.release(row);
         }
+
         return rows;
     }
 
@@ -396,8 +428,9 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     public int getEntityID(int index) {
         Integer entityID = entityDataIndexes.inverse().get(index);
         if (entityID == null) {
-            throw new IllegalStateException("No entity at index=" + index);
+            throw new IllegalStateException("No entity at \"index\"=" + index + ".");
         }
+
         return entityID;
     }
 
@@ -431,6 +464,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     byteArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.SHORT) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -439,6 +473,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     shortArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.INT) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -447,6 +482,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     intArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.LONG) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -455,6 +491,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     longArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.FLOAT) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -463,6 +500,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     floatArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.DOUBLE) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -471,6 +509,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     doubleArrIndex++;
                 } else if (flattenedScalarType == FlattenedScalarType.BOOL) {
                     for (int k = 0; k < snapshotLength; k++) {
@@ -479,8 +518,10 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
                             builder.append(", ");
                         }
                     }
+
                     booleanArrIndex++;
                 }
+
                 builder.append("\n");
             }
         }

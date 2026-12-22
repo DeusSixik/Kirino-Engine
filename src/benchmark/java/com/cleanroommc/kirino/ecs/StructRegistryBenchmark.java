@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class StructRegistryBenchmark {
+
     private final StructRegistry registry = new StructRegistry();
     private final BiMap<String, Class<?>> previousTypes = HashBiMap.create();
     private final Map<String, StructRegistry.Data> previousData = new Object2ObjectOpenHashMap<>();
@@ -25,7 +26,11 @@ public class StructRegistryBenchmark {
 
     @Setup
     public void setup() {
-        classes = new Class<?>[]{Fixture0.class, Fixture1.class, Fixture2.class, Fixture3.class, Fixture4.class, Fixture5.class, Fixture6.class, Fixture7.class, Fixture8.class, Fixture9.class, Fixture10.class, Fixture11.class, Fixture12.class, Fixture13.class, Fixture14.class, Fixture15.class};
+        classes = new Class<?>[]{
+            Fixture0.class, Fixture1.class, Fixture2.class, Fixture3.class,
+            Fixture4.class, Fixture5.class, Fixture6.class, Fixture7.class,
+            Fixture8.class, Fixture9.class, Fixture10.class, Fixture11.class,
+            Fixture12.class, Fixture13.class, Fixture14.class, Fixture15.class};
         names = new String[classes.length];
         MemberLayout layout = new MemberLayout("value");
         StructDef definition = new StructDef(new FieldDef(ScalarType.INT));
@@ -36,6 +41,7 @@ public class StructRegistryBenchmark {
             previousTypes.put(names[i], classes[i]);
             previousData.put(names[i], registry.getStructDataMap().get(names[i]).copy());
         }
+
         registry.lock();
     }
 
@@ -43,6 +49,7 @@ public class StructRegistryBenchmark {
     public String previousClassToName() {
         Class<?> type = classes[cursor++ & 15];
         Preconditions.checkNotNull(type);
+
         return previousTypes.inverse().get(type);
     }
 
@@ -55,7 +62,8 @@ public class StructRegistryBenchmark {
     public int previousCachedUnitCount() {
         String name = names[cursor++ & 15];
         Preconditions.checkNotNull(name);
-        Preconditions.checkArgument(previousTypes.containsKey(name), "Struct type %s doesn't exist.", name);
+        Preconditions.checkArgument(previousTypes.containsKey(name), "Struct type \"%s\" doesn't exist.", name);
+
         return previousData.get(name).getUnit();
     }
 
@@ -63,21 +71,57 @@ public class StructRegistryBenchmark {
     public int indexedCachedUnitCount() {
         return registry.flattenedUnitCount(names[cursor++ & 15]);
     }
-    public static class Fixture { public int value; }
-    public static class Fixture0 extends Fixture {}
-    public static class Fixture1 extends Fixture {}
-    public static class Fixture2 extends Fixture {}
-    public static class Fixture3 extends Fixture {}
-    public static class Fixture4 extends Fixture {}
-    public static class Fixture5 extends Fixture {}
-    public static class Fixture6 extends Fixture {}
-    public static class Fixture7 extends Fixture {}
-    public static class Fixture8 extends Fixture {}
-    public static class Fixture9 extends Fixture {}
-    public static class Fixture10 extends Fixture {}
-    public static class Fixture11 extends Fixture {}
-    public static class Fixture12 extends Fixture {}
-    public static class Fixture13 extends Fixture {}
-    public static class Fixture14 extends Fixture {}
-    public static class Fixture15 extends Fixture {}
+
+    public static class Fixture {
+
+        public int value;
+    }
+
+    public static class Fixture0 extends Fixture {
+    }
+
+    public static class Fixture1 extends Fixture {
+    }
+
+    public static class Fixture2 extends Fixture {
+    }
+
+    public static class Fixture3 extends Fixture {
+    }
+
+    public static class Fixture4 extends Fixture {
+    }
+
+    public static class Fixture5 extends Fixture {
+    }
+
+    public static class Fixture6 extends Fixture {
+    }
+
+    public static class Fixture7 extends Fixture {
+    }
+
+    public static class Fixture8 extends Fixture {
+    }
+
+    public static class Fixture9 extends Fixture {
+    }
+
+    public static class Fixture10 extends Fixture {
+    }
+
+    public static class Fixture11 extends Fixture {
+    }
+
+    public static class Fixture12 extends Fixture {
+    }
+
+    public static class Fixture13 extends Fixture {
+    }
+
+    public static class Fixture14 extends Fixture {
+    }
+
+    public static class Fixture15 extends Fixture {
+    }
 }

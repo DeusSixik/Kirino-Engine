@@ -9,8 +9,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SceneMenuTickerTest {
+
     @Test
-    void renderTick_onlyStartsMenuUpdatesAndKeepsPollingUntilWorldReturns() {
+    void renderTickOnlyStartsMenuUpdatesAndKeepsPollingUntilWorldReturns() {
         AtomicBoolean noWorld = new AtomicBoolean();
         AtomicInteger updates = new AtomicInteger();
         SceneMenuTicker ticker = new SceneMenuTicker(noWorld::get, updates::incrementAndGet);
@@ -28,9 +29,11 @@ class SceneMenuTickerTest {
     }
 
     @Test
-    void menuUpdate_failurePropagatesToTheRenderTickCaller() {
+    void menuUpdateFailurePropagatesToTheRenderTickCaller() {
         IllegalStateException failure = new IllegalStateException("retirement failed");
-        SceneMenuTicker ticker = new SceneMenuTicker(() -> true, () -> { throw failure; });
+        SceneMenuTicker ticker = new SceneMenuTicker(() -> true, () -> {
+            throw failure;
+        });
         assertSame(failure, assertThrows(IllegalStateException.class,
             () -> ticker.onRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, 0))));
     }

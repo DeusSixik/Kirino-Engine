@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 
 public class MeshletDestroySystem extends CleanSystem {
+
     private final Map<String, Object> externalData;
 
     private final Executor executor;

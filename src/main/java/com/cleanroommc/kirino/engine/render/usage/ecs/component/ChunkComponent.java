@@ -5,6 +5,7 @@ import com.cleanroommc.kirino.ecs.api.component.scan.CleanComponentSignature;
 
 @CleanComponentSignature
 public class ChunkComponent implements CleanComponent {
+
     /**
      * X-coordinate under chunk coordinate system. (* 16 = world coordinate)
      */

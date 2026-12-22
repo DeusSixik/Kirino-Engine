@@ -15,6 +15,8 @@ import com.cleanroommc.kirino.ecs.api.job.event.JobRegistrationEvent;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
@@ -22,6 +24,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,10 +35,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class RuntimeApiTest {
+
     @TempDir Path home;
 
     @Test
-    void runtimeFromExternalPackage_registersCreatesRunsReadsAndDestroys() throws Exception {
+    void runtimeFromExternalPackageRegistersCreatesRunsReadsAndDestroys() throws Exception {
         CleanECSRuntime runtime = runtime(home);
         AtomicInteger createdValue = new AtomicInteger();
         AtomicInteger destroyedValue = new AtomicInteger();
@@ -62,7 +66,7 @@ public class RuntimeApiTest {
     }
 
     @Test
-    void handlesFromDifferentRuntimes_keepIdentityAndIndependentState() throws Exception {
+    void handlesFromDifferentRuntimesKeepIdentityAndIndependentState() throws Exception {
         CleanECSRuntime first = runtime(home);
         CleanECSRuntime second = runtime(home);
         var firstEntity = first.entityManager.createEntity(new Value());
@@ -79,18 +83,20 @@ public class RuntimeApiTest {
     }
 
     @Test
-    void scheduler_foreignManagerImplementation_isRejectedBeforeInvokingIt() throws Exception {
+    void schedulerForeignManagerImplementationIsRejectedBeforeInvokingIt() throws Exception {
         CleanECSRuntime runtime = runtime(home);
         var foreign = (com.cleanroommc.kirino.ecs.api.EntityManager) java.lang.reflect.Proxy.newProxyInstance(
             RuntimeApiTest.class.getClassLoader(), new Class<?>[]{com.cleanroommc.kirino.ecs.api.EntityManager.class},
-            (proxy, method, arguments) -> { throw new AssertionError("Foreign manager invoked"); });
+            (proxy, method, arguments) -> {
+                throw new AssertionError("Foreign manager invoked.");
+            });
         assertThrows(IllegalArgumentException.class,
             () -> runtime.jobScheduler.executeParallelJob(foreign, IncrementJob.class, null, Runnable::run));
         runtime.entityManager.flush();
     }
 
     @Test
-    void scheduler_nullArguments_areRejectedEvenForAnEmptyQueryResult() throws Exception {
+    void schedulerNullArgumentsAreRejectedEvenForAnEmptyQueryResult() throws Exception {
         try (CleanECSRuntime runtime = runtime(home)) {
             assertThrows(NullPointerException.class,
                 () -> runtime.jobScheduler.executeParallelJob(null, IncrementJob.class, null, Runnable::run));
@@ -107,7 +113,7 @@ public class RuntimeApiTest {
     }
 
     @Test
-    void worldAndFlow_nullServices_areRejectedAtConstruction() throws Exception {
+    void worldAndFlowNullServicesAreRejectedAtConstruction() throws Exception {
         try (CleanECSRuntime runtime = runtime(home)) {
             assertThrows(NullPointerException.class, () -> new TestWorld(null, runtime.jobScheduler));
             assertThrows(NullPointerException.class, () -> new TestWorld(runtime.entityManager, null));
@@ -119,6 +125,7 @@ public class RuntimeApiTest {
     }
 
     private static final class TestWorld extends CleanWorld {
+
         private TestWorld(com.cleanroommc.kirino.ecs.api.EntityManager entityManager, JobScheduler jobScheduler) {
             super(entityManager, jobScheduler);
         }
@@ -135,18 +142,18 @@ public class RuntimeApiTest {
 
     public static CleanECSRuntime runtimeWithRegistration(Path home, Object registration) throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunch = Launch.minecraftHome;
         try {
-            homeField.set(null, home.toFile());
+            homeField.set(home.toFile());
             Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunch;
         }
+
         EventBus events = new EventBus();
         events.register(registration);
         try {
@@ -157,9 +164,12 @@ public class RuntimeApiTest {
     }
 
     public static class Registration {
+
         private final Class<? extends ParallelJob>[] extraJobs;
 
-        Registration(Class<? extends ParallelJob>[] extraJobs) { this.extraJobs = extraJobs; }
+        Registration(Class<? extends ParallelJob>[] extraJobs) {
+            this.extraJobs = extraJobs;
+        }
 
         @SubscribeEvent
         public void registration(Event event) {
@@ -176,20 +186,28 @@ public class RuntimeApiTest {
 
     @CleanComponentSignature
     public static class Value implements CleanComponent {
+
         public int value;
     }
 
     public static class IncrementJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = {"value"})
         private PrimitiveArray values;
 
         @Override
-        public void execute(EntityCommands commands, int index, int entityID, int ordinal) {
+        public void execute(@NonNull EntityCommands commands, int index, int entityID, int ordinal) {
             values.setInt(index, values.getInt(index) + 1);
         }
+
         @Override
-        public void query(EntityQuery query) { query.with(Value.class); }
+        public void query(@NonNull EntityQuery query) {
+            query.with(Value.class);
+        }
+
         @Override
-        public int estimateWorkload(int index) { return 1; }
+        public int estimateWorkload(int index) {
+            return 1;
+        }
     }
 }

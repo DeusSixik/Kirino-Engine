@@ -21,6 +21,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> implements BiMap<TKey, TValue> {
+
     private static final Object ABSENT = new Object();
 
     private final Object2ObjectOpenHashMap<TKey, TValue> forward;
@@ -38,6 +39,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
         if (isLocked()) {
             return;
         }
+
         Object[] denseKeys = new Object[size()];
         Object[] denseValues = new Object[size()];
         var iterator = forward.object2ObjectEntrySet().fastIterator();
@@ -47,6 +49,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
             denseKeys[index] = entry.getKey();
             denseValues[index++] = entry.getValue();
         }
+
         inverse.snapshot = new Snapshot(denseValues, denseKeys);
         snapshot = new Snapshot(denseKeys, denseValues);
         inverse.traversal = action -> forEachDense(inverse.snapshot, action);
@@ -64,6 +67,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     }
 
     private abstract class MapView<E> extends AbstractSet<E> {
+
         @Override
         public boolean addAll(Collection<? extends E> collection) {
             checkWritable();
@@ -101,6 +105,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
 
     private static <E> Iterator<E> denseIterator(Object[] array) {
         return new Iterator<>() {
+
             private int index;
 
             @Override
@@ -114,6 +119,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 if (!hasNext()) {
                     throw new NoSuchElementException();
                 }
+
                 return (E) array[index++];
             }
         };
@@ -132,12 +138,14 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
         putAll(map);
     }
 
-    private Object2ObjectBiMap(Object2ObjectOpenHashMap<TKey, TValue> forward,
-                              Object2ObjectOpenHashMap<TValue, TKey> backward,
-                              Object2ObjectBiMap<TValue, TKey> inverse) {
+    private Object2ObjectBiMap(
+        Object2ObjectOpenHashMap<TKey, TValue> forward,
+        Object2ObjectOpenHashMap<TValue, TKey> backward,
+        Object2ObjectBiMap<TValue, TKey> inverse) {
+
         this.forward = forward;
         this.backward = backward;
-        this.traversal = forward::forEach;
+        traversal = forward::forEach;
         this.inverse = inverse == null ? new Object2ObjectBiMap<>(backward, forward, this) : inverse;
     }
 
@@ -195,16 +203,19 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
         if (keyPresent && Objects.equals(previous, value)) {
             return previous;
         }
+
         TKey previousKey = backward.putIfAbsent(value, key);
         if (previousKey != ABSENT) {
-            Preconditions.checkArgument(force, "Value already present: %s.", value);
+            Preconditions.checkArgument(force, "Value \"%s\" is already present.", value);
 
             forward.remove(previousKey);
             backward.put(value, key);
         }
+
         if (keyPresent) {
             backward.remove(previous);
         }
+
         forward.put(key, value);
         return keyPresent ? previous : null;
     }
@@ -216,6 +227,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
         if (previous == ABSENT) {
             return null;
         }
+
         backward.remove(previous);
         return previous;
     }
@@ -232,9 +244,11 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     public void replaceAll(@NonNull BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
         checkWritable();
         Preconditions.checkNotNull(function);
+
         if (isEmpty()) {
             return;
         }
+
         Object2ObjectOpenHashMap<TValue, TKey> replacement = newMap(size());
         Object[] newValues = new Object[size()];
         var iterator = forward.object2ObjectEntrySet().fastIterator();
@@ -243,10 +257,11 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
             var entry = iterator.next();
             TValue value = function.apply(entry.getKey(), entry.getValue());
             Preconditions.checkArgument(replacement.putIfAbsent(value, entry.getKey()) == ABSENT,
-                "Value already present: %s.", value);
+                "Value \"%s\" is already present.", value);
 
             newValues[index++] = value;
         }
+
         checkWritable();
         iterator = forward.object2ObjectEntrySet().fastIterator();
         index = 0;
@@ -255,6 +270,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
             TValue value = (TValue) newValues[index++];
             iterator.next().setValue(value);
         }
+
         backward.clear();
         backward.putAll(replacement);
     }
@@ -338,6 +354,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     public @NonNull Set<TKey> keySet() {
         if (keys == null) {
             keys = new MapView<TKey>() {
+
                 @Override
                 public int size() {
                     return forward.size();
@@ -355,6 +372,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                     if (value == ABSENT) {
                         return false;
                     }
+
                     backward.remove(value);
                     return true;
                 }
@@ -367,6 +385,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 @Override
                 public void forEach(@NonNull Consumer<? super TKey> action) {
                     Preconditions.checkNotNull(action);
+
                     Snapshot current = snapshot;
                     if (current == null) {
                         forward.keySet().forEach(action);
@@ -385,8 +404,10 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                     if (current != null) {
                         return denseIterator(current.keys);
                     }
+
                     Iterator<TKey> iterator = forward.keySet().iterator();
                     return new Iterator<>() {
+
                         private TKey currentKey;
                         private boolean removable;
 
@@ -416,6 +437,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 }
             };
         }
+
         return keys;
     }
 
@@ -428,6 +450,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     public @NonNull Set<Entry<TKey, TValue>> entrySet() {
         if (entries == null) {
             entries = new MapView<>() {
+
                 @Override
                 public int size() {
                     return forward.size();
@@ -451,6 +474,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                     if (!contains(object)) {
                         return false;
                     }
+
                     Object2ObjectBiMap.this.remove(((Entry<?, ?>) object).getKey());
                     return true;
                 }
@@ -460,6 +484,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                     Snapshot current = snapshot;
                     if (current != null) {
                         return new Iterator<>() {
+
                             private int index;
 
                             @Override
@@ -473,13 +498,16 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                                 if (!hasNext()) {
                                     throw new NoSuchElementException();
                                 }
+
                                 int position = index++;
                                 return new SimpleImmutableEntry<>((TKey) current.keys[position], (TValue) current.values[position]);
                             }
                         };
                     }
+
                     var iterator = forward.object2ObjectEntrySet().fastIterator();
                     return new Iterator<>() {
+
                         private TKey currentKey;
                         private boolean removable;
 
@@ -494,6 +522,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                             currentKey = entry.getKey();
                             removable = true;
                             return new SimpleEntry<>(entry) {
+
                                 @Override
                                 public TValue setValue(TValue value) {
                                     TValue previous = Object2ObjectBiMap.this.put(getKey(), value);
@@ -517,6 +546,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 }
             };
         }
+
         return entries;
     }
 

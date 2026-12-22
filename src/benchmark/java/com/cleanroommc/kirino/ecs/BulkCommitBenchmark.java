@@ -11,10 +11,16 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 10)
 @Fork(1)
 public class BulkCommitBenchmark {
-    @Param({"1000", "25000", "100000"}) public int rows;
-    @Param({"small", "meshlet"}) public String schema;
-    @Param({"create", "destroyForward", "destroyReverse", "destroyShuffled"}) public String operation;
-    @Param({"growth", "reserved"}) public String capacityMode;
+
+    @Param({"1000", "25000", "100000"})
+    public int rows;
+    @Param({"small", "meshlet"})
+    public String schema;
+    @Param({"create", "destroyForward", "destroyReverse", "destroyShuffled"})
+    public String operation;
+    @Param({"growth", "reserved"})
+    public String capacityMode;
+
     private EntityLoadFixture fixture;
     private EntityManager manager;
     private CleanEntityHandle[] handles;
@@ -30,11 +36,13 @@ public class BulkCommitBenchmark {
             warm.flush();
             for (var handle : handles) {
                 if (!handle.tryDestroy()) {
-                    throw new IllegalStateException("Warmup destroy rejected");
+                    throw new IllegalStateException("Warmup destroy rejected.");
                 }
             }
+
             warm.flush();
         }
+
         order = EntityLoadFixture.order(rows, operation.equals("destroyReverse") ? "reverse"
             : operation.equals("destroyShuffled") ? "shuffled" : "forward");
     }
@@ -45,12 +53,13 @@ public class BulkCommitBenchmark {
         if (capacityMode.equals("reserved")) {
             manager.reserveCapacity(java.util.List.of(fixture.type), rows);
         }
+
         handles = fixture.populate(manager, rows);
         if (!operation.equals("create")) {
             manager.flush();
             for (int id : order) {
                 if (!handles[id].tryDestroy()) {
-                    throw new IllegalStateException("Destroy rejected");
+                    throw new IllegalStateException("Destroy rejected.");
                 }
             }
         }
@@ -69,13 +78,15 @@ public class BulkCommitBenchmark {
         } else {
             for (var handle : handles) {
                 if (handle.valid()) {
-                    throw new IllegalStateException("Destroyed handle is valid");
+                    throw new IllegalStateException("Destroyed handle is valid.");
                 }
             }
+
             if (manager.startQuery(manager.newQuery().with(fixture.type)).getFirst().getRows().limit != 0) {
-                throw new IllegalStateException("Destroyed rows remain live");
+                throw new IllegalStateException("Destroyed rows remain live.");
             }
         }
+
         handles = null;
         manager = null;
     }

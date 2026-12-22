@@ -15,8 +15,9 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ArchetypeKeyTest {
+
     @Test
-    void equality_differentOrderAndMutableInput_preservesExactComposition() {
+    void equalityDifferentOrderAndMutableInputPreservesExactComposition() {
         List<Class<? extends CleanComponent>> types = new ArrayList<>(List.of(Value.class, ValueExtra.class));
         ArchetypeKey key = new ArchetypeKey(types);
         ArchetypeKey reordered = new ArchetypeKey(List.of(ValueExtra.class, Value.class));
@@ -30,13 +31,18 @@ class ArchetypeKeyTest {
     }
 
     @Test
-    void equality_sameClassNameFromDifferentLoaders_usesClassIdentity() throws Exception {
+    void equalitySameClassNameFromDifferentLoadersUsesClassIdentity() throws Exception {
         byte[] bytes;
         try (var input = Value.class.getResourceAsStream("ArchetypeKeyTest$Value.class")) {
             bytes = input.readAllBytes();
         }
+
         class Loader extends ClassLoader {
-            Loader() { super(Value.class.getClassLoader()); }
+
+            Loader() {
+                super(Value.class.getClassLoader());
+            }
+
             Class<? extends CleanComponent> loadCopy() {
                 return defineClass(Value.class.getName(), bytes, 0, bytes.length).asSubclass(CleanComponent.class);
             }
@@ -52,19 +58,27 @@ class ArchetypeKeyTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 4, 8, 9, 16, 64})
-    void equality_variedCompositionSizes_preservesMapLookupAndRejectsDuplicates(int count) throws Exception {
+    void equalityVariedCompositionSizesPreservesMapLookupAndRejectsDuplicates(int count) throws Exception {
         byte[] bytes;
         try (var input = Value.class.getResourceAsStream("ArchetypeKeyTest$Value.class")) {
             bytes = input.readAllBytes();
         }
+
         class Loader extends ClassLoader {
-            Loader() { super(Value.class.getClassLoader()); }
+
+            Loader() {
+                super(Value.class.getClassLoader());
+            }
+
             Class<? extends CleanComponent> copy() {
                 return defineClass(Value.class.getName(), bytes, 0, bytes.length).asSubclass(CleanComponent.class);
             }
         }
         List<Class<? extends CleanComponent>> types = new ArrayList<>();
-        for (int i = 0; i < count; i++) types.add(new Loader().copy());
+        for (int i = 0; i < count; i++) {
+            types.add(new Loader().copy());
+        }
+
         ArchetypeKey key = new ArchetypeKey(types);
         var map = new Object2ObjectOpenHashMap<ArchetypeKey, Object>();
         Object value = new Object();
@@ -75,7 +89,10 @@ class ArchetypeKeyTest {
         assertEquals(reordered, key);
         assertEquals(key.hashCode(), reordered.hashCode());
         assertSame(value, map.get(reordered));
-        for (Class<? extends CleanComponent> type : types) assertTrue(key.contains(type));
+        for (Class<? extends CleanComponent> type : types) {
+            assertTrue(key.contains(type));
+        }
+
         assertFalse(key.contains(new Loader().copy()));
         if (!types.isEmpty()) {
             types.add(types.getFirst());
@@ -84,20 +101,21 @@ class ArchetypeKeyTest {
             types.set(0, new Loader().copy());
             assertNotEquals(key, new ArchetypeKey(types));
         }
+
         types.clear();
         assertEquals(key, reordered);
         assertSame(value, map.get(reordered));
     }
 
     @Test
-    void validation_nullInputsAndElements_areRejected() {
+    void validationNullInputsAndElementsAreRejected() {
         assertThrows(NullPointerException.class, () -> new ArchetypeKey(null));
         assertThrows(NullPointerException.class, () -> new ArchetypeKey(Arrays.asList(Value.class, null)));
         assertThrows(NullPointerException.class, () -> new ArchetypeKey(List.of(Value.class)).contains(null));
     }
 
     @Test
-    void diagnostics_reorderedTypesAndMutatedInput_keepSortedNamesAndEmptyFormat() {
+    void diagnosticsReorderedTypesAndMutatedInputKeepSortedNamesAndEmptyFormat() {
         var types = new ArrayList<Class<? extends CleanComponent>>(List.of(ValueExtra.class, Value.class));
         ArchetypeKey key = new ArchetypeKey(types);
         types.clear();
@@ -106,6 +124,9 @@ class ArchetypeKeyTest {
         assertEquals("ArchetypeKey{}", new ArchetypeKey(List.of()).toString());
     }
 
-    public static class Value implements CleanComponent {}
-    public static class ValueExtra implements CleanComponent {}
+    public static class Value implements CleanComponent {
+    }
+
+    public static class ValueExtra implements CleanComponent {
+    }
 }

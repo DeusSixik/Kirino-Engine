@@ -10,9 +10,12 @@ import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,32 +40,33 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class JobWorkloadTest {
+
     @TempDir
     static Path home;
 
     @BeforeAll
     static void initializeEnvironment() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var field = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        field.setAccessible(true);
-        Object previous = field.get(null);
+        var field = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previous = (File) field.get();
         File previousLaunch = Launch.minecraftHome;
         try {
-            field.set(null, home.toFile());
+            field.set(home.toFile());
             Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            field.set(null, previous);
+            field.set(previous);
             Launch.minecraftHome = previousLaunch;
         }
     }
 
     @ParameterizedTest
     @CsvSource({"false, false", "false, true", "true, false", "true, true"})
-    void estimate_uniformOrMixedFragmentedPools_callsEachLiveRowOnce(boolean async, boolean mixed) {
+    void estimateUniformOrMixedFragmentedPoolsCallsEachLiveRowOnce(boolean async, boolean mixed) {
         if (async) {
             assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         }
+
         Fixture fixture = fixture();
         int base = async ? KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread : 1;
         CleanEntityHandle[] handles = new CleanEntityHandle[96];
@@ -71,12 +75,14 @@ class JobWorkloadTest {
             handles[i] = fixture.entities.createEntity(value(i, base * (mixed && i % 2 != 0 ? 2 : 1)));
             live[i] = i % 3 != 0;
         }
+
         fixture.entities.flush();
         for (int i = 0; i < handles.length; i++) {
             if (!live[i]) {
                 assertTrue(handles[i].tryDestroy());
             }
         }
+
         fixture.entities.flush();
         Probe probe = new Probe(handles.length);
         List<Runnable> pending = new ArrayList<>();
@@ -87,6 +93,7 @@ class JobWorkloadTest {
         for (int i = 0; i < handles.length; i++) {
             assertEquals(live[i] ? 1 : 0, probe.estimates[i], "estimate id=" + i);
         }
+
         if (async) {
             assertEquals(pending.size(), execution.totalThreadCount());
             assertTrue(execution.future().cancel(false));
@@ -98,6 +105,7 @@ class JobWorkloadTest {
             assertTrue(pending.isEmpty());
             execution.future().join();
         }
+
         fixture.entities.flush();
         for (int i = 0; i < handles.length; i++) {
             assertEquals(live[i] ? 1 : 0, probe.visits[i], "execute id=" + i);
@@ -106,7 +114,7 @@ class JobWorkloadTest {
     }
 
     @Test
-    void partitioning_mixedWeightsAndHoles_preservesThresholdAndRemainder() {
+    void partitioningMixedWeightsAndHolesPreservesThresholdAndRemainder() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         int target = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
@@ -115,6 +123,7 @@ class JobWorkloadTest {
         for (int i = 0; i < handles.length; i++) {
             handles[i] = fixture.entities.createEntity(value(i, weights[i]));
         }
+
         fixture.entities.flush();
         assertTrue(handles[1].tryDestroy());
         assertTrue(handles[4].tryDestroy());
@@ -134,7 +143,7 @@ class JobWorkloadTest {
     }
 
     @Test
-    void lateMixedEstimate_preservesUniformPrefixAcrossHoles() {
+    void lateMixedEstimatePreservesUniformPrefixAcrossHoles() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         int target = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
@@ -142,12 +151,14 @@ class JobWorkloadTest {
         for (int i = 0; i < handles.length; i++) {
             handles[i] = fixture.entities.createEntity(value(i, i == 128 ? 1 : target));
         }
+
         fixture.entities.flush();
         for (int i = 0; i < handles.length - 1; i++) {
             if (i % 4 != 0) {
                 assertTrue(handles[i].tryDestroy());
             }
         }
+
         fixture.entities.flush();
         Probe probe = new Probe(handles.length);
         List<Runnable> pending = new ArrayList<>();
@@ -158,23 +169,26 @@ class JobWorkloadTest {
         for (Runnable task : pending) {
             task.run();
         }
+
         execution.future().join();
         for (int i = 0; i < handles.length; i++) {
             int expected = i % 4 == 0 ? 1 : 0;
             assertEquals(expected, probe.estimates[i], "estimate id=" + i);
             assertEquals(expected, probe.visits[i], "execute id=" + i);
         }
+
         fixture.entities.flush();
     }
 
     @Test
-    void inlineTasks_changeExternalEstimateInput_partitioningUsesCapturedEstimates() {
+    void inlineTasksChangeExternalEstimateInputPartitioningUsesCapturedEstimates() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         int target = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
         for (int i = 0; i < 4; i++) {
             fixture.entities.createEntity(value(i, target));
         }
+
         fixture.entities.flush();
         Probe probe = new Probe(4);
         probe.changeEstimateScale = true;
@@ -189,11 +203,12 @@ class JobWorkloadTest {
             assertEquals(1, probe.estimates[i]);
             assertEquals(1, probe.visits[i]);
         }
+
         fixture.entities.flush();
     }
 
     @Test
-    void repeatedLaunchesAndDifferentPools_refreshEstimatesAndResetUniformState() {
+    void repeatedLaunchesAndDifferentPoolsRefreshEstimatesAndResetUniformState() {
         Fixture fixture = fixture();
         List<CleanEntityHandle> handles = new ArrayList<>();
         int nextID = 0;
@@ -210,6 +225,7 @@ class JobWorkloadTest {
                 handles.add(handle);
             }
         }
+
         fixture.entities.flush();
         assertTrue(handles.getLast().tryDestroy());
         fixture.entities.flush();
@@ -222,6 +238,7 @@ class JobWorkloadTest {
             copy.weight = i % 2 == 0 ? Integer.MAX_VALUE : 1;
             assertTrue(handles.get(i).trySetComponent(copy));
         }
+
         fixture.entities.flush();
         Probe second = new Probe(nextID);
         launch(fixture, second, Runnable::run).future().join();
@@ -229,6 +246,7 @@ class JobWorkloadTest {
             assertEquals(1, second.estimates[i]);
             assertEquals(1, second.visits[i]);
         }
+
         assertEquals(0, first.estimates[nextID - 1]);
         assertEquals(0, second.estimates[nextID - 1]);
         fixture.entities.flush();
@@ -236,7 +254,7 @@ class JobWorkloadTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
-    void invalidEstimate_afterValidRows_rejectsPoolBeforeSubmission(int invalid) {
+    void invalidEstimateAfterValidRowsRejectsPoolBeforeSubmission(int invalid) {
         Fixture fixture = fixture();
         fixture.entities.createEntity(value(0, 10000));
         fixture.entities.createEntity(value(1, invalid));
@@ -253,7 +271,7 @@ class JobWorkloadTest {
     }
 
     @Test
-    void checkedEstimateFailure_inLaterPool_keepsPreviouslySubmittedWorkProtected() {
+    void checkedEstimateFailureInLaterPoolKeepsPreviouslySubmittedWorkProtected() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         int target = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
@@ -264,6 +282,7 @@ class JobWorkloadTest {
                 fixture.entities.createEntity(value(i, target), new Marker());
             }
         }
+
         fixture.entities.flush();
         Probe probe = new Probe(4);
         probe.failAt = 3;
@@ -284,7 +303,7 @@ class JobWorkloadTest {
     }
 
     @Test
-    void simultaneousLaunches_sameExecutor_keepPreparationIndependent() throws Exception {
+    void simultaneousLaunchesSameExecutorKeepPreparationIndependent() throws Exception {
         Fixture first = fixture();
         EntityManager secondManager = new EntityManager(first.components);
         Fixture second = new Fixture(first.components, secondManager, first.executor);
@@ -292,6 +311,7 @@ class JobWorkloadTest {
             first.entities.createEntity(value(i, i + 1));
             second.entities.createEntity(value(i, Integer.MAX_VALUE - i));
         }
+
         first.entities.flush();
         second.entities.flush();
         CountDownLatch bothPreparing = new CountDownLatch(2);
@@ -306,18 +326,20 @@ class JobWorkloadTest {
             firstResult.get(5, TimeUnit.SECONDS).future().join();
             secondResult.get(5, TimeUnit.SECONDS).future().join();
         }
+
         for (int i = 0; i < 32; i++) {
             assertEquals(1, firstProbe.estimates[i]);
             assertEquals(1, firstProbe.visits[i]);
             assertEquals(1, secondProbe.estimates[i]);
             assertEquals(1, secondProbe.visits[i]);
         }
+
         first.entities.flush();
         second.entities.flush();
     }
 
     @Test
-    void reentrantPreparation_sameExecutor_preservesBothWorkloadPlans() {
+    void reentrantPreparationSameExecutorPreservesBothWorkloadPlans() {
         assumeTrue(Runtime.getRuntime().availableProcessors() >= 3);
         Fixture fixture = partitionFixture();
         Probe outer = new Probe(4);
@@ -343,7 +365,7 @@ class JobWorkloadTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void pendingCancelledOrRejectedLaunch_bufferReuseDoesNotReleaseItsStructuralGuard(boolean rejected) {
+    void pendingCancelledOrRejectedLaunchBufferReuseDoesNotReleaseItsStructuralGuard(boolean rejected) {
         assumeTrue(Runtime.getRuntime().availableProcessors() >= 3);
         Fixture fixture = partitionFixture();
         Probe first = new Probe(4);
@@ -353,12 +375,14 @@ class JobWorkloadTest {
                 if (!firstTasks.isEmpty()) {
                     throw new RejectedExecutionException("expected");
                 }
+
                 firstTasks.add(task);
             }));
         } else {
             ExecutionHandle cancelled = launch(fixture, first, firstTasks::add);
             assertTrue(cancelled.future().cancel(false));
         }
+
         assertThrows(IllegalStateException.class, fixture.entities::flush);
         Probe second = new Probe(4);
         second.estimateScale = 2;
@@ -370,6 +394,7 @@ class JobWorkloadTest {
         for (Runnable task : secondTasks) {
             task.run();
         }
+
         next.future().join();
         assertArrayEquals(new int[]{0, 0, 1, 2}, second.partitions);
         assertArrayEquals(new int[]{1, 1, 1, 1}, second.estimates);
@@ -378,12 +403,13 @@ class JobWorkloadTest {
         for (Runnable task : firstTasks) {
             task.run();
         }
+
         assertArrayEquals(rejected ? new int[]{1, 1, 1, 0} : new int[]{1, 1, 1, 1}, first.visits);
         fixture.entities.flush();
     }
 
     @Test
-    void failedMixedPreparation_reusedBufferDoesNotKeepPreviousEstimates() {
+    void failedMixedPreparationReusedBufferDoesNotKeepPreviousEstimates() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = partitionFixture();
         Probe failed = new Probe(4);
@@ -411,6 +437,7 @@ class JobWorkloadTest {
         for (int i = 0; i < weights.length; i++) {
             fixture.entities.createEntity(value(i, weights[i]));
         }
+
         fixture.entities.flush();
         return fixture;
     }
@@ -441,17 +468,23 @@ class JobWorkloadTest {
         return value;
     }
 
-    private record Fixture(ComponentRegistry components, EntityManager entities, JobExecutor executor) {}
+    private record Fixture(ComponentRegistry components, EntityManager entities, JobExecutor executor) {
+    }
 
     public static class Value implements CleanComponent {
+
         public int id;
         public int weight;
     }
 
-    public static class Marker implements CleanComponent {}
-    public static class OtherMarker implements CleanComponent {}
+    public static class Marker implements CleanComponent {
+    }
+
+    public static class OtherMarker implements CleanComponent {
+    }
 
     public static class Probe {
+
         final int[] estimates;
         final int[] visits;
         final int[] partitions;
@@ -472,6 +505,7 @@ class JobWorkloadTest {
     }
 
     public static class Job implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "id")
         private PrimitiveArray ids;
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "weight")
@@ -479,19 +513,25 @@ class JobWorkloadTest {
         @JobExternalDataQuery
         private Probe probe;
 
-        public void query(EntityQuery query) { query.with(Value.class); }
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(Value.class);
+        }
 
+        @Override
         public int estimateWorkload(int row) {
             int id = ids.getInt(row);
             assertEquals(1, ++probe.estimates[id], "Repeated estimate for id=" + id);
             if (++probe.totalEstimates == probe.failAt) {
                 return JobWorkloadTest.<RuntimeException>raise(new Exception("checked estimate failure"));
             }
+
             if (id == probe.onEstimateID && probe.onEstimate != null) {
                 Runnable action = probe.onEstimate;
                 probe.onEstimate = null;
                 action.run();
             }
+
             if (probe.totalEstimates == 1 && probe.bothPreparing != null) {
                 probe.bothPreparing.countDown();
                 try {
@@ -501,10 +541,12 @@ class JobWorkloadTest {
                     throw new AssertionError(failure);
                 }
             }
+
             return weights.getInt(row) * probe.estimateScale;
         }
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             int id = ids.getInt(row);
             probe.visits[id]++;
             probe.partitions[id] = partition;

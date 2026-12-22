@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MeshletGpuRegistry {
+
     protected final MeshletInputDoubleBuffer meshletInputBuffer;
     protected final VertexOutputDoubleBuffer vertexOutputBuffer;
     protected final DrawIndexOutputDoubleBuffer drawIndexOutputBuffer;
@@ -197,9 +198,11 @@ public class MeshletGpuRegistry {
         if (!vertexOutputBuffer.growVertex(count)) {
             throw new RuntimeException("Failed to grow the write target vertex buffer for " + count + " meshlets.");
         }
+
         if (!vertexOutputBuffer.growIndex(count)) {
             throw new RuntimeException("Failed to grow the write target index buffer for " + count + " meshlets.");
         }
+
         if (!drawIndexOutputBuffer.growIndex(count)) {
             throw new RuntimeException("Failed to grow the write target draw index buffer for " + count + " meshlets.");
         }

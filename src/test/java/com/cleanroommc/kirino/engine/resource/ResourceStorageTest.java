@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.engine.resource;
 
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ResourceStorageTest {
 
     @Test
-    void get_presentResource_returnsStoredInstance() throws ReflectiveOperationException {
+    void getPresentResourceReturnsStoredInstance() throws Throwable {
         var storage = newStorage();
         var slot = new ResourceSlot<>(5, Object.class, "meshlet registry");
         var resource = new Object();
@@ -21,7 +23,7 @@ class ResourceStorageTest {
     }
 
     @Test
-    void get_missingResource_includesSlotDetailsInException() throws ReflectiveOperationException {
+    void getMissingResourceIncludesSlotDetailsInException() throws Throwable {
         var storage = newStorage();
         var slot = new ResourceSlot<>(5, Object.class, "meshlet registry");
 
@@ -31,7 +33,7 @@ class ResourceStorageTest {
     }
 
     @Test
-    void sealOperations_missingResource_rejectWithSlotDetails() throws ReflectiveOperationException {
+    void sealOperationsMissingResourceRejectWithSlotDetails() throws Throwable {
         var storage = newStorage();
         var slot = new ResourceSlot<>(5, Object.class, "meshlet registry");
         String message = "Resource \"" + slot + "\" isn't in the storage yet.";
@@ -41,7 +43,7 @@ class ResourceStorageTest {
     }
 
     @Test
-    void mutations_sealedResource_rejectWithSlotDetailsAndKeepResource() throws ReflectiveOperationException {
+    void mutationsSealedResourceRejectWithSlotDetailsAndKeepResource() throws Throwable {
         var storage = newStorage();
         var slot = new ResourceSlot<>(5, Object.class, "meshlet registry");
         var resource = new Object();
@@ -57,20 +59,19 @@ class ResourceStorageTest {
     }
 
     @Test
-    void mutations_sealedStorage_reportsStorageBeforeCheckingSlot() throws ReflectiveOperationException {
+    void mutationsSealedStorageReportsStorageBeforeCheckingSlot() throws Throwable {
         var storage = newStorage();
-        var seal = ResourceStorage.class.getDeclaredMethod("seal");
-        seal.setAccessible(true);
-        seal.invoke(storage);
+        var seal = Preconditions.checkNotNull(ReflectionUtils.getMethod(ResourceStorage.class, "seal", void.class));
+        seal.invokeExact(storage);
+
         String message = "The storage is sealed. You are no longer allowed to make changes.";
 
         assertEquals(message, assertThrows(IllegalStateException.class, () -> storage.put(null, new Object())).getMessage());
         assertEquals(message, assertThrows(IllegalStateException.class, () -> storage.remove(null)).getMessage());
     }
 
-    private static ResourceStorage newStorage() throws ReflectiveOperationException {
-        var constructor = ResourceStorage.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        return constructor.newInstance();
+    private static ResourceStorage newStorage() throws Throwable {
+        var constructor = Preconditions.checkNotNull(ReflectionUtils.getConstructor(ResourceStorage.class));
+        return (ResourceStorage) constructor.invokeExact();
     }
 }

@@ -10,10 +10,12 @@ import com.cleanroommc.kirino.engine.render.usage.debug.data.MeshletGpuTimeline;
 import com.cleanroommc.kirino.engine.resource.ResourceLayout;
 import com.cleanroommc.kirino.engine.resource.ResourceStorage;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 
 import java.io.File;
 import java.lang.invoke.MethodHandle;
@@ -25,6 +27,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
 public final class RendererTestSupport {
+
     private static final MethodHandle NEW_STORAGE = ReflectionUtils.getConstructor(ResourceStorage.class);
     private static final MethodHandle NEW_LAYOUT = ReflectionUtils.getConstructor(ResourceLayout.class);
     private static final MethodHandle NEW_DEBUG = ReflectionUtils.getConstructor(DebugDataServiceLocator.class);
@@ -35,28 +38,36 @@ public final class RendererTestSupport {
 
     public static void initializeConfig(Path home) throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunch = Launch.minecraftHome;
         try {
-            homeField.set(null, home.toFile());
+            homeField.set(home.toFile());
             Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunch;
         }
     }
 
-    static ResourceStorage storage() throws Throwable { return (ResourceStorage) NEW_STORAGE.invokeExact(); }
-    static ResourceLayout layout() throws Throwable { return (ResourceLayout) NEW_LAYOUT.invokeExact(); }
+    static ResourceStorage storage() throws Throwable {
+        return (ResourceStorage) NEW_STORAGE.invokeExact();
+    }
+
+    static ResourceLayout layout() throws Throwable {
+        return (ResourceLayout) NEW_LAYOUT.invokeExact();
+    }
 
     public static DebugDataHandle<?> installInactiveTimeline() throws Throwable {
         DebugDataHandle<?> previous = (DebugDataHandle<?>) GET_TIMELINE.invokeExact();
         DebugDataServiceLocator debug = (DebugDataServiceLocator) NEW_DEBUG.invokeExact();
         debug.register(MeshletGpuTimeline.class, new MeshletGpuTimeline() {
-            @Override public boolean isActive() { return false; }
+
+            @Override
+            public boolean isActive() {
+                return false;
+            }
         });
         setTimeline(debug.get(MeshletGpuTimeline.class));
         return previous;
@@ -72,11 +83,13 @@ public final class RendererTestSupport {
     }
 
     static final class Flow implements SystemExeFlowGraph {
+
         final List<CompletableFuture<Void>> runs = new ArrayList<>();
         int synchronousRuns;
         Throwable launchFailure;
         Throwable synchronousFailure;
-        Runnable synchronousAction = () -> {};
+        Runnable synchronousAction = () -> {
+        };
 
         @Override
         public void execute() {
@@ -88,16 +101,24 @@ public final class RendererTestSupport {
         }
 
         @Override
-        public CompletableFuture<Void> executeAsync(Executor executor) {
+        @NonNull
+        public CompletableFuture<Void> executeAsync(@NonNull Executor executor) {
             if (launchFailure != null) {
                 rethrow(launchFailure);
             }
+
             CompletableFuture<Void> run = new CompletableFuture<>();
             runs.add(run);
             return run;
         }
 
-        @Override public boolean isExecuting() { return false; }
-        CompletableFuture<Void> current() { return runs.getLast(); }
+        @Override
+        public boolean isExecuting() {
+            return false;
+        }
+
+        CompletableFuture<Void> current() {
+            return runs.getLast();
+        }
     }
 }

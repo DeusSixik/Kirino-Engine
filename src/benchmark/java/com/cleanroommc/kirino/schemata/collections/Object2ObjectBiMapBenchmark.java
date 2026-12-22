@@ -26,6 +26,7 @@ import java.util.function.BiFunction;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class Object2ObjectBiMapBenchmark {
+
     @Param({"fastutil", "previous", "guava"})
     public String implementation;
 
@@ -47,7 +48,7 @@ public class Object2ObjectBiMapBenchmark {
             case "fastutil" -> new Object2ObjectBiMap<>(size);
             case "previous" -> new PreviousObject2ObjectBiMap<>(size);
             case "guava" -> HashBiMap.create(size);
-            default -> throw new IllegalArgumentException(implementation);
+            default -> throw new IllegalArgumentException("Unsupported \"implementation\": " + implementation + ".");
         };
         keys = new Integer[size];
         values = new Integer[size];
@@ -87,6 +88,7 @@ public class Object2ObjectBiMapBenchmark {
         for (Integer key : map.keySet()) {
             sum += key;
         }
+
         return sum;
     }
 

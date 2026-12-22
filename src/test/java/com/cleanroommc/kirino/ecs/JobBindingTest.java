@@ -9,9 +9,13 @@ import com.cleanroommc.kirino.ecs.api.job.JobDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,28 +31,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class JobBindingTest {
+
     @TempDir
     static Path home;
 
     @BeforeAll
     static void initializeEnvironment() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunch = Launch.minecraftHome;
         try {
-            homeField.set(null, home.toFile());
+            homeField.set(home.toFile());
             Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunch;
         }
     }
 
     @Test
-    void aliasesAndInheritedPrivateFields_bindEveryFieldAcrossArchetypes() {
+    void aliasesAndInheritedPrivateFieldsBindEveryFieldAcrossArchetypes() {
         ComponentRegistry components = components();
         JobRegistry jobs = jobs(components);
         List<CountingPool> pools = new ArrayList<>();
@@ -75,11 +79,12 @@ class JobBindingTest {
         for (CountingPool pool : pools) {
             assertEquals(2, pool.columnResolutions);
         }
+
         entities.flush();
     }
 
     @Test
-    void asyncPartitions_resolveColumnsAndCaptureExternalReferencesBeforeSubmission() {
+    void asyncPartitionsResolveColumnsAndCaptureExternalReferencesBeforeSubmission() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         ComponentRegistry components = components();
         CountingPool pool = new CountingPool(components, List.of(Value.class));
@@ -88,6 +93,7 @@ class JobBindingTest {
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(value(i));
         }
+
         entities.flush();
         Probe captured = new Probe(KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread);
         Probe replacement = new Probe(1);
@@ -109,17 +115,19 @@ class JobBindingTest {
         for (int i = pending.size() - 1; i >= 0; i--) {
             pending.get(i).run();
         }
+
         execution.future().join();
         assertEquals(8, captured.visits);
         assertEquals(0, replacement.visits);
         for (int i = 0; i < handles.length; i++) {
             assertEquals(i + 7, handles[i].readComponent(Value.class).orElseThrow().value);
         }
+
         entities.flush();
     }
 
     @Test
-    void repeatedLaunches_afterResizeTrimAndMigration_useCurrentPoolDataAndInputs() {
+    void repeatedLaunchesAfterResizeTrimAndMigrationUseCurrentPoolDataAndInputs() {
         ComponentRegistry components = components();
         EntityManager entities = new EntityManager(components);
         JobExecutor executor = new JobExecutor(jobs(components));
@@ -132,10 +140,12 @@ class JobBindingTest {
         for (int i = 0; i < 350; i++) {
             temporary.add(entities.createEntity(value(i)));
         }
+
         entities.flush();
         for (CleanEntityHandle handle : temporary) {
             assertTrue(handle.tryDestroy());
         }
+
         entities.flush();
         run(executor, entities, 5);
         assertEquals(18, entity.readComponent(Value.class).orElseThrow().value);
@@ -147,7 +157,7 @@ class JobBindingTest {
     }
 
     @Test
-    void bindingFailure_afterAcceptedTasks_keepsEveryPoolGuardUntilTasksFinish() {
+    void bindingFailureAfterAcceptedTasksKeepsEveryPoolGuardUntilTasksFinish() {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         ComponentRegistry components = components();
         int[] resolutions = {0};
@@ -183,7 +193,7 @@ class JobBindingTest {
     }
 
     @Test
-    void maximumRowWorkload_accumulatesAndPartitionsWithoutIntegerOverflow() {
+    void maximumRowWorkloadAccumulatesAndPartitionsWithoutIntegerOverflow() {
         ComponentRegistry components = components();
         EntityManager entities = new EntityManager(components);
         JobRegistry registry = new JobRegistry(components);
@@ -193,6 +203,7 @@ class JobBindingTest {
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(value(i));
         }
+
         entities.flush();
         Probe probe = new Probe(1);
         List<Runnable> pending = new ArrayList<>();
@@ -212,16 +223,18 @@ class JobBindingTest {
             assertFalse(execution.async());
             assertTrue(pending.isEmpty());
         }
+
         execution.future().join();
         assertEquals(handles.length, probe.visits);
         for (int i = 0; i < handles.length; i++) {
             assertEquals(i + 7, handles[i].readComponent(Value.class).orElseThrow().value);
         }
+
         entities.flush();
     }
 
     @Test
-    void externalBindings_supportPrimitiveNullableAndHiddenSuperclassFields() {
+    void externalBindingsSupportPrimitiveNullableAndHiddenSuperclassFields() {
         ComponentRegistry components = components();
         JobRegistry jobs = new JobRegistry(components);
         jobs.registerParallelJob(ExternalJob.class);
@@ -245,7 +258,7 @@ class JobBindingTest {
     }
 
     @Test
-    void registration_invalidFieldsDoNotPublishPartialDefinitions() {
+    void registrationInvalidFieldsDoNotPublishPartialDefinitions() {
         JobRegistry registry = new JobRegistry(components());
         for (Class<? extends ParallelJob> type : List.of(InvalidPathJob.class,
             ConflictingAnnotationsJob.class, FinalFieldJob.class, WrongTypeJob.class,
@@ -253,13 +266,14 @@ class JobBindingTest {
             assertThrows(RuntimeException.class, () -> registry.registerParallelJob(type), type.getName());
             assertNull(registry.getDefinition(type), type.getName());
         }
+
         assertNull(registry.getDefinition(AliasJob.class));
         registry.registerParallelJob(AliasJob.class);
         assertEquals(2, registry.getDefinition(AliasJob.class).dataBindings.length);
     }
 
     @Test
-    void staticAnnotatedFields_areIgnoredAndUnknownJobsAreRejectedBeforeExecution() {
+    void staticAnnotatedFieldsAreIgnoredAndUnknownJobsAreRejectedBeforeExecution() {
         ComponentRegistry components = components();
         JobRegistry registry = new JobRegistry(components);
         registry.registerParallelJob(StaticJob.class);
@@ -301,9 +315,11 @@ class JobBindingTest {
     }
 
     private static final class CountingPool extends ArchetypeDataPool {
+
         private final HeapPool delegate;
         int columnResolutions;
-        Runnable beforeResolve = () -> {};
+        Runnable beforeResolve = () -> {
+        };
 
         CountingPool(ComponentRegistry components, List<Class<? extends CleanComponent>> types) {
             super(components, types, 1);
@@ -321,6 +337,7 @@ class JobBindingTest {
         }
 
         @Override
+        @NonNull
         public CleanComponent getComponent(int entity, Class<? extends CleanComponent> component) {
             return delegate.getComponent(entity, component);
         }
@@ -342,7 +359,7 @@ class JobBindingTest {
         }
 
         @Override
-        void addEntityFrom(int entity, ArchetypeDataPool source, CleanComponent addition) {
+        void addEntityFrom(int entity, ArchetypeDataPool source, @Nullable CleanComponent addition) {
             delegate.addEntityFrom(entity, source instanceof CountingPool pool ? pool.delegate : source, addition);
             currentSize = delegate.getCurrentSize();
         }
@@ -364,6 +381,7 @@ class JobBindingTest {
         }
 
         @Override
+        @NonNull
         public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
             return delegate.getArray(component, path);
         }
@@ -376,22 +394,32 @@ class JobBindingTest {
         }
 
         @Override
-        public PoolRows getRows() { return delegate.getRows(); }
+        @NonNull
+        public PoolRows getRows() {
+            return delegate.getRows();
+        }
 
         @Override
-        public int getEntityID(int row) { return delegate.getEntityID(row); }
+        public int getEntityID(int row) {
+            return delegate.getEntityID(row);
+        }
 
         @Override
-        public String getSnapshot() { return delegate.getSnapshot(); }
+        public String getSnapshot() {
+            return delegate.getSnapshot();
+        }
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 
-    public static class Marker implements CleanComponent {}
+    public static class Marker implements CleanComponent {
+    }
 
     public static class Probe {
+
         final int workload;
         int visits;
 
@@ -401,6 +429,7 @@ class JobBindingTest {
     }
 
     public static class BaseJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobExternalDataQuery
@@ -408,32 +437,37 @@ class JobBindingTest {
         @JobExternalDataQuery
         private Probe probe;
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             values.setInt(row, values.getInt(row) + increment);
             probe.visits++;
         }
 
-        public void query(EntityQuery query) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
             query.with(Value.class);
         }
 
+        @Override
         public int estimateWorkload(int row) {
             return probe.workload;
         }
     }
 
     public static class AliasJob extends BaseJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
         private PrimitiveArray alias;
 
         @Override
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             assertSame(((BaseJob) this).values, alias);
             super.execute(commands, row, entity, partition);
         }
     }
 
     public static class HugeWorkloadJob extends BaseJob {
+
         @Override
         public int estimateWorkload(int row) {
             return Integer.MAX_VALUE;
@@ -441,15 +475,26 @@ class JobBindingTest {
     }
 
     public static class ExternalBase implements ParallelJob {
+
         @JobExternalDataQuery
         private String shared;
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {}
-        public void query(EntityQuery query) {}
-        public int estimateWorkload(int row) { return 1; }
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
+        }
+
+        @Override
+        public void query(@NonNull EntityQuery query) {
+        }
+
+        @Override
+        public int estimateWorkload(int row) {
+            return 1;
+        }
     }
 
     public static class ExternalJob extends ExternalBase {
+
         @JobExternalDataQuery
         private String shared;
         @JobExternalDataQuery
@@ -459,50 +504,69 @@ class JobBindingTest {
     }
 
     public static class InvalidPathJob extends BaseJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "absent")
         private PrimitiveArray invalid;
     }
 
     public static class ConflictingAnnotationsJob extends BaseJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
         @JobExternalDataQuery
         private PrimitiveArray invalid;
     }
 
     public static class FinalFieldJob extends BaseJob {
+
         @JobExternalDataQuery
         private final int invalid = 0;
     }
 
     public static class BlankExternalKeyJob extends BaseJob {
+
         @JobExternalDataQuery(" \t")
         private Object invalid;
     }
 
     public static class WrongTypeJob extends BaseJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
         private String invalid;
     }
 
     public static class UnregisteredComponentJob extends BaseJob {
+
         @JobDataQuery(componentClass = CleanComponent.class, fieldAccessChain = "value")
         private PrimitiveArray invalid;
     }
 
-    public abstract static class AbstractJob extends BaseJob {}
+    public abstract static class AbstractJob extends BaseJob {
+    }
 
     public static class NoDefaultConstructorJob extends BaseJob {
-        public NoDefaultConstructorJob(int value) {}
+
+        public NoDefaultConstructorJob(int value) {
+        }
     }
 
     public static class StaticJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "absent")
         private static String ignored;
         @JobExternalDataQuery
         private static final Object alsoIgnored = null;
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {}
-        public void query(EntityQuery query) {}
-        public int estimateWorkload(int row) { return 1; }
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
+        }
+
+        @Override
+        public void query(@NonNull EntityQuery query) {
+        }
+
+        @Override
+        public int estimateWorkload(int row) {
+            return 1;
+        }
     }
 }

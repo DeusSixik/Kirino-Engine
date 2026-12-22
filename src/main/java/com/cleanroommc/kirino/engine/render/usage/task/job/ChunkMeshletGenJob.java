@@ -35,6 +35,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ChunkMeshletGenJob implements ParallelJob {
+
     // todo
     /**
      * <p><b>0</b>: opaque</p>
@@ -305,7 +306,13 @@ public class ChunkMeshletGenJob implements ParallelJob {
         return (new Vector3f(x, y, z)).normalize();
     }
 
-    void regionGrowing(int[][][] faceMask, boolean[][][] visited, ChunkCluster chunkCluster, EntityCommands commands, BufferBuilder bufferBuilder) {
+    void regionGrowing(
+        int[][][] faceMask,
+        boolean[][][] visited,
+        ChunkCluster chunkCluster,
+        EntityCommands commands,
+        BufferBuilder bufferBuilder) {
+
         for (int x = 0; x < 16; x++) {
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {

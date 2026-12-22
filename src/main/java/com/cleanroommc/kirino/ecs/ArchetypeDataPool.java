@@ -1,8 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
-
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
@@ -18,6 +17,7 @@ import java.util.List;
  * from overlapping jobs requires ordering by the caller.</p>
  */
 abstract class ArchetypeDataPool {
+
     /**
      * Composition snapshot. Treat the backing array as read-only.
      */
@@ -27,6 +27,7 @@ abstract class ArchetypeDataPool {
      * Allocated row capacity, including holes and unused slots.
      */
     protected int currentSize;
+
     /**
      * Initial capacity in rows and lower bound for automatic shrinking.
      */
@@ -47,8 +48,13 @@ abstract class ArchetypeDataPool {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    ArchetypeDataPool(ComponentRegistry componentRegistry, List<Class<? extends CleanComponent>> components, int initSize) {
+    ArchetypeDataPool(
+        ComponentRegistry componentRegistry,
+        List<Class<? extends CleanComponent>> components,
+        int initSize) {
+
         Preconditions.checkArgument(initSize >= 0 && initSize <= PoolCapacity.MAX_CAPACITY, "Invalid initial pool capacity.");
+
         this.componentRegistry = componentRegistry;
         this.components = ObjectArrayView.copyOf(components,
             size -> (Class<? extends CleanComponent>[]) new Class[size]);

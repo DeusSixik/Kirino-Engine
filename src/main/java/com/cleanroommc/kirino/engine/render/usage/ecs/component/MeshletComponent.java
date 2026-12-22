@@ -15,6 +15,7 @@ import java.util.NoSuchElementException;
 
 @CleanComponentSignature
 public class MeshletComponent implements CleanComponent, Iterable<Block> {
+
     public AABB aabb = new AABB();
     public Vector3f normal = new Vector3f();
 
@@ -173,6 +174,7 @@ public class MeshletComponent implements CleanComponent, Iterable<Block> {
     @Override
     public Iterator<Block> iterator() {
         return new Iterator<>() {
+
             private int index = 0;
 
             @Override

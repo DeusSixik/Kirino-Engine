@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Retains one reusable preparation buffer per executor. Overlapping launches acquire separate instances.
  */
 final class JobWorkloadCache {
+
     /**
      * Maximum estimate count retained after a launch returns the buffer.
      */

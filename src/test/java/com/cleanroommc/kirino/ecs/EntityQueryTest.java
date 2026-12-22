@@ -16,8 +16,9 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityQueryTest {
+
     @Test
-    void conditions_nullTypes_areRejectedBeforeChangingTheQuery() {
+    void conditionsNullTypesAreRejectedBeforeChangingTheQuery() {
         EntityQuery query = EntityQuery.query().with(A.class).without(B.class);
         assertThrows(NullPointerException.class, () -> query.with(null));
         assertThrows(NullPointerException.class, () -> query.without(null));
@@ -28,7 +29,7 @@ class EntityQueryTest {
     }
 
     @Test
-    void conditions_repeatedWithAndWithout_keepOnlyUniqueTypesInEachSet() {
+    void conditionsRepeatedWithAndWithoutKeepOnlyUniqueTypesInEachSet() {
         EntityQuery query = EntityQuery.query();
         assertSame(query, query.with(A.class).with(A.class).with(B.class).with(B.class));
         assertSame(query, query.without(B.class).without(B.class).without(A.class).without(A.class));
@@ -43,7 +44,7 @@ class EntityQueryTest {
     }
 
     @Test
-    void conditions_allCandidateCollections_matchRealManagerIncludingDuplicatesAndContradictions() {
+    void conditionsAllCandidateCollectionsMatchRealManagerIncludingDuplicatesAndContradictions() {
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         registry.registerComponent("a", A.class, new MemberLayout());
         registry.registerComponent("b", B.class, new MemberLayout());
@@ -81,6 +82,7 @@ class EntityQueryTest {
                                 break;
                             }
                         }
+
                         if (matches) {
                             for (Class<? extends CleanComponent> component : mustNotHave) {
                                 if (pool.components.contains(component)) {
@@ -89,6 +91,7 @@ class EntityQueryTest {
                                 }
                             }
                         }
+
                         assertEquals(expected.contains(pool), matches);
                     }
                 }
@@ -96,6 +99,9 @@ class EntityQueryTest {
         }
     }
 
-    public static class A implements CleanComponent {}
-    public static class B implements CleanComponent {}
+    public static class A implements CleanComponent {
+    }
+
+    public static class B implements CleanComponent {
+    }
 }

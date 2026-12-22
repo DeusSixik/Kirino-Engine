@@ -1,12 +1,11 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
-
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import org.jspecify.annotations.NonNull;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Arrays;
@@ -22,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(3)
 public class EntityIdIterationBenchmark {
+
     @Param({"4096", "65536"})
     public int rowCount;
 
@@ -51,14 +51,16 @@ public class EntityIdIterationBenchmark {
             pool.addEntity(id, new CleanComponent[0]);
             rows.put(row, id);
         }
+
         if (removedPercent == 25) {
             for (int row = 0; row < rowCount; row += 4) {
                 pool.removeEntity(entityId(row));
                 rows.remove(row);
             }
         } else if (removedPercent != 0) {
-            throw new IllegalArgumentException("Unsupported removal percentage: " + removedPercent);
+            throw new IllegalArgumentException("Unsupported removal percentage: " + removedPercent + ".");
         }
+
         range = pool.getRows();
         verifyLookups();
         int[] expected = new int[rowCount];
@@ -67,6 +69,7 @@ public class EntityIdIterationBenchmark {
                 expected[row] = Integer.rotateLeft(entityId(row), 13) ^ row;
             }
         }
+
         verifyOutput(expected, boxedIds());
         Arrays.fill(output, 0);
         verifyOutput(expected, optionalIntIds());
@@ -83,9 +86,11 @@ public class EntityIdIterationBenchmark {
             if (range.nextFree[row] != 0) {
                 continue;
             }
+
             int id = boxedEntityId(row).orElseThrow(IllegalStateException::new);
             job.execute(commands, row, id, 0);
         }
+
         return output;
     }
 
@@ -95,9 +100,11 @@ public class EntityIdIterationBenchmark {
             if (range.nextFree[row] != 0) {
                 continue;
             }
+
             int id = optionalIntEntityId(row).orElseThrow(IllegalStateException::new);
             job.execute(commands, row, id, 0);
         }
+
         return output;
     }
 
@@ -107,9 +114,11 @@ public class EntityIdIterationBenchmark {
             if (range.nextFree[row] != 0) {
                 continue;
             }
+
             int id = pool.getEntityID(row);
             job.execute(commands, row, id, 0);
         }
+
         return output;
     }
 
@@ -119,9 +128,11 @@ public class EntityIdIterationBenchmark {
             if (range.nextFree[row] != 0) {
                 continue;
             }
+
             int id = checkedEntityIdSingleLookup(row);
             job.execute(commands, row, id, 0);
         }
+
         return output;
     }
 
@@ -141,8 +152,9 @@ public class EntityIdIterationBenchmark {
     private int checkedEntityIdSingleLookup(int row) {
         int id = rows.get(row);
         if (id == rows.defaultReturnValue() && !rows.containsKey(row)) {
-            throw new IllegalStateException("No entity at index=" + row);
+            throw new IllegalStateException("No entity at \"index\"=" + row + ".");
         }
+
         return id;
     }
 
@@ -150,13 +162,14 @@ public class EntityIdIterationBenchmark {
         for (int row = -1; row <= rowCount; row++) {
             boolean present = row >= 0 && row < rowCount && !(removedPercent == 25 && row % 4 == 0);
             if (boxedEntityId(row).isPresent() != present || optionalIntEntityId(row).isPresent() != present) {
-                throw new IllegalStateException("Wrong presence at row=" + row);
+                throw new IllegalStateException("Wrong presence at \"row\"=" + row + ".");
             }
+
             if (present) {
                 int expected = entityId(row);
                 if (boxedEntityId(row).orElseThrow() != expected || optionalIntEntityId(row).orElseThrow() != expected
                         || pool.getEntityID(row) != expected || checkedEntityIdSingleLookup(row) != expected) {
-                    throw new IllegalStateException("Wrong entity at row=" + row);
+                    throw new IllegalStateException("Wrong entity at \"row\"=" + row + ".");
                 }
             } else {
                 boolean firstFailed = false;
@@ -166,13 +179,15 @@ public class EntityIdIterationBenchmark {
                 } catch (IllegalStateException expected) {
                     firstFailed = true;
                 }
+
                 try {
                     checkedEntityIdSingleLookup(row);
                 } catch (IllegalStateException expected) {
                     secondFailed = true;
                 }
+
                 if (!firstFailed || !secondFailed) {
-                    throw new IllegalStateException("Missing row was accepted: " + row);
+                    throw new IllegalStateException("Missing row was accepted: " + row + ".");
                 }
             }
         }
@@ -180,7 +195,7 @@ public class EntityIdIterationBenchmark {
 
     private static void verifyOutput(int[] expected, int[] actual) {
         if (!Arrays.equals(expected, actual)) {
-            throw new IllegalStateException("Different job output");
+            throw new IllegalStateException("Different job output.");
         }
     }
 
@@ -194,6 +209,7 @@ public class EntityIdIterationBenchmark {
     }
 
     private static final class RecordingJob implements ParallelJob {
+
         private final int[] output;
 
         private RecordingJob(int[] output) {
@@ -201,12 +217,12 @@ public class EntityIdIterationBenchmark {
         }
 
         @Override
-        public void execute(EntityCommands entityManager, int index, int entityID, int threadOrdinal) {
+        public void execute(@NonNull EntityCommands entityManager, int index, int entityID, int threadOrdinal) {
             output[index] = Integer.rotateLeft(entityID, 13) ^ index;
         }
 
         @Override
-        public void query(EntityQuery entityQuery) {
+        public void query(@NonNull EntityQuery entityQuery) {
         }
 
         @Override

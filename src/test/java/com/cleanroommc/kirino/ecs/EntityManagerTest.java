@@ -1,16 +1,16 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateContext;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyContext;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -19,8 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityManagerTest {
+
     @Test
-    void lifecycle_reservedCommittedDestroyedAndReused_preservesIdentityAndVisibility() {
+    void lifecycleReservedCommittedDestroyedAndReusedPreservesIdentityAndVisibility() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle first = entities.createEntity(position(7));
         assertTrue(first.valid());
@@ -49,7 +50,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void callbacks_createAndDestroyBeforeFirstFlush_preserveOrderAndPreparedValues() {
+    void callbacksCreateAndDestroyBeforeFirstFlushPreserveOrderAndPreparedValues() {
         EntityManager entities = new EntityManager(registry());
         List<String> events = new ArrayList<>();
         EntityCreateContext[] create = new EntityCreateContext[1];
@@ -75,7 +76,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void commandSequence_addSetRemoveAndReadd_usesProjectedComposition() {
+    void commandSequenceAddSetRemoveAndReaddUsesProjectedComposition() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle handle = entities.createEntity(position(1));
         assertTrue(handle.tryAddComponent(extra(2)));
@@ -99,7 +100,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void migration_existingArchetypeAndDifferentComponentOrder_preservesOtherEntities() {
+    void migrationExistingArchetypeAndDifferentComponentOrderPreservesOtherEntities() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle first = entities.createEntity(position(10), extra(20));
         CleanEntityHandle second = entities.createEntity(extra(30), position(40));
@@ -119,7 +120,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void validation_invalidCreateAndAdd_doesNotReserveIdsOrChangeComposition() {
+    void validationInvalidCreateAndAddDoesNotReserveIdsOrChangeComposition() {
         EntityManager entities = new EntityManager(registry());
         assertThrows(IllegalArgumentException.class, () -> entities.createEntity(position(1), position(2)));
         assertThrows(IllegalArgumentException.class, () -> entities.createEntity(new Unknown()));
@@ -136,7 +137,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void payload_callerReplacesArrayEntry_keepsAcceptedComponentReferences() {
+    void payloadCallerReplacesArrayEntryKeepsAcceptedComponentReferences() {
         EntityManager entities = new EntityManager(registry());
         CleanComponent[] values = {position(17)};
         CleanEntityHandle handle = entities.createEntity(values);
@@ -146,12 +147,14 @@ class EntityManagerTest {
     }
 
     @Test
-    void flush_callbackFailure_stopsManagerWithoutReplayingCommittedCommands() {
+    void flushCallbackFailureStopsManagerWithoutReplayingCommittedCommands() {
         EntityManager entities = new EntityManager(registry());
         AtomicInteger creates = new AtomicInteger();
         CleanEntityHandle first = entities.createEntity(null, context -> creates.incrementAndGet(), position(1));
         RuntimeException failure = new IllegalStateException("callback failed");
-        entities.createEntity(null, context -> { throw failure; }, position(2));
+        entities.createEntity(null, context -> {
+            throw failure;
+        }, position(2));
         assertSame(failure, assertThrows(IllegalStateException.class, entities::flush));
         assertEquals(1, creates.get());
         assertSame(failure, assertThrows(IllegalStateException.class, entities::flush).getCause());
@@ -164,7 +167,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void flush_reentrantCallbackCommands_areRejectedBeforeChangingQueue() {
+    void flushReentrantCallbackCommandsAreRejectedBeforeChangingQueue() {
         EntityManager entities = new EntityManager(registry());
         entities.createEntity(null, context -> {
             assertThrows(IllegalStateException.class, () -> entities.createEntity(position(9)));
@@ -177,7 +180,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void flush_checkedCallbackFailure_preservesCauseAndStopsManager() {
+    void flushCheckedCallbackFailurePreservesCauseAndStopsManager() {
         EntityManager entities = new EntityManager(registry());
         Exception failure = new Exception("checked callback failure");
         AtomicInteger calls = new AtomicInteger();
@@ -194,12 +197,13 @@ class EntityManagerTest {
     }
 
     @Test
-    void migration_destinationFailure_preservesOldRowAndStopsFurtherCommit() {
+    void migrationDestinationFailurePreservesOldRowAndStopsFurtherCommit() {
         ComponentRegistry registry = registry();
         EntityManager entities = new EntityManager(registry, components -> {
             if (components.contains(PositionExtra.class)) {
                 throw new IllegalStateException("destination failed");
             }
+
             return new HeapPool(registry, components, 100);
         });
         CleanEntityHandle handle = entities.createEntity(position(19));
@@ -213,7 +217,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void executionScopes_activeAndNested_rejectFlushWithoutConsumingCommands() {
+    void executionScopesActiveAndNestedRejectFlushWithoutConsumingCommands() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle handle = entities.createEntity(position(1));
         entities.flush();
@@ -230,7 +234,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void concurrentDestroy_sameGeneration_acceptsExactlyOnce() throws Exception {
+    void concurrentDestroySameGenerationAcceptsExactlyOnce() throws Exception {
         EntityManager entities = new EntityManager(registry());
         AtomicInteger callbacks = new AtomicInteger();
         CleanEntityHandle handle = entities.createEntity(context -> callbacks.incrementAndGet(), null, position(3));
@@ -244,6 +248,7 @@ class EntityManagerTest {
                     return handle.tryDestroy();
                 }));
             }
+
             gate.countDown();
             int accepted = 0;
             for (Future<Boolean> result : results) {
@@ -251,14 +256,16 @@ class EntityManagerTest {
                     accepted++;
                 }
             }
+
             assertEquals(1, accepted);
         }
+
         entities.flush();
         assertEquals(1, callbacks.get());
     }
 
     @Test
-    void concurrentCreate_multipleProducers_preservesUniqueIdsAndAllCommands() throws Exception {
+    void concurrentCreateMultipleProducersPreservesUniqueIdsAndAllCommands() throws Exception {
         EntityManager entities = new EntityManager(registry());
         try (var executor = Executors.newFixedThreadPool(4)) {
             List<Future<CleanEntityHandle>> results = new ArrayList<>();
@@ -266,10 +273,12 @@ class EntityManagerTest {
                 int value = i;
                 results.add(executor.submit(() -> entities.createEntity(position(value))));
             }
+
             List<CleanEntityHandle> handles = new ArrayList<>();
             for (Future<CleanEntityHandle> result : results) {
                 handles.add(result.get(10, TimeUnit.SECONDS));
             }
+
             assertEquals(128, handles.stream().map(handle -> handle.index).distinct().count());
             entities.flush();
             for (int i = 0; i < handles.size(); i++) {
@@ -281,7 +290,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void queries_componentNamePrefix_matchesExactClassOnly() {
+    void queriesComponentNamePrefixMatchesExactClassOnly() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle handle = entities.createEntity(extra(1));
         entities.flush();
@@ -290,7 +299,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void destroy_previouslyAcceptedCommands_areAppliedBeforeCallback() {
+    void destroyPreviouslyAcceptedCommandsAreAppliedBeforeCallback() {
         EntityManager entities = new EntityManager(registry());
         List<Integer> destroyed = new ArrayList<>();
         CleanEntityHandle handle = entities.createEntity(context -> {
@@ -306,7 +315,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void executionScope_querySelectionAndGuard_areAtomicWithFlush() throws Exception {
+    void executionScopeQuerySelectionAndGuardAreAtomicWithFlush() throws Exception {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle handle = entities.createEntity(position(1));
         entities.flush();
@@ -330,23 +339,23 @@ class EntityManagerTest {
             } finally {
                 release.countDown();
             }
+
             execution.get(10, TimeUnit.SECONDS);
         }
+
         entities.flush();
         assertEquals(2, ((Position) pool(entities, handle.index).getComponent(handle.index, Position.class)).value);
     }
 
     @Test
-    void generation_exhaustedSlot_isRetiredInsteadOfWrapping() throws Exception {
+    void generationExhaustedSlotIsRetiredInsteadOfWrapping() throws Exception {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle first = entities.createEntity(position(1));
         entities.flush();
-        var slotsField = EntityManager.class.getDeclaredField("slots");
-        slotsField.setAccessible(true);
+        var slotsField = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(EntityManager.class, "slots");
         Object slot = ((Object[]) slotsField.get(entities))[first.index];
-        var generationField = slot.getClass().getDeclaredField("generation");
-        generationField.setAccessible(true);
-        generationField.setInt(slot, Integer.MAX_VALUE);
+        var generationField = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(slot.getClass(), "generation");
+        generationField.set(slot, Integer.MAX_VALUE);
         CleanEntityHandle last = new CleanEntityHandle(entities, first.index, Integer.MAX_VALUE);
         assertFalse(first.valid());
         assertTrue(last.tryDestroy());
@@ -359,7 +368,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void componentMetadata_sharedByArchetype_cannotBeMutatedByCaller() {
+    void componentMetadataSharedByArchetypeCannotBeMutatedByCaller() {
         EntityManager entities = new EntityManager(registry());
         CleanEntityHandle first = entities.createEntity(position(1), extra(2));
         CleanEntityHandle second = entities.createEntity(extra(3), position(4));
@@ -368,7 +377,7 @@ class EntityManagerTest {
     }
 
     @Test
-    void handleEquality_differentManagers_preservesOwnerIdentity() {
+    void handleEqualityDifferentManagersPreservesOwnerIdentity() {
         EntityManager firstManager = new EntityManager(registry());
         EntityManager secondManager = new EntityManager(registry());
         CleanEntityHandle first = firstManager.createEntity(position(1));
@@ -385,12 +394,16 @@ class EntityManagerTest {
         throw (T) failure;
     }
 
-    private static ArchetypeDataPool pool(EntityManager entities, int index,
-                                          Class<? extends CleanComponent>... components) {
+    private static ArchetypeDataPool pool(
+        EntityManager entities,
+        int index,
+        Class<? extends CleanComponent>... components) {
+
         EntityQuery query = entities.newQuery();
         for (Class<? extends CleanComponent> component : components) {
             query.with(component);
         }
+
         return entities.startQuery(query).stream().filter(candidate -> candidate.containsEntity(index)).findFirst().orElseThrow();
     }
 
@@ -418,8 +431,21 @@ class EntityManagerTest {
         return result;
     }
 
-    public static class Position implements CleanComponent { public int value; }
-    public static class PositionExtra implements CleanComponent { public int value; }
-    public static class Boxed implements CleanComponent { public Integer value; }
-    public static class Unknown implements CleanComponent {}
+    public static class Position implements CleanComponent {
+
+        public int value;
+    }
+
+    public static class PositionExtra implements CleanComponent {
+
+        public int value;
+    }
+
+    public static class Boxed implements CleanComponent {
+
+        public Integer value;
+    }
+
+    public static class Unknown implements CleanComponent {
+    }
 }

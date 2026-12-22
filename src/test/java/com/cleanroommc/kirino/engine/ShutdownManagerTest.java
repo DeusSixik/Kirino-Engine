@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShutdownManagerTest {
+
     private static final MethodHandle MAIN = ReflectionUtils.getFieldGetter(ShutdownManager.class, "mainThreadHooks", List.class);
     private static final MethodHandle BEFORE = ReflectionUtils.getFieldGetter(ShutdownManager.class, "beforeResourceHooks", List.class);
     private static final MethodHandle WORKER = ReflectionUtils.getFieldGetter(ShutdownManager.class, "workerThreadHooks", List.class);
@@ -55,7 +56,7 @@ class ShutdownManagerTest {
     }
 
     @Test
-    void failedPreparation_preservesResourceHooksUntilSuccessfulRetry() throws Throwable {
+    void failedPreparationPreservesResourceHooksUntilSuccessfulRetry() throws Throwable {
         List<String> events = new ArrayList<>();
         AtomicBoolean fail = new AtomicBoolean(true);
         ShutdownManager.registerBeforeResources(() -> {
@@ -76,12 +77,12 @@ class ShutdownManagerTest {
     }
 
     @Test
-    void failedResourceHook_isNotReplayedAndDoesNotKeepOtherResourcesAlive() throws Throwable {
+    void failedResourceHookIsNotReplayedAndDoesNotKeepOtherResourcesAlive() throws Throwable {
         List<String> events = new ArrayList<>();
         ShutdownManager.register(() -> events.add("remaining resource"));
         ShutdownManager.register(() -> {
             events.add("broken resource");
-            throw new AssertionError("dispose failed");
+            throw new AssertionError("dispose failed.");
         });
         ShutdownManager.runMainHooks();
         ShutdownManager.runMainHooks();
@@ -90,7 +91,7 @@ class ShutdownManagerTest {
     }
 
     @Test
-    void mainThreadDrain_canUnregisterWorkerFallbackAfterResourcesAreSafe() throws Throwable {
+    void mainThreadDrainCanUnregisterWorkerFallbackAfterResourcesAreSafe() throws Throwable {
         Runnable fallback = () -> fail("Fallback should have been detached");
         worker().add(fallback);
         ShutdownManager.registerBeforeResources(() -> ShutdownManager.unregisterAsync(fallback));
@@ -100,9 +101,17 @@ class ShutdownManagerTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Runnable> main() throws Throwable { return (List<Runnable>) MAIN.invokeExact(); }
+    private static List<Runnable> main() throws Throwable {
+        return (List<Runnable>) MAIN.invokeExact();
+    }
+
     @SuppressWarnings("unchecked")
-    private static List<Runnable> before() throws Throwable { return (List<Runnable>) BEFORE.invokeExact(); }
+    private static List<Runnable> before() throws Throwable {
+        return (List<Runnable>) BEFORE.invokeExact();
+    }
+
     @SuppressWarnings("unchecked")
-    private static List<Runnable> worker() throws Throwable { return (List<Runnable>) WORKER.invokeExact(); }
+    private static List<Runnable> worker() throws Throwable {
+        return (List<Runnable>) WORKER.invokeExact();
+    }
 }

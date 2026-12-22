@@ -78,7 +78,8 @@ final class RuntimeBootstrap {
             try {
                 structClass.getDeclaredConstructor();
             } catch (NoSuchMethodException e) {
-                throw new RuntimeException("CleanStruct " + structClass.getName() + " is missing a default constructor with no parameters.", e);
+                throw new RuntimeException(
+                    "CleanStruct " + structClass.getName() + " is missing a default constructor with no parameters.", e);
             }
 
             structRegistry.registerStructType(
@@ -110,7 +111,8 @@ final class RuntimeBootstrap {
             // component class loading
             Class<? extends CleanComponent> componentClass;
             try {
-                componentClass = Class.forName(plan.componentClass(), false, Thread.currentThread().getContextClassLoader()).asSubclass(CleanComponent.class);
+                componentClass = Class.forName(plan.componentClass(), false, Thread.currentThread().getContextClassLoader())
+                    .asSubclass(CleanComponent.class);
             } catch (ClassNotFoundException e) { // impossible
                 throw new RuntimeException("Unexpected class not found.", e);
             }
@@ -118,7 +120,8 @@ final class RuntimeBootstrap {
             try {
                 componentClass.getDeclaredConstructor();
             } catch (NoSuchMethodException e) {
-                throw new RuntimeException("CleanComponent " + componentClass.getName() + " is missing a default constructor with no parameters.", e);
+                throw new RuntimeException(
+                    "CleanComponent " + componentClass.getName() + " is missing a default constructor with no parameters.", e);
             }
 
             componentRegistry.registerComponent(
@@ -160,16 +163,19 @@ final class RuntimeBootstrap {
                 arrayQueries.add(componentRegistry.getComponentName(binding.component) + "; "
                     + String.join(".", binding.column.path()));
             }
+
             List<String> externalQueries = new ArrayList<>();
             for (JobDefinition.ExternalBinding binding : definition.externalBindings) {
                 externalQueries.add(binding.key);
             }
+
             arrayQueries = arrayQueries.stream().sorted().toList();
             externalQueries = externalQueries.stream().sorted().toList();
 
             for (String query : arrayQueries) {
                 logger.debug("  - Array query: {}", query);
             }
+
             for (String query : externalQueries) {
                 logger.debug("  - External query: {}", query);
             }
@@ -213,6 +219,7 @@ final class RuntimeBootstrap {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {
@@ -253,7 +260,9 @@ final class RuntimeBootstrap {
         }
 
         static CleanECSRuntime newRuntime(
-            com.cleanroommc.kirino.ecs.api.EntityManager entities, JobScheduler scheduler) {
+            com.cleanroommc.kirino.ecs.api.EntityManager entities,
+            JobScheduler scheduler) {
+
             try {
                 return (CleanECSRuntime) DELEGATE.runtimeConstructor.invokeExact(entities, scheduler);
             } catch (Throwable failure) {
@@ -262,8 +271,11 @@ final class RuntimeBootstrap {
             }
         }
 
-        record Delegate(MethodHandle parallelJobsGetter, MethodHandle schedulerConstructor, MethodHandle runtimeConstructor,
-                        MethodHandle executorGetter) {
+        record Delegate(
+            MethodHandle parallelJobsGetter,
+            MethodHandle schedulerConstructor,
+            MethodHandle runtimeConstructor,
+            MethodHandle executorGetter) {
         }
     }
 }

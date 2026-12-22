@@ -2,7 +2,10 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.common.CleanroomEnvironment;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import org.joml.*;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Arrays;
@@ -16,10 +19,12 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class MigrationBenchmark {
+
     @Param({"1", "256"})
     public int batchSize;
     @Param({"scalars", "wide"})
     public String schema;
+
     private ComponentRegistry registry;
     private Class<? extends CleanComponent> valueType;
     private CleanComponent value;
@@ -42,7 +47,10 @@ public class MigrationBenchmark {
             new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.VEC3), new FieldDef(ScalarType.MAT4)));
         structs.lock();
         FieldRegistry fields = new FieldRegistry(structs);
-        for (ScalarType type : ScalarType.values()) fields.registerFieldType(type.name(), type.clazz, new FieldDef(type));
+        for (ScalarType type : ScalarType.values()) {
+            fields.registerFieldType(type.name(), type.clazz, new FieldDef(type));
+        }
+
         fields.registerFieldType("child", Child.class, new FieldDef("child"));
         fields.lock();
         registry = new ComponentRegistry(fields);
@@ -54,11 +62,17 @@ public class MigrationBenchmark {
         registry.registerComponent("added", Added.class, new MemberLayout("value"), "INT");
         registry.lock();
         Scalars data = schema.equals("wide") ? new Wide() : new Scalars();
-        data.b = 7; data.s = 1000; data.id = 12345; data.l = 9876543210L;
-        data.f = -0.0f; data.d = Double.POSITIVE_INFINITY; data.flag = true;
+        data.b = 7;
+        data.s = 1000;
+        data.id = 12345;
+        data.l = 9876543210L;
+        data.f = -0.0f;
+        data.d = Double.POSITIVE_INFINITY;
+        data.flag = true;
         value = data;
         valueType = value.getClass();
-        added = new Added(); added.value = 54321;
+        added = new Added();
+        added.value = 54321;
         expected = registry.flattenComponent(value);
         rebuildingSource = new HeapPool(registry, List.of(valueType), batchSize);
         rebuildingTarget = new HeapPool(registry, List.of(Added.class, valueType), batchSize);
@@ -75,6 +89,7 @@ public class MigrationBenchmark {
             handles[i] = manager.createEntity(payload);
             rebuildingHandles[i] = rebuildingManager.createEntity(payload);
         }
+
         manager.flush();
         rebuildingManager.flush();
         rebuildingRoundTrip();
@@ -90,10 +105,12 @@ public class MigrationBenchmark {
             rebuildingTarget.addEntity(id, new CleanComponent[]{added, rebuildingSource.getComponent(id, valueType)});
             rebuildingSource.removeEntity(id);
         }
+
         for (int id = 0; id < batchSize; id++) {
             rebuildingSource.addEntity(id, new CleanComponent[]{rebuildingTarget.getComponent(id, valueType)});
             rebuildingTarget.removeEntity(id);
         }
+
         return rebuildingSource.getEntityID(batchSize - 1);
     }
 
@@ -103,22 +120,30 @@ public class MigrationBenchmark {
             directTarget.addEntityFrom(id, directSource, added);
             directSource.removeEntity(id);
         }
+
         for (int id = 0; id < batchSize; id++) {
             directSource.addEntityFrom(id, directTarget, null);
             directTarget.removeEntity(id);
         }
+
         return directSource.getEntityID(batchSize - 1);
     }
 
     @Benchmark
     public int rebuildingManagerRoundTrip() {
         for (CleanEntityHandle handle : rebuildingHandles) {
-            if (!handle.tryAddComponent(added)) throw new IllegalStateException("ADD rejected");
+            if (!handle.tryAddComponent(added)) {
+                throw new IllegalStateException("ADD rejected.");
+            }
         }
+
         rebuildingManager.flush();
         for (CleanEntityHandle handle : rebuildingHandles) {
-            if (!handle.tryRemoveComponent(Added.class)) throw new IllegalStateException("REMOVE rejected");
+            if (!handle.tryRemoveComponent(Added.class)) {
+                throw new IllegalStateException("REMOVE rejected.");
+            }
         }
+
         rebuildingManager.flush();
         return rebuildingHandles[batchSize - 1].index;
     }
@@ -126,12 +151,18 @@ public class MigrationBenchmark {
     @Benchmark
     public int managerRoundTrip() {
         for (CleanEntityHandle handle : handles) {
-            if (!handle.tryAddComponent(added)) throw new IllegalStateException("ADD rejected");
+            if (!handle.tryAddComponent(added)) {
+                throw new IllegalStateException("ADD rejected.");
+            }
         }
+
         manager.flush();
         for (CleanEntityHandle handle : handles) {
-            if (!handle.tryRemoveComponent(Added.class)) throw new IllegalStateException("REMOVE rejected");
+            if (!handle.tryRemoveComponent(Added.class)) {
+                throw new IllegalStateException("REMOVE rejected.");
+            }
         }
+
         manager.flush();
         return handles[batchSize - 1].index;
     }
@@ -151,6 +182,7 @@ public class MigrationBenchmark {
     }
 
     private static final class RebuildingPool extends ArchetypeDataPool {
+
         private final HeapPool delegate;
 
         RebuildingPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> types) {
@@ -159,39 +191,105 @@ public class MigrationBenchmark {
         }
 
         @Override
-        void addEntityFrom(int id, ArchetypeDataPool source, CleanComponent addition) {
+        void addEntityFrom(int id, ArchetypeDataPool source, @Nullable CleanComponent addition) {
             CleanComponent[] values = new CleanComponent[components.size()];
             for (int i = 0; i < values.length; i++) {
                 Class<? extends CleanComponent> type = components.get(i);
                 values[i] = addition != null && type == addition.getClass() ? addition : source.getComponent(id, type);
             }
+
             delegate.addEntity(id, values);
         }
-        @Override public boolean containsEntity(int id) { return delegate.containsEntity(id); }
-        @Override int getEntityRow(int id) { return delegate.getEntityRow(id); }
-        @Override public CleanComponent getComponent(int id, Class<? extends CleanComponent> type) { return delegate.getComponent(id, type); }
-        @Override public void setComponent(int id, CleanComponent value) { delegate.setComponent(id, value); }
-        @Override public void addEntity(int id, CleanComponent[] values) { delegate.addEntity(id, values); }
-        @Override public void removeEntity(int id) { delegate.removeEntity(id); }
-        @Override public com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray getArray(Class<? extends CleanComponent> type, String... path) { return delegate.getArray(type, path); }
-        @Override public PoolRows getRows() { return delegate.getRows(); }
-        @Override public int getEntityID(int row) { return delegate.getEntityID(row); }
-        @Override public String getSnapshot() { return delegate.getSnapshot(); }
-        @Override public void beginExecution() { delegate.beginExecution(); }
-        @Override public void endExecution() { delegate.endExecution(); }
-        @Override void trimCapacity() { delegate.trimCapacity(); }
+
+        @Override
+        public boolean containsEntity(int id) {
+            return delegate.containsEntity(id);
+        }
+
+        @Override
+        int getEntityRow(int id) {
+            return delegate.getEntityRow(id);
+        }
+
+        @Override
+        @NonNull
+        public CleanComponent getComponent(int id, Class<? extends CleanComponent> type) {
+            return delegate.getComponent(id, type);
+        }
+
+        @Override
+        public void setComponent(int id, CleanComponent value) {
+            delegate.setComponent(id, value);
+        }
+
+        @Override
+        public void addEntity(int id, CleanComponent[] values) {
+            delegate.addEntity(id, values);
+        }
+
+        @Override
+        public void removeEntity(int id) {
+            delegate.removeEntity(id);
+        }
+
+        @Override
+        @NonNull
+        public PrimitiveArray getArray(Class<? extends CleanComponent> type, String... path) {
+            return delegate.getArray(type, path);
+        }
+
+        @Override
+        @NonNull
+        public PoolRows getRows() {
+            return delegate.getRows();
+        }
+
+        @Override
+        public int getEntityID(int row) {
+            return delegate.getEntityID(row);
+        }
+
+        @Override
+        public String getSnapshot() {
+            return delegate.getSnapshot();
+        }
+
+        @Override
+        public void beginExecution() {
+            delegate.beginExecution();
+        }
+
+        @Override
+        public void endExecution() {
+            delegate.endExecution();
+        }
+
+        @Override
+        void trimCapacity() {
+            delegate.trimCapacity();
+        }
     }
 
     public static class Scalars implements CleanComponent {
-        public byte b; public short s; public int id; public long l;
-        public float f; public double d; public boolean flag;
+
+        public byte b;
+        public short s;
+        public int id;
+        public long l;
+        public float f;
+        public double d;
+        public boolean flag;
     }
+
     public static class Child {
+
         public int id = 37;
         public Vector3f position = new Vector3f(1, 2, 3);
         public Matrix4f matrix = new Matrix4f().translation(4, 5, 6);
     }
+
     public static class Wide extends Scalars {
+
         public Vector2f v2 = new Vector2f(7, 8);
         public Vector3f v3 = new Vector3f(9, 10, 11);
         public Vector4f v4 = new Vector4f(12, 13, 14, 15);
@@ -200,5 +298,9 @@ public class MigrationBenchmark {
         public Child a = new Child();
         public Child c = new Child();
     }
-    public static class Added implements CleanComponent { public int value; }
+
+    public static class Added implements CleanComponent {
+
+        public int value;
+    }
 }

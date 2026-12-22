@@ -5,8 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JobWorkloadCacheTest {
+
     @Test
-    void overlappingAcquisitions_neverShareAWorkloadOrItsBuffer() {
+    void overlappingAcquisitionsNeverShareAWorkloadOrItsBuffer() {
         JobWorkloadCache cache = new JobWorkloadCache();
         JobWorkload first = cache.acquire();
         first.estimates = new int[]{11, 12};
@@ -28,7 +29,7 @@ class JobWorkloadCacheTest {
     }
 
     @Test
-    void release_atRetentionLimit_keepsArrayAndResetsUniformMode() {
+    void releaseAtRetentionLimitKeepsArrayAndResetsUniformMode() {
         JobWorkloadCache cache = new JobWorkloadCache();
         JobWorkload workload = cache.acquire();
         int[] buffer = new int[JobWorkloadCache.MAX_RETAINED_ESTIMATES];
@@ -45,7 +46,7 @@ class JobWorkloadCacheTest {
     }
 
     @Test
-    void release_aboveRetentionLimit_dropsOversizedArray() {
+    void releaseAboveRetentionLimitDropsOversizedArray() {
         JobWorkloadCache cache = new JobWorkloadCache();
         JobWorkload workload = cache.acquire();
         workload.estimates = new int[JobWorkloadCache.MAX_RETAINED_ESTIMATES + 1];
@@ -61,7 +62,7 @@ class JobWorkloadCacheTest {
     }
 
     @Test
-    void separateExecutors_haveIndependentRetentionSlots() {
+    void separateExecutorsHaveIndependentRetentionSlots() {
         JobWorkloadCache first = new JobWorkloadCache();
         JobWorkloadCache second = new JobWorkloadCache();
         JobWorkload one = first.acquire();

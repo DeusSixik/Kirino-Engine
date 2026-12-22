@@ -14,8 +14,10 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class CommandContentionBenchmark {
+
     @State(Scope.Group)
     public static class Shared {
+
         EntityManager manager;
         CleanEntityHandle[] handles;
         Value value;
@@ -36,6 +38,7 @@ public class CommandContentionBenchmark {
             for (int i = 0; i < handles.length; i++) {
                 handles[i] = manager.createEntity(value);
             }
+
             manager.flush();
         }
 
@@ -44,7 +47,7 @@ public class CommandContentionBenchmark {
             manager.flush();
             for (var handle : handles) {
                 if (handle.readComponent(Value.class).orElseThrow().value != 713) {
-                    throw new IllegalStateException("Concurrent commands lost data");
+                    throw new IllegalStateException("Concurrent commands lost data.");
                 }
             }
         }
@@ -52,8 +55,13 @@ public class CommandContentionBenchmark {
 
     @State(Scope.Thread)
     public static class Cursor {
+
         int index;
-        @Setup public void setup(ThreadParams thread) { index = thread.getSubgroupThreadIndex() * 127; }
+
+        @Setup
+        public void setup(ThreadParams thread) {
+            index = thread.getSubgroupThreadIndex() * 127;
+        }
     }
 
     @Benchmark
@@ -62,8 +70,9 @@ public class CommandContentionBenchmark {
     public boolean aSubmit(Shared state, Cursor cursor) {
         boolean accepted = state.handles[cursor.index++ & 1023].trySetComponent(state.value);
         if (!accepted) {
-            throw new IllegalStateException("Concurrent SET rejected");
+            throw new IllegalStateException("Concurrent SET rejected.");
         }
+
         return accepted;
     }
 
@@ -76,6 +85,7 @@ public class CommandContentionBenchmark {
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 }

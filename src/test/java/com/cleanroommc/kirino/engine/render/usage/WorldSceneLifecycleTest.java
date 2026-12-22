@@ -9,8 +9,9 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorldSceneLifecycleTest {
+
     @Test
-    void switchingWorld_waitsForBothCpuAndGpuBeforeResetAndAttach() {
+    void switchingWorldWaitsForBothCpuAndGpuBeforeResetAndAttach() {
         Fixture f = new Fixture();
         Object first = new Object();
         Object next = new Object();
@@ -28,7 +29,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void cpuCompletesFirst_doesNotReuseBuffersBeforeGpuCompletion() {
+    void cpuCompletesFirstDoesNotReuseBuffersBeforeGpuCompletion() {
         Fixture f = new Fixture();
         f.lifecycle.update(new Object());
         Object next = new Object();
@@ -44,7 +45,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void latestRequestDuringDrain_winsWithoutAttachingIntermediateWorld() {
+    void latestRequestDuringDrainWinsWithoutAttachingIntermediateWorld() {
         Fixture f = new Fixture();
         f.lifecycle.update(new Object());
         Object intermediate = new Object();
@@ -62,7 +63,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void leaveAndReenterSameWorld_startsNewSessionAndMenuDoesNotTickScene() {
+    void leaveAndReenterSameWorldStartsNewSessionAndMenuDoesNotTickScene() {
         Fixture f = new Fixture();
         Object world = new Object();
         f.lifecycle.update(null);
@@ -82,7 +83,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void exceptionalDrain_doesNotSkipCleanupAndNewSession() {
+    void exceptionalDrainDoesNotSkipCleanupAndNewSession() {
         Fixture f = new Fixture();
         f.lifecycle.update(new Object());
         Object next = new Object();
@@ -95,7 +96,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void failedScene_neverRetriesUpdateButCanRetireWhenWorldChanges() {
+    void failedSceneNeverRetriesUpdateButCanRetireWhenWorldChanges() {
         Fixture f = new Fixture();
         Object world = new Object();
         IllegalStateException failure = new IllegalStateException("scene update");
@@ -114,7 +115,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void failedReset_doesNotAttachOrRepeatCleanup() {
+    void failedResetDoesNotAttachOrRepeatCleanup() {
         Fixture f = new Fixture();
         f.lifecycle.update(new Object());
         Object next = new Object();
@@ -131,7 +132,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void shutdownDuringTransition_waitsForGpuAndDoesNotAttachTargetOrReplayClose() {
+    void shutdownDuringTransitionWaitsForGpuAndDoesNotAttachTargetOrReplayClose() {
         Fixture f = new Fixture();
         f.lifecycle.update(new Object());
         f.lifecycle.update(new Object());
@@ -146,7 +147,7 @@ class WorldSceneLifecycleTest {
     }
 
     @Test
-    void sameWorld_framesNeverResetOrReattach() {
+    void sameWorldFramesNeverResetOrReattach() {
         Fixture f = new Fixture();
         Object world = new Object();
         f.lifecycle.update(world);
@@ -156,6 +157,7 @@ class WorldSceneLifecycleTest {
     }
 
     private static final class Fixture implements WorldSceneLifecycle.Backend<Object> {
+
         final List<String> events = new ArrayList<>();
         final List<Object> attachments = new ArrayList<>();
         final CompletableFuture<Void> drained = new CompletableFuture<>();
@@ -165,20 +167,55 @@ class WorldSceneLifecycleTest {
         RuntimeException resetFailure;
         RuntimeException updateFailure;
 
-        public void attach(Object value) { world = value; attachments.add(value); events.add("attach"); }
-        public void detach() { events.add("detach"); }
-        public CompletableFuture<Void> quiesce() { events.add("quiesce"); return drained; }
-        public void beginGpuDrain() { events.add("fence"); }
-        public boolean gpuReady() { return gpuReady; }
-        public void awaitGpu() { events.add("awaitGpu"); }
+        @Override
+        public void attach(Object value) {
+            world = value;
+            attachments.add(value);
+            events.add("attach");
+        }
+
+        @Override
+        public void detach() {
+            events.add("detach");
+        }
+
+        @Override
+        public CompletableFuture<Void> quiesce() {
+            events.add("quiesce");
+            return drained;
+        }
+
+        @Override
+        public void beginGpuDrain() {
+            events.add("fence");
+        }
+
+        @Override
+        public boolean gpuReady() {
+            return gpuReady;
+        }
+
+        @Override
+        public void awaitGpu() {
+            events.add("awaitGpu");
+        }
+
+        @Override
         public void reset() {
             events.add("reset");
             if (resetFailure != null) {
                 throw resetFailure;
             }
+
             world = null;
         }
-        public void close() { events.add("close"); }
+
+        @Override
+        public void close() {
+            events.add("close");
+        }
+
+        @Override
         public void update() {
             events.add("update");
             if (updateFailure != null) {

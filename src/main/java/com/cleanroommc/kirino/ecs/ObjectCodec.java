@@ -15,6 +15,7 @@ import java.util.Objects;
  * primitive values in the target.</p>
  */
 final class ObjectCodec {
+
     private final SchemaLayout layout;
     private final SchemaLayout.Member[] members;
     private final AccessHandlePool.Access access;
@@ -32,6 +33,7 @@ final class ObjectCodec {
         for (int i = 0; i < members.length; i++) {
             fieldNames[i] = members[i].name();
         }
+
         access = AccessHandlePool.prepare(layout.javaClass(), new MemberLayout(fieldNames));
         nested = new ObjectCodec[members.length];
         references = new boolean[members.length];
@@ -52,6 +54,7 @@ final class ObjectCodec {
     }
 
     public static final class Factory {
+
         private final Map<SchemaLayout, ObjectCodec> codecs = new Reference2ObjectOpenHashMap<>();
 
         public ObjectCodec prepare(SchemaLayout layout) {
@@ -60,6 +63,7 @@ final class ObjectCodec {
                 codec = new ObjectCodec(layout, this);
                 codecs.put(layout, codec);
             }
+
             return codec;
         }
     }
@@ -75,8 +79,8 @@ final class ObjectCodec {
     public Object create(Object... values) {
         Preconditions.checkNotNull(values);
         if (values.length != layout.unitCount()) {
-            throw new IllegalArgumentException("Expected " + layout.unitCount() + " values for " + layout.name()
-                + ", got " + values.length + ".");
+            throw new IllegalArgumentException("Expected " + layout.unitCount() + " values for \"" + layout.name()
+                + "\", got " + values.length + ".");
         }
 
         SchemaLayout.Column[] columns = layout.columns().elements();
@@ -87,6 +91,7 @@ final class ObjectCodec {
                     + String.join(".", columns[i].path().elements()) + ".");
             }
         }
+
         return read(new ArrayValues(values), 0);
     }
 
@@ -98,6 +103,7 @@ final class ObjectCodec {
 
     public void flattenInto(Object instance, Object[] values, int offset) {
         Objects.checkFromIndexSize(offset, layout.unitCount(), values.length);
+
         validate(instance);
         writeAt(instance, new ArrayValues(values), offset, 0);
     }
@@ -111,9 +117,8 @@ final class ObjectCodec {
      */
     public void validate(Object instance) {
         Preconditions.checkNotNull(instance);
-        if (!layout.javaClass().isInstance(instance)) {
-            throw new IllegalArgumentException("Expected type " + layout.javaClass() + ".");
-        }
+        Preconditions.checkArgument(layout.javaClass().isInstance(instance),
+            "Expected type \"%s\".", layout.javaClass());
 
         validateReferences(instance);
     }
@@ -122,9 +127,7 @@ final class ObjectCodec {
         for (int i = 0; i < members.length; i++) {
             if (references[i]) {
                 Object value = access.get(instance, i);
-                if (value == null) {
-                    throw new IllegalArgumentException("Null field " + layout.name() + "." + members[i].name() + ".");
-                }
+                Preconditions.checkArgument(value != null, "Null field \"%s.%s\".", layout.name(), members[i].name());
 
                 if (nested[i] != null) {
                     nested[i].validateReferences(value);
@@ -179,6 +182,7 @@ final class ObjectCodec {
                 }
             }
         }
+
         return instance;
     }
 

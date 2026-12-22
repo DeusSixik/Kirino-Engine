@@ -1,7 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.google.common.base.Preconditions;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
+import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
@@ -10,10 +10,12 @@ import java.util.List;
  * The opposite concept is a scalar ({@link ScalarType}).
  */
 final class StructDef {
+
     public final ObjectArrayView<FieldDef> fields;
 
     public StructDef(@NonNull List<@NonNull FieldDef> fields) {
         Preconditions.checkNotNull(fields);
+
         for (FieldDef field : fields) {
             Preconditions.checkNotNull(field);
         }
@@ -23,6 +25,7 @@ final class StructDef {
 
     public StructDef(@NonNull FieldDef @NonNull ... fields) {
         Preconditions.checkNotNull(fields);
+
         for (FieldDef field : fields) {
             Preconditions.checkNotNull(field);
         }
@@ -44,6 +47,7 @@ final class StructDef {
                 builder.append(field.toString(structRegistry)).append(", ");
             }
         }
+
         builder.append(" }");
         return builder.toString();
     }

@@ -6,6 +6,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import java.util.function.BooleanSupplier;
 
 final class SceneMenuTicker {
+
     private final BooleanSupplier noWorld;
     private final Runnable update;
 

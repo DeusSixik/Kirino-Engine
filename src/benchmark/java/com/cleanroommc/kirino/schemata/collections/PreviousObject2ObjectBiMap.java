@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.schemata.collections;
 
+import com.google.common.base.Preconditions;
 import com.google.common.collect.BiMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jspecify.annotations.NonNull;
@@ -14,6 +15,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 
 final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> implements BiMap<TKey, TValue> {
+
     private final Object2ObjectOpenHashMap<TKey, TValue> forward;
     private final Object2ObjectOpenHashMap<TValue, TKey> backward;
     private final PreviousObject2ObjectBiMap<TValue, TKey> inverse;
@@ -32,9 +34,11 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
         putAll(map);
     }
 
-    private PreviousObject2ObjectBiMap(Object2ObjectOpenHashMap<TKey, TValue> forward,
-                              Object2ObjectOpenHashMap<TValue, TKey> backward,
-                              PreviousObject2ObjectBiMap<TValue, TKey> inverse) {
+    private PreviousObject2ObjectBiMap(
+        Object2ObjectOpenHashMap<TKey, TValue> forward,
+        Object2ObjectOpenHashMap<TValue, TKey> backward,
+        PreviousObject2ObjectBiMap<TValue, TKey> inverse) {
+
         this.forward = forward;
         this.backward = backward;
         this.inverse = inverse == null ? new PreviousObject2ObjectBiMap<>(backward, forward, this) : inverse;
@@ -81,15 +85,19 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
         if (keyPresent && Objects.equals(previous, value)) {
             return previous;
         }
+
         if (backward.containsKey(value)) {
             if (!force) {
-                throw new IllegalArgumentException("Value already present: " + value);
+                throw new IllegalArgumentException("Value already present: " + value + ".");
             }
+
             forward.remove(backward.remove(value));
         }
+
         if (keyPresent) {
             backward.remove(previous);
         }
+
         forward.put(key, value);
         backward.put(value, key);
         return previous;
@@ -100,6 +108,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
         if (!forward.containsKey(key)) {
             return null;
         }
+
         TValue previous = forward.remove(key);
         backward.remove(previous);
         return previous;
@@ -114,11 +123,13 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
 
     @Override
     public void replaceAll(BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
-        Objects.requireNonNull(function);
+        Preconditions.checkNotNull(function);
+
         PreviousObject2ObjectBiMap<TKey, TValue> replacement = new PreviousObject2ObjectBiMap<>(size());
         for (Entry<TKey, TValue> entry : forward.entrySet()) {
             replacement.put(entry.getKey(), function.apply(entry.getKey(), entry.getValue()));
         }
+
         clear();
         putAll(replacement);
     }
@@ -143,6 +154,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
     public @NonNull Set<Entry<TKey, TValue>> entrySet() {
         if (entries == null) {
             entries = new AbstractSet<>() {
+
                 @Override
                 public int size() {
                     return forward.size();
@@ -165,6 +177,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                     if (!contains(object)) {
                         return false;
                     }
+
                     PreviousObject2ObjectBiMap.this.remove(((Entry<?, ?>) object).getKey());
                     return true;
                 }
@@ -173,6 +186,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                 public Iterator<Entry<TKey, TValue>> iterator() {
                     Iterator<Entry<TKey, TValue>> iterator = forward.entrySet().iterator();
                     return new Iterator<>() {
+
                         private TKey currentKey;
                         private boolean removable;
 
@@ -187,6 +201,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                             currentKey = entry.getKey();
                             removable = true;
                             return new SimpleEntry<>(entry) {
+
                                 @Override
                                 public TValue setValue(TValue value) {
                                     TValue previous = PreviousObject2ObjectBiMap.this.put(getKey(), value);
@@ -201,6 +216,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                             if (!removable) {
                                 throw new IllegalStateException();
                             }
+
                             TValue value = forward.get(currentKey);
                             iterator.remove();
                             backward.remove(value);
@@ -210,6 +226,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                 }
             };
         }
+
         return entries;
     }
 

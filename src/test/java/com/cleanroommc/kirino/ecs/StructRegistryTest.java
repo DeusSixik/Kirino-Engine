@@ -6,8 +6,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StructRegistryTest {
+
     @Test
-    void registration_bothIndexes_resolveSameMetadata() {
+    void registrationBothIndexesResolveSameMetadata() {
         StructRegistry registry = new StructRegistry();
         MemberLayout layout = new MemberLayout("value");
         StructDef definition = new StructDef(new FieldDef(ScalarType.INT));
@@ -27,7 +28,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void registration_duplicateNameOrClass_leavesIndexesUnchanged() {
+    void registrationDuplicateNameOrClassLeavesIndexesUnchanged() {
         StructRegistry registry = new StructRegistry();
         registry.registerStructType("leaf", Leaf.class, new MemberLayout(), new StructDef());
         assertThrows(IllegalStateException.class,
@@ -44,7 +45,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void lookups_missingType_preserveNullAndExceptionBehavior() {
+    void lookupsMissingTypePreserveNullAndExceptionBehavior() {
         StructRegistry registry = new StructRegistry();
         assertFalse(registry.structTypeExists("missing"));
         assertFalse(registry.structTypeExists(Leaf.class));
@@ -59,7 +60,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void registration_nullArguments_leaveBothIndexesEmpty() {
+    void registrationNullArgumentsLeaveBothIndexesEmpty() {
         StructRegistry registry = new StructRegistry();
         assertThrows(NullPointerException.class,
             () -> registry.registerStructType(null, Leaf.class, new MemberLayout(), new StructDef()));
@@ -74,7 +75,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void lookups_nullArguments_remainRejected() {
+    void lookupsNullArgumentsRemainRejected() {
         StructRegistry registry = new StructRegistry();
         assertThrows(NullPointerException.class, () -> registry.structTypeExists((String) null));
         assertThrows(NullPointerException.class, () -> registry.structTypeExists((Class<?>) null));
@@ -89,7 +90,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void lock_preparesCountsAndProhibitsRegistration() {
+    void lockPreparesCountsAndProhibitsRegistration() {
         StructRegistry registry = nestedRegistry();
         registry.lock();
         assertEquals(5, registry.getStructDataMap().get("root").getUnit());
@@ -102,7 +103,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void flattenedUnitCount_emptyAndNestedStructs_cacheZeroAndNestedCounts() {
+    void flattenedUnitCountEmptyAndNestedStructsCacheZeroAndNestedCounts() {
         StructRegistry registry = nestedRegistry();
         registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
         assertEquals(-1, registry.getStructDataMap().get("empty").getUnit());
@@ -115,7 +116,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void getFieldOrdinal_nestedAndVectorFields_preservesOffsetsAndValidation() {
+    void getFieldOrdinalNestedAndVectorFieldsPreservesOffsetsAndValidation() {
         StructRegistry registry = nestedRegistry();
         assertEquals(0, registry.getFieldOrdinal("root", "id"));
         assertEquals(1, registry.getFieldOrdinal("root", "leaf", "value"));
@@ -128,7 +129,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void construction_nestedStruct_roundTripsBeforeAndAfterLock() {
+    void constructionNestedStructRoundTripsBeforeAndAfterLock() {
         StructRegistry registry = nestedRegistry();
         Object[] values = {7, 42, 1.5f, -2.0f, 3.25f};
         Root root = assertInstanceOf(Root.class, registry.newStruct("root", values));
@@ -141,7 +142,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void flattenStruct_existingInstance_initializesClassIndexAndHandles() {
+    void flattenStructExistingInstanceInitializesClassIndexAndHandles() {
         StructRegistry registry = nestedRegistry();
         Root root = new Root();
         root.id = 3;
@@ -152,7 +153,7 @@ class StructRegistryTest {
     }
 
     @Test
-    void snapshotAndCopy_preserveIdentityAndIndependentCachedCount() {
+    void snapshotAndCopyPreserveIdentityAndIndependentCachedCount() {
         StructRegistry registry = nestedRegistry();
         var snapshot = registry.getStructDataMap();
         StructRegistry.Data data = snapshot.get("root");
@@ -183,10 +184,12 @@ class StructRegistryTest {
     }
 
     public static class Leaf {
+
         public int value;
     }
 
     public static class Root {
+
         public int id;
         public Leaf leaf;
         public Vector3f position;

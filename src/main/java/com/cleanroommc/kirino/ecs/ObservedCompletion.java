@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
  * Mirrors a completion for callers and keeps observer cancellation independent of internal drain accounting.
  */
 final class ObservedCompletion extends CompletableFuture<Void> {
+
     /**
      * Completion used for admission, storage lifetime, and flow dependencies.
      */

@@ -14,10 +14,12 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class RowLifecycleBenchmark {
+
     @Param({"4096", "65536"})
     public int rowCount;
     @Param({"forward", "reverse", "shuffled"})
     public String order;
+
     private HeapPool candidate;
     private LegacyRowsHeapPool legacy;
     private int[] removalOrder;
@@ -34,6 +36,7 @@ public class RowLifecycleBenchmark {
             legacy.addEntity(row, empty);
             removalOrder[row] = order.equals("reverse") ? rowCount - row - 1 : row;
         }
+
         if (order.equals("shuffled")) {
             Random random = new Random(0x4b4952494e4fL);
             for (int i = rowCount - 1; i > 0; i--) {
@@ -43,21 +46,35 @@ public class RowLifecycleBenchmark {
                 removalOrder[other] = value;
             }
         }
-        candidateDrainAndRefill(); legacyDrainAndRefill();
+
+        candidateDrainAndRefill();
+        legacyDrainAndRefill();
         verify();
     }
 
     @Benchmark
     public int candidateDrainAndRefill() {
-        for (int id : removalOrder) candidate.removeEntity(id);
-        for (int id = 0; id < rowCount; id++) candidate.addEntity(id, empty);
+        for (int id : removalOrder) {
+            candidate.removeEntity(id);
+        }
+
+        for (int id = 0; id < rowCount; id++) {
+            candidate.addEntity(id, empty);
+        }
+
         return candidate.getEntityID(rowCount - 1);
     }
 
     @Benchmark
     public int legacyDrainAndRefill() {
-        for (int id : removalOrder) legacy.removeEntity(id);
-        for (int id = 0; id < rowCount; id++) legacy.addEntity(id, empty);
+        for (int id : removalOrder) {
+            legacy.removeEntity(id);
+        }
+
+        for (int id = 0; id < rowCount; id++) {
+            legacy.addEntity(id, empty);
+        }
+
         return legacy.getEntityID(rowCount - 1);
     }
 

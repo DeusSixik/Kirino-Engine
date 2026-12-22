@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
 
 final class FieldDef {
+
     public final FieldKind fieldKind;
     public final ScalarType scalarType;
     public final String structTypeName;
@@ -33,7 +34,7 @@ final class FieldDef {
             }
             case STRUCT -> {
                 StructDef structDef = structRegistry.getStructDef(structTypeName);
-                Preconditions.checkState(structDef != null, "Struct type %s doesn't exist.", structTypeName);
+                Preconditions.checkState(structDef != null, "Struct type \"%s\" doesn't exist.", structTypeName);
 
                 return "FieldDef{ structType=(" + structTypeName + ")" + structDef.toString(structRegistry) + " }";
             }

@@ -27,21 +27,33 @@ import java.util.function.BiConsumer;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorldControlTest {
-    private static final MethodHandle LOAD = ReflectionUtils.getFieldGetter(ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
-    private static final MethodHandle UNLOAD = ReflectionUtils.getFieldGetter(ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class);
-    private static final MethodHandle SET_LOAD = ReflectionUtils.getFieldSetter(ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
-    private static final MethodHandle CHUNKS = ReflectionUtils.getFieldGetter(ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class);
-    @TempDir Path home;
+
+    private static final MethodHandle LOAD = ReflectionUtils.getFieldGetter(
+        ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
+    private static final MethodHandle UNLOAD = ReflectionUtils.getFieldGetter(
+        ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class);
+    private static final MethodHandle SET_LOAD = ReflectionUtils.getFieldSetter(
+        ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
+    private static final MethodHandle CHUNKS = ReflectionUtils.getFieldGetter(
+        ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class);
+
+    @TempDir
+    Path home;
     private DebugDataHandle<?> previous;
 
-    @BeforeEach void setup() throws Throwable {
+    @BeforeEach
+    void setup() throws Throwable {
         RendererTestSupport.initializeConfig(home);
         previous = RendererTestSupport.installInactiveTimeline();
     }
-    @AfterEach void restore() throws Throwable { RendererTestSupport.setTimeline(previous); }
+
+    @AfterEach
+    void restore() throws Throwable {
+        RendererTestSupport.setTimeline(previous);
+    }
 
     @Test
-    void detach_removesOwnedCallbacksAndCapturedCallbacksCannotSubmitLateCommands() throws Throwable {
+    void detachRemovesOwnedCallbacksAndCapturedCallbacksCannotSubmitLateCommands() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.control.attach(null, fixture.provider);
         var load = callback(LOAD, fixture.provider);
@@ -62,9 +74,10 @@ class WorldControlTest {
     }
 
     @Test
-    void foreignCallback_isNotOverwrittenOrRemoved() throws Throwable {
+    void foreignCallbackIsNotOverwrittenOrRemoved() throws Throwable {
         Fixture fixture = new Fixture();
-        BiConsumer<Integer, Integer> foreign = (x, z) -> {};
+        BiConsumer<Integer, Integer> foreign = (x, z) -> {
+        };
         SET_LOAD.invokeExact(fixture.provider, (BiConsumer) foreign);
         assertThrows(IllegalStateException.class, () -> fixture.control.attach(null, fixture.provider));
         assertSame(foreign, callback(LOAD, fixture.provider));
@@ -77,7 +90,7 @@ class WorldControlTest {
     }
 
     @Test
-    void rebuild_doesNotDestroyOrDuplicateChunksLoadedBetweenAttachAndFirstUpdate() throws Throwable {
+    void rebuildDoesNotDestroyOrDuplicateChunksLoadedBetweenAttachAndFirstUpdate() throws Throwable {
         Fixture fixture = new Fixture();
         chunks(fixture.provider).put(ChunkPos.asLong(4, -7), null);
         fixture.control.attach(null, fixture.provider);
@@ -91,7 +104,7 @@ class WorldControlTest {
     }
 
     @Test
-    void earlyChunkUnloadedBeforeRebuild_isNotRecreatedFromOldSnapshot() throws Throwable {
+    void earlyChunkUnloadedBeforeRebuildIsNotRecreatedFromOldSnapshot() throws Throwable {
         Fixture fixture = new Fixture();
         long key = ChunkPos.asLong(8, 9);
         chunks(fixture.provider).put(key, null);
@@ -104,27 +117,33 @@ class WorldControlTest {
     }
 
     @Test
-    void callbacksFromWrongThread_areRejectedBeforeSubmittingCommands() throws Throwable {
+    void callbacksFromWrongThreadAreRejectedBeforeSubmittingCommands() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.control.attach(null, fixture.provider);
         var load = callback(LOAD, fixture.provider);
         try (var executor = java.util.concurrent.Executors.newSingleThreadExecutor()) {
             executor.submit(() -> assertThrows(IllegalStateException.class, () -> load.accept(1, 1))).get();
         }
+
         assertEquals(0, fixture.creates.get());
         fixture.control.detach();
     }
 
     @SuppressWarnings("unchecked")
-    private static BiConsumer<Integer, Integer> callback(MethodHandle getter, ChunkProviderClient provider) throws Throwable {
+    private static BiConsumer<Integer, Integer> callback(
+        MethodHandle getter,
+        ChunkProviderClient provider) throws Throwable {
+
         return (BiConsumer<Integer, Integer>) getter.invokeExact(provider);
     }
+
     @SuppressWarnings("unchecked")
     private static Long2ObjectMap<Chunk> chunks(ChunkProviderClient provider) throws Throwable {
         return (Long2ObjectMap<Chunk>) CHUNKS.invokeExact(provider);
     }
 
     private static final class Fixture {
+
         final ChunkProviderClient provider = new ChunkProviderClient(null);
         final AtomicInteger creates = new AtomicInteger();
         final AtomicInteger destroys = new AtomicInteger();
@@ -140,12 +159,15 @@ class WorldControlTest {
                                 destroys.incrementAndGet();
                                 return true;
                             }
+
                             throw new AssertionError(operation.getName());
                         });
                 }
+
                 throw new AssertionError(method.getName());
             });
         final WorldControl control = new WorldControl(new TerrainCpuPipelineFSM(), new MeshletGpuPipelineFSM(), fsm,
-            manager, null, null, world -> {}, boundProvider::set);
+            manager, null, null, world -> {
+            }, boundProvider::set);
     }
 }

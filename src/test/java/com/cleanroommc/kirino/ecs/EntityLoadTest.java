@@ -6,8 +6,8 @@ import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEven
 import com.cleanroommc.kirino.ecs.api.component.scan.event.StructScanningEvent;
 import com.cleanroommc.kirino.engine.render.usage.ecs.component.MeshletComponent;
 import net.minecraftforge.fml.relauncher.Side;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,12 +26,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Timeout(120)
 class EntityLoadTest {
+
     @BeforeAll
-    static void initializeSide() { CleanroomEnvironment.setSide(Side.CLIENT); }
+    static void initializeSide() {
+        CleanroomEnvironment.setSide(Side.CLIENT);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"forward", "reverse", "shuffled"})
-    void hundredThousandEntities_destroyAndReusePreservesEveryIdentityAndValue(String order) {
+    void hundredThousandEntitiesDestroyAndReusePreservesEveryIdentityAndValue(String order) {
         EntityManager entities = new EntityManager(registry());
         int count = 100000;
         CleanEntityHandle[] old = populate(entities, count);
@@ -41,6 +44,7 @@ class EntityLoadTest {
         for (int index : indices) {
             assertTrue(old[index].tryDestroy());
         }
+
         entities.flush();
         assertValues(entities, 0, 0);
         CleanEntityHandle[] replacement = populate(entities, count);
@@ -51,12 +55,13 @@ class EntityLoadTest {
             assertFalse(old[i].tryDestroy());
             assertTrue(replacement[i].isAlive());
         }
+
         entities.clearEntities(false);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, 50, 90})
-    void fragmentedPools_setMigrateAndRefillDoesNotVisitOrReviveHoles(int removedPercent) {
+    void fragmentedPoolsSetMigrateAndRefillDoesNotVisitOrReviveHoles(int removedPercent) {
         EntityManager entities = new EntityManager(registry());
         int count = 32768;
         CleanEntityHandle[] handles = populate(entities, count);
@@ -69,6 +74,7 @@ class EntityLoadTest {
                 alive++;
             }
         }
+
         entities.flush();
         int traversed = 0;
         try (var execution = entities.beginExecution(entities.newQuery().with(Value.class))) {
@@ -86,12 +92,14 @@ class EntityLoadTest {
                 }
             }
         }
+
         assertEquals(alive, traversed);
         for (int i = 0; i < count; i++) {
             if (i % 10 >= removedPercent / 10) {
                 assertTrue(handles[i].tryAddComponent(new Marker()));
             }
         }
+
         entities.flush();
         for (int i = 0; i < count; i++) {
             if (i % 10 >= removedPercent / 10) {
@@ -102,6 +110,7 @@ class EntityLoadTest {
                 entities.createEntity(value(-i - 1));
             }
         }
+
         entities.flush();
         assertEquals(count, countRows(entities));
         for (int i = 0; i < count; i++) {
@@ -112,12 +121,15 @@ class EntityLoadTest {
                 assertEquals(i + 1000000, handles[i].readComponent(Value.class).orElseThrow().id);
             }
         }
+
         entities.clearEntities(false);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {1, 4, 8})
-    void concurrentProducers_andFlusherKeepProjectedCommandsCallbacksAndValuesConsistent(int producers) throws Exception {
+    void concurrentProducersAndFlusherKeepProjectedCommandsCallbacksAndValuesConsistent(
+        int producers) throws Exception {
+
         EntityManager entities = new EntityManager(registry());
         int perProducer = 1024;
         AtomicInteger creates = new AtomicInteger();
@@ -132,6 +144,7 @@ class EntityLoadTest {
                     entities.flush();
                     Thread.yield();
                 }
+
                 entities.flush();
             });
             for (int p = 0; p < producers; p++) {
@@ -157,12 +170,14 @@ class EntityLoadTest {
                                 assertTrue(handle.tryDestroy());
                             }
                         }
+
                         return handles;
                     } finally {
                         done.countDown();
                     }
                 }));
             }
+
             start.countDown();
             for (int p = 0; p < producers; p++) {
                 var handles = results.get(p).get(60, TimeUnit.SECONDS);
@@ -172,6 +187,7 @@ class EntityLoadTest {
                     }
                 }
             }
+
             flusher.get(60, TimeUnit.SECONDS);
             assertEquals(producers * perProducer, creates.get());
             assertEquals(producers * perProducer / 2, destroys.get());
@@ -184,18 +200,20 @@ class EntityLoadTest {
                 }
             }
         }
+
         assertNull(entities.clearEntities(false));
         assertEquals(producers * perProducer, destroys.get());
     }
 
     @Test
-    void twentyFiveThousandRealMeshlets_preserveNestedColumnsAcrossMigrationAndCallbacks() throws Exception {
+    void twentyFiveThousandRealMeshletsPreserveNestedColumnsAcrossMigrationAndCallbacks() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
         StructRegistry structs = new StructRegistry();
         FieldRegistry fields = new FieldRegistry(structs);
         for (ScalarType scalar : ScalarType.values()) {
             fields.registerFieldType(scalar.name().toLowerCase(Locale.ROOT), scalar.clazz, new FieldDef(scalar));
         }
+
         StructScanningEvent structEvent = new StructScanningEvent();
         structEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.struct");
         for (var plan : StructScanningHelper.scanStructClasses(structEvent, fields)) {
@@ -203,7 +221,9 @@ class EntityLoadTest {
             structs.registerStructType(plan.structName(), type, plan.memberLayout(), plan.structDef());
             fields.registerFieldType(plan.structName(), type, new FieldDef(plan.structName()));
         }
-        structs.lock(); fields.lock();
+
+        structs.lock();
+        fields.lock();
         ComponentRegistry components = new ComponentRegistry(fields);
         ComponentScanningEvent event = new ComponentScanningEvent();
         event.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
@@ -211,6 +231,7 @@ class EntityLoadTest {
             components.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
                 plan.memberLayout(), plan.fieldTypeNames());
         }
+
         components.registerComponent("marker", Marker.class, new MemberLayout());
         components.lock();
         EntityManager entities = new EntityManager(components);
@@ -229,32 +250,39 @@ class EntityLoadTest {
                 destroyed.incrementAndGet();
             }, null, meshlet);
         }
+
         entities.flush();
         for (var handle : handles) {
             assertTrue(handle.tryAddComponent(new Marker()));
         }
+
         entities.flush();
         for (var handle : handles) {
             assertTrue(handle.tryRemoveComponent(Marker.class));
         }
+
         entities.flush();
         for (int id : order(count, "shuffled")) {
             assertTrue(handles[id].tryDestroy());
         }
+
         entities.flush();
         assertEquals(count, destroyed.get());
         for (var handle : handles) {
             assertFalse(handle.valid());
         }
+
         assertNull(entities.clearEntities(false));
     }
 
     private static ComponentRegistry registry() {
         FieldRegistry fields = new FieldRegistry(new StructRegistry());
-        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT)); fields.lock();
+        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
+        fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("value", Value.class, new MemberLayout("id"), "int");
-        registry.registerComponent("marker", Marker.class, new MemberLayout()); registry.lock();
+        registry.registerComponent("marker", Marker.class, new MemberLayout());
+        registry.lock();
         return registry;
     }
 
@@ -263,10 +291,15 @@ class EntityLoadTest {
         for (int i = 0; i < count; i++) {
             handles[i] = entities.createEntity(value(i));
         }
+
         return handles;
     }
 
-    private static Value value(int id) { Value value = new Value(); value.id = id; return value; }
+    private static Value value(int id) {
+        Value value = new Value();
+        value.id = id;
+        return value;
+    }
 
     private static int countRows(EntityManager entities) {
         int count = 0;
@@ -278,6 +311,7 @@ class EntityLoadTest {
                 }
             }
         }
+
         return count;
     }
 
@@ -297,6 +331,7 @@ class EntityLoadTest {
                 }
             }
         }
+
         assertEquals(count, countRows(entities));
         assertEquals((long) count * (count - 1) / 2 + (long) offset * count, checksum);
     }
@@ -306,21 +341,35 @@ class EntityLoadTest {
         for (int i = 0; i < count; i++) {
             values[i] = direction.equals("reverse") ? count - 1 - i : i;
         }
+
         if (direction.equals("shuffled")) {
             Random random = new Random(713);
             for (int i = count - 1; i > 0; i--) {
                 int j = random.nextInt(i + 1);
-                int value = values[i]; values[i] = values[j]; values[j] = value;
+                int value = values[i];
+                values[i] = values[j];
+                values[j] = value;
             }
         }
+
         return values;
     }
 
     private static void await(CountDownLatch latch) {
-        try { assertTrue(latch.await(30, TimeUnit.SECONDS)); }
-        catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new AssertionError(failure); }
+        try {
+            assertTrue(latch.await(30, TimeUnit.SECONDS));
+        }
+        catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(failure);
+        }
     }
 
-    public static class Value implements CleanComponent { public int id; }
-    public static class Marker implements CleanComponent {}
+    public static class Value implements CleanComponent {
+
+        public int id;
+    }
+
+    public static class Marker implements CleanComponent {
+    }
 }

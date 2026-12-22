@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class PoolCapacityBenchmark {
+
     @Param({"1000", "16000"})
     public int rows;
     @Param({"scalars", "wide"})
@@ -38,6 +39,7 @@ public class PoolCapacityBenchmark {
         for (ScalarType type : ScalarType.values()) {
             fields.registerFieldType(type.name(), type.clazz, new FieldDef(type));
         }
+
         fields.lock();
         registry = new ComponentRegistry(fields);
         registry.registerComponent("scalars", Scalars.class,
@@ -48,8 +50,13 @@ public class PoolCapacityBenchmark {
             "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BOOL", "MAT4", "MAT4", "MAT4", "MAT4");
         registry.lock();
         Scalars value = schema.equals("wide") ? new Wide() : new Scalars();
-        value.b = 3; value.s = 5; value.id = 12345; value.l = 9876543210L;
-        value.f = 2.5f; value.d = 7.25; value.flag = true;
+        value.b = 3;
+        value.s = 5;
+        value.id = 12345;
+        value.l = 9876543210L;
+        value.f = 2.5f;
+        value.d = 7.25;
+        value.flag = true;
         types = List.of(value.getClass());
         payload = new CleanComponent[]{value};
         candidate = newCandidate();
@@ -58,14 +65,19 @@ public class PoolCapacityBenchmark {
         fill(fixed, 0, rows);
         candidateIDs = candidate.getArray(types.getFirst(), "id");
         fixedIDs = fixed.getArray(types.getFirst(), "id");
-        verify(candidate); verify(fixed);
+        verify(candidate);
+        verify(fixed);
         if (!Arrays.equals(registry.flattenComponent(candidate.getComponent(rows - 1, types.getFirst())),
             registry.flattenComponent(fixed.getComponent(rows - 1, types.getFirst())))) {
             throw new IllegalStateException("Different component values.");
         }
-        candidateDrainAndRefill(); fixedDrainAndRefill();
-        candidateBoundaryChurn(); fixedBoundaryChurn();
-        verify(candidate); verify(fixed);
+
+        candidateDrainAndRefill();
+        fixedDrainAndRefill();
+        candidateBoundaryChurn();
+        fixedBoundaryChurn();
+        verify(candidate);
+        verify(fixed);
         if (candidateIDs != candidate.getArray(types.getFirst(), "id")
             || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
             throw new IllegalStateException("Column identity changed.");
@@ -87,17 +99,31 @@ public class PoolCapacityBenchmark {
     }
 
     @Benchmark
-    public int candidateDrainAndRefill() { return drainAndRefill(candidate); }
+    public int candidateDrainAndRefill() {
+        return drainAndRefill(candidate);
+    }
+
     @Benchmark
-    public int fixedDrainAndRefill() { return drainAndRefill(fixed); }
+    public int fixedDrainAndRefill() {
+        return drainAndRefill(fixed);
+    }
+
     @Benchmark
-    public int candidateBoundaryChurn() { return boundaryChurn(candidate, candidateIDs); }
+    public int candidateBoundaryChurn() {
+        return boundaryChurn(candidate, candidateIDs);
+    }
+
     @Benchmark
-    public int fixedBoundaryChurn() { return boundaryChurn(fixed, fixedIDs); }
+    public int fixedBoundaryChurn() {
+        return boundaryChurn(fixed, fixedIDs);
+    }
 
     private int drainAndRefill(ArchetypeDataPool pool) {
         int remaining = rows / 8;
-        for (int i = rows - 1; i >= remaining; i--) pool.removeEntity(i);
+        for (int i = rows - 1; i >= remaining; i--) {
+            pool.removeEntity(i);
+        }
+
         pool.trimCapacity();
         fill(pool, remaining, rows);
         return pool.getEntityID(rows - 1);
@@ -111,19 +137,28 @@ public class PoolCapacityBenchmark {
             pool.removeEntity(rows);
             pool.trimCapacity();
         }
+
         return checksum;
     }
 
     private void fill(ArchetypeDataPool pool, int from, int end) {
-        for (int i = from; i < end; i++) pool.addEntity(i, payload);
+        for (int i = from; i < end; i++) {
+            pool.addEntity(i, payload);
+        }
     }
 
-    private HeapPool newCandidate() { return new HeapPool(registry, types, 100); }
-    private FixedStepHeapPool newFixed() { return new FixedStepHeapPool(registry, types, 100, 50, 50); }
+    private HeapPool newCandidate() {
+        return new HeapPool(registry, types, 100);
+    }
+
+    private FixedStepHeapPool newFixed() {
+        return new FixedStepHeapPool(registry, types, 100, 50, 50);
+    }
 
     @TearDown
     public void verify() {
-        verify(candidate); verify(fixed);
+        verify(candidate);
+        verify(fixed);
         if (candidateIDs != candidate.getArray(types.getFirst(), "id")
             || fixedIDs != fixed.getArray(types.getFirst(), "id")) {
             throw new IllegalStateException("Column identity changed.");
@@ -134,11 +169,13 @@ public class PoolCapacityBenchmark {
         if (pool.getRows().limit != rows || pool.getCurrentSize() < rows) {
             throw new IllegalStateException("Invalid capacity or row count.");
         }
+
         PrimitiveArray ids = pool.getArray(types.getFirst(), "id");
         if (!Arrays.equals(registry.flattenComponent(payload[0]),
             registry.flattenComponent(pool.getComponent(rows - 1, types.getFirst())))) {
             throw new IllegalStateException("Component values changed.");
         }
+
         for (int i = 0; i < rows; i++) {
             if (pool.getEntityID(i) != i || ids.getInt(i) != 12345) {
                 throw new IllegalStateException("Invalid row values.");
@@ -147,10 +184,18 @@ public class PoolCapacityBenchmark {
     }
 
     public static class Scalars implements CleanComponent {
-        public byte b; public short s; public int id; public long l;
-        public float f; public double d; public boolean flag;
+
+        public byte b;
+        public short s;
+        public int id;
+        public long l;
+        public float f;
+        public double d;
+        public boolean flag;
     }
+
     public static class Wide extends Scalars {
+
         public Matrix4f a = new Matrix4f().translation(1, 2, 3);
         public Matrix4f c = new Matrix4f().translation(4, 5, 6);
         public Matrix4f e = new Matrix4f().translation(7, 8, 9);

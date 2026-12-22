@@ -9,8 +9,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeapPoolCapacityTest {
+
     @Test
-    void growth_zeroInitialCapacity_preservesRowsWithLogarithmicResizeCount() {
+    void growthZeroInitialCapacityPreservesRowsWithLogarithmicResizeCount() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
         int resizes = 0;
@@ -21,9 +22,11 @@ class HeapPoolCapacityTest {
                 previous = pool.getCurrentSize();
                 resizes++;
             }
+
             assertSame(column, pool.getArray(Value.class, "value"));
             assertEquals(pool.getCurrentSize(), column.length());
         }
+
         assertTrue(resizes < 24, "Resize count: " + resizes);
         for (int i = 0; i < 1000; i++) {
             assertEquals(i, column.getInt(i));
@@ -32,12 +35,18 @@ class HeapPoolCapacityTest {
     }
 
     @Test
-    void removalAndCompaction_onlyExplicitMaintenanceShrinksAndKeepsHeadroom() {
+    void removalAndCompactionOnlyExplicitMaintenanceShrinksAndKeepsHeadroom() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 8);
-        for (int i = 0; i < 128; i++) pool.addEntity(i, payload(i));
+        for (int i = 0; i < 128; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
         int capacity = pool.getCurrentSize();
         int remaining = capacity / 4;
-        for (int i = 127; i >= remaining; i--) pool.removeEntity(i);
+        for (int i = 127; i >= remaining; i--) {
+            pool.removeEntity(i);
+        }
+
         assertEquals(capacity, pool.getCurrentSize());
         pool.trimCapacity();
         assertEquals(remaining * 2, pool.getCurrentSize());
@@ -48,18 +57,28 @@ class HeapPoolCapacityTest {
             pool.trimCapacity();
             assertEquals(compacted, pool.getCurrentSize());
         }
-        for (int i = remaining - 1; i >= 0; i--) pool.removeEntity(i);
+
+        for (int i = remaining - 1; i >= 0; i--) {
+            pool.removeEntity(i);
+        }
+
         pool.trimCapacity();
         assertEquals(8, pool.getCurrentSize());
     }
 
     @Test
-    void compaction_fragmentedRows_preservesHighestLiveRowAndReusesHoles() {
+    void compactionFragmentedRowsPreservesHighestLiveRowAndReusesHoles() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
-        for (int i = 0; i < 128; i++) pool.addEntity(i, payload(i));
+        for (int i = 0; i < 128; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
         int capacity = pool.getCurrentSize();
-        for (int i = 0; i < 127; i++) pool.removeEntity(i);
+        for (int i = 0; i < 127; i++) {
+            pool.removeEntity(i);
+        }
+
         pool.trimCapacity();
         assertEquals(capacity, pool.getCurrentSize());
         assertEquals(127, column.getInt(127));
@@ -76,10 +95,16 @@ class HeapPoolCapacityTest {
     }
 
     @Test
-    void compaction_activeExecution_rejectsUntilAllGuardsAreReleased() {
+    void compactionActiveExecutionRejectsUntilAllGuardsAreReleased() {
         HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
-        for (int i = 0; i < 32; i++) pool.addEntity(i, payload(i));
-        for (int i = 31; i >= 1; i--) pool.removeEntity(i);
+        for (int i = 0; i < 32; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
+        for (int i = 31; i >= 1; i--) {
+            pool.removeEntity(i);
+        }
+
         int capacity = pool.getCurrentSize();
         pool.beginExecution();
         pool.beginExecution();
@@ -93,25 +118,36 @@ class HeapPoolCapacityTest {
     }
 
     @Test
-    void manager_deleteAndRefillInOneFlush_trimsOnlyAfterFinalRowCount() {
+    void managerDeleteAndRefillInOneFlushTrimsOnlyAfterFinalRowCount() {
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(Value.class), 8);
         EntityManager entities = new EntityManager(registry, components -> pool);
         CleanEntityHandle[] handles = new CleanEntityHandle[128];
-        for (int i = 0; i < handles.length; i++) handles[i] = entities.createEntity(payload(i));
+        for (int i = 0; i < handles.length; i++) {
+            handles[i] = entities.createEntity(payload(i));
+        }
+
         entities.flush();
         int capacity = pool.getCurrentSize();
-        for (int i = 127; i >= 0; i--) assertTrue(handles[i].tryDestroy());
+        for (int i = 127; i >= 0; i--) {
+            assertTrue(handles[i].tryDestroy());
+        }
+
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(null,
                 context -> assertEquals(capacity, pool.getCurrentSize()), payload(i + 1000));
         }
+
         entities.flush();
         assertEquals(capacity, pool.getCurrentSize());
         for (int i = 0; i < handles.length; i++) {
             assertEquals(i + 1000, handles[i].readComponent(Value.class).orElseThrow().value);
         }
-        for (int i = 127; i >= 0; i--) assertTrue(handles[i].tryDestroy());
+
+        for (int i = 127; i >= 0; i--) {
+            assertTrue(handles[i].tryDestroy());
+        }
+
         assertEquals(capacity, pool.getCurrentSize());
         entities.flush();
         assertEquals(8, pool.getCurrentSize());
@@ -120,17 +156,23 @@ class HeapPoolCapacityTest {
     }
 
     @Test
-    void manager_migrationOutOfPool_shrinksSourceAfterAllTransfers() {
+    void managerMigrationOutOfPoolShrinksSourceAfterAllTransfers() {
         ComponentRegistry registry = registry();
         HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
         EntityManager entities = new EntityManager(registry, components ->
             components.equals(List.of(Value.class)) ? source : new HeapPool(registry, components, 0));
         CleanEntityHandle[] handles = new CleanEntityHandle[64];
-        for (int i = 0; i < handles.length; i++) handles[i] = entities.createEntity(payload(i));
+        for (int i = 0; i < handles.length; i++) {
+            handles[i] = entities.createEntity(payload(i));
+        }
+
         entities.flush();
         PrimitiveArray retained = source.getArray(Value.class, "value");
         assertTrue(retained.length() >= 64);
-        for (int i = handles.length - 1; i >= 0; i--) assertTrue(handles[i].tryRemoveComponent(Value.class));
+        for (int i = handles.length - 1; i >= 0; i--) {
+            assertTrue(handles[i].tryRemoveComponent(Value.class));
+        }
+
         entities.flush();
         assertEquals(0, retained.length());
         for (int i = 0; i < handles.length; i++) {
@@ -138,6 +180,7 @@ class HeapPoolCapacityTest {
             assertFalse(handles[i].contains(Value.class));
             assertTrue(handles[i].tryAddComponent(payload(i)[0]));
         }
+
         entities.flush();
         assertSame(retained, source.getArray(Value.class, "value"));
         for (int i = 0; i < handles.length; i++) {
@@ -146,7 +189,7 @@ class HeapPoolCapacityTest {
     }
 
     @Test
-    void constructor_invalidCapacity_rejectsWithoutAllocatingColumns() {
+    void constructorInvalidCapacityRejectsWithoutAllocatingColumns() {
         ComponentRegistry registry = registry();
         assertThrows(IllegalArgumentException.class, () -> new HeapPool(registry, List.of(Value.class), -1));
         assertThrows(IllegalArgumentException.class,
@@ -170,6 +213,7 @@ class HeapPoolCapacityTest {
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 }

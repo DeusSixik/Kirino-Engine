@@ -6,12 +6,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FieldRegistryTest {
+
     @Test
-    void lookups_beforeAndAfterLock_returnSameDefinitionByNameAndClass() {
+    void lookupsBeforeAndAfterLockReturnSameDefinitionByNameAndClass() {
         FieldRegistry registry = new FieldRegistry(new StructRegistry());
         for (ScalarType type : ScalarType.values()) {
             registry.registerFieldType(type.name(), type.clazz, new FieldDef(type));
         }
+
         verifyLookups(registry);
         registry.lock();
         verifyLookups(registry);
@@ -21,7 +23,7 @@ class FieldRegistryTest {
     }
 
     @Test
-    void registration_duplicateNameOrClass_preservesBothIndexes() {
+    void registrationDuplicateNameOrClassPreservesBothIndexes() {
         FieldRegistry registry = new FieldRegistry(new StructRegistry());
         FieldDef original = new FieldDef(ScalarType.INT);
         registry.registerFieldType("int", int.class, original);
@@ -42,7 +44,7 @@ class FieldRegistryTest {
     }
 
     @Test
-    void flattenField_wrappedPrimitives_usesPrimitiveRegistrations() {
+    void flattenFieldWrappedPrimitivesUsesPrimitiveRegistrations() {
         FieldRegistry registry = new FieldRegistry(new StructRegistry());
         ScalarType[] types = {ScalarType.BYTE, ScalarType.SHORT, ScalarType.INT, ScalarType.LONG,
             ScalarType.FLOAT, ScalarType.DOUBLE, ScalarType.BOOL};
@@ -50,18 +52,20 @@ class FieldRegistryTest {
         for (ScalarType type : types) {
             registry.registerFieldType(type.name(), type.clazz, new FieldDef(type));
         }
+
         registry.lock();
         for (int i = 0; i < types.length; i++) {
             assertArrayEquals(new Object[]{values[i]}, registry.flattenField(values[i]));
             assertNull(registry.getFieldDef(values[i].getClass()));
             assertEquals(values[i], registry.newField(types[i].name(), values[i]));
         }
+
         assertThrows(IllegalArgumentException.class, () -> registry.flattenField('a'));
         assertThrows(IllegalArgumentException.class, () -> registry.flattenField("unknown"));
     }
 
     @Test
-    void flattenField_vectorAndForwardStruct_preservesConversionsAndLockValidation() {
+    void flattenFieldVectorAndForwardStructPreservesConversionsAndLockValidation() {
         StructRegistry structs = new StructRegistry();
         FieldRegistry registry = new FieldRegistry(structs);
         FieldDef definition = new FieldDef("point");
@@ -83,25 +87,27 @@ class FieldRegistryTest {
         for (ScalarType type : ScalarType.values()) {
             assertSame(registry.getFieldDef(type.name()), registry.getFieldDef(type.clazz));
             assertEquals(type.name(), registry.getFieldTypeName(type.clazz));
-            assertEquals(type.name(), registry.getFieldTypeName_ClassName(type.clazz.getName()));
+            assertEquals(type.name(), registry.getFieldTypeNameByClassName(type.clazz.getName()));
             assertSame(type.clazz, registry.getFieldClass(type.name()));
             assertTrue(registry.fieldTypeExists(type.clazz));
             assertTrue(registry.fieldTypeExists(type.name()));
-            assertTrue(registry.fieldTypeExists_ClassName(type.clazz.getName()));
+            assertTrue(registry.fieldTypeExistsByClassName(type.clazz.getName()));
         }
+
         assertNull(registry.getFieldDef(String.class));
         assertNull(registry.getFieldDef("unknown"));
         assertNull(registry.getFieldClass("unknown"));
         assertNull(registry.getFieldTypeName(String.class));
-        assertNull(registry.getFieldTypeName_ClassName(String.class.getName()));
+        assertNull(registry.getFieldTypeNameByClassName(String.class.getName()));
         assertFalse(registry.fieldTypeExists(String.class));
         assertFalse(registry.fieldTypeExists("unknown"));
-        assertFalse(registry.fieldTypeExists_ClassName(String.class.getName()));
+        assertFalse(registry.fieldTypeExistsByClassName(String.class.getName()));
         assertThrows(NullPointerException.class, () -> registry.getFieldDef((Class<?>) null));
         assertThrows(NullPointerException.class, () -> registry.getFieldDef((String) null));
     }
 
     public static class Point {
+
         public int value;
     }
 }

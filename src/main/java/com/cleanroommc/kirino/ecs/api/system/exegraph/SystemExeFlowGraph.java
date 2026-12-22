@@ -2,7 +2,6 @@ package com.cleanroommc.kirino.ecs.api.system.exegraph;
 
 import com.cleanroommc.anone.value.CanIgnoreReturnValue;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
-import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +22,7 @@ public interface SystemExeFlowGraph {
      * Reserved identifier of the initial barrier.
      */
     String START_NODE = "__START__";
+
     /**
      * Reserved identifier of the terminal barrier.
      */
@@ -34,7 +34,8 @@ public interface SystemExeFlowGraph {
      * <p>On failure, the flow stops advancing through barriers and drains work already
      * started before reporting the failure. Writes and callback side effects can survive.</p>
      *
-     * @throws IllegalStateException If this flow is busy, its system is already managed by another flow, or its runtime epoch is unavailable.
+     * @throws IllegalStateException If this flow is busy, its system is already managed by another flow,
+     *     or its runtime epoch is unavailable.
      * @throws RuntimeException      If a system, tracked task, or callback fails.
      */
     void execute();
@@ -107,7 +108,10 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> addTransition(@NonNull CleanSystem task, @NonNull String fromNodeID, @NonNull String toNodeID);
+        Builder<TFlowGraph> addTransition(
+            @NonNull CleanSystem task,
+            @NonNull String fromNodeID,
+            @NonNull String toNodeID);
 
         /**
          * Sets the action that runs at the start barrier before outgoing transitions.

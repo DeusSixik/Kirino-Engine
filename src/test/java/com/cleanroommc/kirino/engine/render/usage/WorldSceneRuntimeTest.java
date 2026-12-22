@@ -9,6 +9,7 @@ import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
 import com.cleanroommc.kirino.ecs.apiconsumer.RuntimeApiTest;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,12 +25,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class WorldSceneRuntimeTest {
+
     @TempDir Path home;
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void switchWorld_cancelledJobObserverStillDrainsBeforeResetWithoutTouchingParent(boolean gpuCompletesFirst)
-        throws Exception {
+    void switchWorldCancelledJobObserverStillDrainsBeforeResetWithoutTouchingParent(
+        boolean gpuCompletesFirst) throws Exception {
+
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         CleanECSRuntime parent = RuntimeApiTest.runtime(home, SceneJob.class);
         CleanECSRuntime scene = parent.newSession();
@@ -59,6 +62,7 @@ class WorldSceneRuntimeTest {
             if (gpuCompletesFirst) {
                 backend.gpuReady = true;
             }
+
             workers.runNext();
             lifecycle.update(next);
             assertEquals(0, backend.resets);
@@ -70,6 +74,7 @@ class WorldSceneRuntimeTest {
                 assertEquals(0, backend.resets);
                 backend.gpuReady = true;
             }
+
             lifecycle.update(next);
 
             assertEquals(List.of(1, 1), backend.destroyedValues);
@@ -91,6 +96,7 @@ class WorldSceneRuntimeTest {
     }
 
     private static final class Backend implements WorldSceneLifecycle.Backend<Object> {
+
         final CleanECSRuntime runtime;
         final Thread owner = Thread.currentThread();
         final List<CleanEntityHandle> entities = new ArrayList<>();
@@ -102,8 +108,11 @@ class WorldSceneRuntimeTest {
         int attachments;
         int updates;
 
-        Backend(CleanECSRuntime runtime) { this.runtime = runtime; }
+        Backend(CleanECSRuntime runtime) {
+            this.runtime = runtime;
+        }
 
+        @Override
         public void attach(Object world) {
             this.world = world;
             attachments++;
@@ -113,44 +122,106 @@ class WorldSceneRuntimeTest {
                     destroyedValues.add(context.getComponent(RuntimeApiTest.Value.class).value);
                 }, null, new RuntimeApiTest.Value()));
             }
+
             runtime.entityManager.flush();
             flow = SingleFlow.newBuilder(new World(runtime), Step.class)
                 .addTransition(new Step(() -> updates++), SingleFlow.START_NODE, SingleFlow.END_NODE).build();
         }
 
-        public void detach() { world = null; }
-        public CompletableFuture<Void> quiesce() { return runtime.quiesce(); }
-        public void beginGpuDrain() { gpuReady = false; }
-        public boolean gpuReady() { return gpuReady; }
-        public void awaitGpu() { gpuReady = true; }
+        @Override
+        public void detach() {
+            world = null;
+        }
+
+        @Override
+        public CompletableFuture<Void> quiesce() {
+            return runtime.quiesce();
+        }
+
+        @Override
+        public void beginGpuDrain() {
+            gpuReady = false;
+        }
+
+        @Override
+        public boolean gpuReady() {
+            return gpuReady;
+        }
+
+        @Override
+        public void awaitGpu() {
+            gpuReady = true;
+        }
+
+        @Override
         public void reset() {
             runtime.reset();
             entities.clear();
             resets++;
         }
-        public void close() { runtime.close(); }
-        public void update() { flow.execute(); }
+
+        @Override
+        public void close() {
+            runtime.close();
+        }
+
+        @Override
+        public void update() {
+            flow.execute();
+        }
     }
 
     private static final class QueueExecutor implements Executor {
+
         final ArrayDeque<Runnable> tasks = new ArrayDeque<>();
-        public void execute(Runnable task) { tasks.addLast(task); }
-        void runNext() { tasks.removeFirst().run(); }
-        void drain() { while (!tasks.isEmpty()) { runNext(); } }
+
+        @Override
+        public void execute(Runnable task) {
+            tasks.addLast(task);
+        }
+
+        void runNext() {
+            tasks.removeFirst().run();
+        }
+
+        void drain() {
+            while (!tasks.isEmpty()) {
+                runNext();
+            }
+        }
     }
 
     private static final class World extends CleanWorld {
-        World(CleanECSRuntime runtime) { super(runtime.entityManager, runtime.jobScheduler); }
-        public void update() { flushECS(); }
+
+        World(CleanECSRuntime runtime) {
+            super(runtime.entityManager, runtime.jobScheduler);
+        }
+
+        @Override
+        public void update() {
+            flushECS();
+        }
     }
 
     private static final class Step extends CleanSystem {
+
         final Runnable action;
-        Step(Runnable action) { this.action = action; }
-        public void update(EntityManager manager, JobScheduler scheduler) { action.run(); }
+
+        Step(Runnable action) {
+            this.action = action;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager manager, @NonNull JobScheduler scheduler) {
+            action.run();
+        }
     }
 
     public static class SceneJob extends RuntimeApiTest.IncrementJob {
-        public int estimateWorkload(int index) { return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread; }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        }
     }
 }

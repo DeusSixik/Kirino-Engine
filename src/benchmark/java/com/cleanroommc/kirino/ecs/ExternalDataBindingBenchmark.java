@@ -7,6 +7,7 @@ import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.google.common.base.Preconditions;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Arrays;
@@ -21,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class ExternalDataBindingBenchmark {
+
     @Param({"1", "8", "16"})
     public int fields;
 
@@ -39,7 +41,7 @@ public class ExternalDataBindingBenchmark {
             case 1 -> One.class;
             case 8 -> Eight.class;
             case 16 -> Sixteen.class;
-            default -> throw new IllegalArgumentException("Unsupported field count");
+            default -> throw new IllegalArgumentException("Unsupported field count.");
         };
         jobs.registerParallelJob(type);
         definition = jobs.getDefinition(type);
@@ -47,6 +49,7 @@ public class ExternalDataBindingBenchmark {
         for (JobDefinition.ExternalBinding binding : definition.externalBindings) {
             input.put(binding.key, binding.valueType == String.class ? "text" : 713);
         }
+
         if (!Arrays.equals(captureUnchecked(), captureValidated())) {
             throw new IllegalStateException("External captures disagree.");
         }
@@ -56,12 +59,15 @@ public class ExternalDataBindingBenchmark {
     public Object[] captureUnchecked() {
         Preconditions.checkArgument(input != null,
             "Argument \"externalData\" must not be null since there are %s external data queries.", definition.externalBindings.length);
+
         Object[] values = new Object[definition.externalBindings.length];
         for (int i = 0; i < values.length; i++) {
             String key = definition.externalBindings[i].key;
             Preconditions.checkArgument(input.containsKey(key), "Missing the entry \"%s\" from \"externalData\".", key);
+
             values[i] = input.get(key);
         }
+
         return values;
     }
 
@@ -71,13 +77,24 @@ public class ExternalDataBindingBenchmark {
     }
 
     public static class One implements ParallelJob {
+
         @JobExternalDataQuery("example.first") private int renamed;
-        public void execute(EntityCommands commands, int row, int entity, int ordinal) {}
-        public void query(EntityQuery query) {}
-        public int estimateWorkload(int row) { return 1; }
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int ordinal) {
+        }
+
+        @Override
+        public void query(@NonNull EntityQuery query) {
+        }
+
+        @Override
+        public int estimateWorkload(int row) {
+            return 1;
+        }
     }
 
     public static class Eight extends One {
+
         @JobExternalDataQuery private String text1;
         @JobExternalDataQuery private Object object1;
         @JobExternalDataQuery private int number1;
@@ -88,6 +105,7 @@ public class ExternalDataBindingBenchmark {
     }
 
     public static class Sixteen extends Eight {
+
         @JobExternalDataQuery private String text3;
         @JobExternalDataQuery private Object object3;
         @JobExternalDataQuery private int number4;

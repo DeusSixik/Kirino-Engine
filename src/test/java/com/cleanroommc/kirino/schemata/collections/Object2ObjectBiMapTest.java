@@ -17,8 +17,9 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Object2ObjectBiMapTest {
+
     @Test
-    void lock_throughInverse_freezesBothDirectionsAndPreservesNulls() {
+    void lockThroughInverseFreezesBothDirectionsAndPreservesNulls() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put(null, 1);
         map.put("a", null);
@@ -51,7 +52,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void lock_allMapMutators_rejectIncludingNoOpsAndCallbacks() {
+    void lockAllMapMutatorsRejectIncludingNoOpsAndCallbacks() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1));
         map.lock();
         assertLockedMutators(map, "a", 1, "missing", 2);
@@ -59,7 +60,13 @@ class Object2ObjectBiMapTest {
         assertEquals(Map.of("a", 1), map);
     }
 
-    private static <K, V> void assertLockedMutators(Object2ObjectBiMap<K, V> map, K key, V value, K missingKey, V missingValue) {
+    private static <K, V> void assertLockedMutators(
+        Object2ObjectBiMap<K, V> map,
+        K key,
+        V value,
+        K missingKey,
+        V missingValue) {
+
         List<Runnable> mutations = List.of(
                 () -> map.put(key, value),
                 () -> map.forcePut(key, value),
@@ -81,7 +88,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void lock_previouslyObtainedViewsAndEntries_cannotModifyMap() {
+    void lockPreviouslyObtainedViewsAndEntriesCannotModifyMap() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1, "b", 2));
         Set<String> keys = map.keySet();
         Set<Integer> values = map.values();
@@ -111,17 +118,19 @@ class Object2ObjectBiMapTest {
             assertThrows(UnsupportedOperationException.class, () -> view.removeAll(Set.of()));
             assertThrows(UnsupportedOperationException.class, () -> view.retainAll(view));
         }
+
         assertEquals(Set.of("a", "b"), keys);
         assertEquals(Set.of(1, 2), values);
         assertEquals(Map.of("a", 1, "b", 2), map);
     }
 
     @Test
-    void lock_denseIterators_preserveEntriesAndRejectMutation() {
+    void lockDenseIteratorsPreserveEntriesAndRejectMutation() {
         Object2ObjectBiMap<Integer, Integer> map = new Object2ObjectBiMap<>(0);
         for (int i = 0; i < 256; i++) {
             map.put(i, i + 256);
         }
+
         map.keySet().removeIf(key -> key % 2 == 0);
         Map<Integer, Integer> expected = new HashMap<>(map);
         map.lock();
@@ -138,13 +147,14 @@ class Object2ObjectBiMapTest {
             while (current.hasNext()) {
                 current.next();
             }
+
             assertThrows(NoSuchElementException.class, current::next);
             assertThrows(UnsupportedOperationException.class, current::remove);
         }
     }
 
     @Test
-    void lock_emptyMap_isImmutableAndHasEmptyTraversals() {
+    void lockEmptyMapIsImmutableAndHasEmptyTraversals() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(0);
         Set<String> keys = map.keySet();
         map.lock();
@@ -161,7 +171,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void replaceAll_callbackLocksMap_cannotModifySnapshot() {
+    void replaceAllCallbackLocksMapCannotModifySnapshot() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1));
         assertThrows(UnsupportedOperationException.class, () -> map.replaceAll((key, value) -> {
             map.lock();
@@ -175,7 +185,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void constructors_emptyAndCopied_mapsHaveExpectedContents() {
+    void constructorsEmptyAndCopiedMapsHaveExpectedContents() {
         Object2ObjectBiMap<String, Integer> empty = new Object2ObjectBiMap<>();
         assertTrue(empty.isEmpty());
         assertEquals(0, empty.size());
@@ -189,7 +199,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void put_replacingKey_updatesReverseMapping() {
+    void putReplacingKeyUpdatesReverseMapping() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(0);
         assertNull(map.put("a", 1));
         assertEquals(1, map.put("a", 1));
@@ -203,7 +213,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void put_duplicateValue_rejectsWithoutChangingEitherDirection() {
+    void putDuplicateValueRejectsWithoutChangingEitherDirection() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1, "b", 2));
         assertThrows(IllegalArgumentException.class, () -> map.put("c", 1));
         assertThrows(IllegalArgumentException.class, () -> map.put("b", 1));
@@ -212,7 +222,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void forcePut_existingKeyAndValue_removesDisplacedMapping() {
+    void forcePutExistingKeyAndValueRemovesDisplacedMapping() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1, "b", 2));
         assertEquals(1, map.forcePut("a", 2));
         assertEquals(Map.of("a", 2), map);
@@ -223,7 +233,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void nullKeysAndValues_preserveUniquenessAndRemoval() {
+    void nullKeysAndValuesPreserveUniquenessAndRemoval() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put(null, 1);
         map.put("a", null);
@@ -244,7 +254,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void inverse_mutationsUpdateOriginal() {
+    void inverseMutationsUpdateOriginal() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         BiMap<Integer, String> inverse = map.inverse();
         inverse.put(1, "a");
@@ -257,7 +267,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void views_obtainedBeforeChanges_remainLive() {
+    void viewsObtainedBeforeChangesRemainLive() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         Set<String> keys = map.keySet();
         Set<Integer> values = map.values();
@@ -276,7 +286,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void viewRemoval_nullMappings_updatesBothDirections() {
+    void viewRemovalNullMappingsUpdatesBothDirections() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put("a", null);
         assertTrue(map.keySet().remove("a"));
@@ -296,12 +306,13 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void iteratorRemoval_allViews_removeEveryMappingWithoutSkipping() {
+    void iteratorRemovalAllViewsRemoveEveryMappingWithoutSkipping() {
         for (int view = 0; view < 3; view++) {
             Object2ObjectBiMap<Integer, Integer> map = new Object2ObjectBiMap<>(0);
             for (int i = 0; i < 256; i++) {
                 map.put(i, i + 256);
             }
+
             Iterator<?> iterator = switch (view) {
                 case 0 -> map.entrySet().iterator();
                 case 1 -> map.keySet().iterator();
@@ -316,6 +327,7 @@ class Object2ObjectBiMapTest {
                 assertEquals(map.size(), map.inverse().size());
                 count++;
             }
+
             assertEquals(256, count);
             assertTrue(map.isEmpty());
             assertTrue(map.inverse().isEmpty());
@@ -323,7 +335,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void entries_retainedAcrossIteratorSteps_keepTheirIdentity() {
+    void entriesRetainedAcrossIteratorStepsKeepTheirIdentity() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1, "b", 2));
         Iterator<Map.Entry<String, Integer>> iterator = map.entrySet().iterator();
         Map.Entry<String, Integer> first = iterator.next();
@@ -340,7 +352,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void entrySetValue_thenIteratorRemove_removesUpdatedReverseEntry() {
+    void entrySetValueThenIteratorRemoveRemovesUpdatedReverseEntry() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1));
         Iterator<Map.Entry<String, Integer>> iterator = map.entrySet().iterator();
         iterator.next().setValue(2);
@@ -350,11 +362,12 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void bulkViewOperations_keepReverseMappingConsistent() {
+    void bulkViewOperationsKeepReverseMappingConsistent() {
         Object2ObjectBiMap<Integer, Integer> map = new Object2ObjectBiMap<>();
         for (int i = 0; i < 100; i++) {
             map.put(i, i + 100);
         }
+
         map.values().removeIf(value -> value % 2 == 0);
         map.keySet().retainAll(Set.of(1, 3, 5));
         map.entrySet().removeAll(Set.of(Map.entry(1, 101)));
@@ -365,7 +378,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void defaultMapOperations_preserveBijection() {
+    void defaultMapOperationsPreserveBijection() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.putIfAbsent("a", 1);
         map.computeIfAbsent("b", key -> 2);
@@ -381,7 +394,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void replaceAll_swapsValuesAndRejectsDuplicates() {
+    void replaceAllSwapsValuesAndRejectsDuplicates() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>(Map.of("a", 1, "b", 2));
         map.replaceAll((key, value) -> 3 - value);
         assertEquals(Map.of("a", 2, "b", 1), map);
@@ -394,7 +407,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void nullMappings_noOpAndConflictingWrites_preserveBothDirections() {
+    void nullMappingsNoOpAndConflictingWritesPreserveBothDirections() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put(null, null);
         assertNull(map.put(null, null));
@@ -416,7 +429,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void forEach_withNulls_visitsEveryMappingInBothDirections() {
+    void forEachWithNullsVisitsEveryMappingInBothDirections() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put(null, 1);
         map.put("a", null);
@@ -435,7 +448,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void replaceAll_nullsExceptionsAndLiveViews_preserveContract() {
+    void replaceAllNullsExceptionsAndLiveViewsPreserveContract() {
         Object2ObjectBiMap<String, Integer> map = new Object2ObjectBiMap<>();
         map.put(null, 1);
         map.put("a", null);
@@ -455,6 +468,7 @@ class Object2ObjectBiMapTest {
             if (key != null) {
                 throw new IllegalStateException();
             }
+
             return 99;
         }));
         assertNull(map.get(null));
@@ -466,16 +480,18 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void collisions_growthAndIteratorRemoval_preserveAllMappings() {
+    void collisionsGrowthAndIteratorRemovalPreserveAllMappings() {
         Object2ObjectBiMap<CollisionKey, CollisionKey> map = new Object2ObjectBiMap<>(0);
         for (int i = 0; i < 256; i++) {
             map.put(new CollisionKey(i), new CollisionKey(i + 256));
         }
+
         map.keySet().removeIf(key -> key.id() % 2 == 0);
         for (int i = 0; i < 256; i++) {
             assertEquals(i % 2 != 0, map.containsKey(new CollisionKey(i)));
             assertEquals(i % 2 != 0, map.inverse().containsKey(new CollisionKey(i + 256)));
         }
+
         map.inverse().keySet().removeIf(value -> value.id() % 4 == 1);
         assertEquals(64, map.size());
         map.replaceAll((key, value) -> new CollisionKey(value.id() + 256));
@@ -485,6 +501,7 @@ class Object2ObjectBiMapTest {
     }
 
     private record CollisionKey(int id) {
+
         @Override
         public int hashCode() {
             return 1;
@@ -492,7 +509,7 @@ class Object2ObjectBiMapTest {
     }
 
     @Test
-    void randomizedMutations_matchGuavaBiMap() {
+    void randomizedMutationsMatchGuavaBiMap() {
         BiMap<Integer, Integer> expected = HashBiMap.create();
         BiMap<Integer, Integer> actual = new Object2ObjectBiMap<>();
         Random random = new Random(458712);
@@ -509,11 +526,13 @@ class Object2ObjectBiMapTest {
             } catch (IllegalArgumentException exception) {
                 rejected = true;
             }
+
             if (rejected) {
                 assertThrows(IllegalArgumentException.class, () -> mutate(actualSide, operation, key, value));
             } else {
                 assertEquals(result, mutate(actualSide, operation, key, value));
             }
+
             assertEquals(expected, actual);
             assertEquals(expected.inverse(), actual.inverse());
             assertEquals(expected.hashCode(), actual.hashCode());

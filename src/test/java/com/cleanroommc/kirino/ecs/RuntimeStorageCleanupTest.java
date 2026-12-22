@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -13,15 +14,17 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuntimeStorageCleanupTest {
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void terminalCleanup_releasesPayloadsCallbacksPoolsQueryAndWorkloadCaches(boolean reset) throws Exception {
+    void terminalCleanupReleasesPayloadsCallbacksPoolsQueryAndWorkloadCaches(boolean reset) throws Exception {
         CleanComponent[] markers = {new QueryCacheTest.M0(), new QueryCacheTest.M1(), new QueryCacheTest.M2(),
             new QueryCacheTest.M3(), new QueryCacheTest.M4(), new QueryCacheTest.M5(), new QueryCacheTest.M6()};
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
         for (int i = 0; i < markers.length; i++) {
             registry.registerComponent("m" + i, markers[i].getClass(), new MemberLayout());
         }
+
         registry.lock();
         EntityManager manager = new EntityManager(registry);
         for (int mask = 0; mask < 64; mask++) {
@@ -32,8 +35,11 @@ class RuntimeStorageCleanupTest {
                     values.add(markers[bit + 1]);
                 }
             }
-            manager.createEntity(context -> {}, null, values.toArray(CleanComponent[]::new));
+
+            manager.createEntity(context -> {
+            }, null, values.toArray(CleanComponent[]::new));
         }
+
         manager.flush();
         assertEquals(64, manager.selectPools(EntityQuery.query()).length);
         assertNotNull(field(manager, "queryCache"));
@@ -59,6 +65,7 @@ class RuntimeStorageCleanupTest {
                 assertNull(field(slot, "destroyCallback"));
             }
         }
+
         JobWorkload replacement = cache.acquire();
         assertNotSame(retained, replacement);
         assertEquals(0, replacement.estimates.length);
@@ -70,18 +77,16 @@ class RuntimeStorageCleanupTest {
     }
 
     @Test
-    void exhaustedEpoch_closesRuntimeInsteadOfMakingOldGraphsValidAgain() throws Exception {
+    void exhaustedEpochClosesRuntimeInsteadOfMakingOldGraphsValidAgain() throws Exception {
         EntityManager manager = new EntityManager(new ComponentRegistry(new FieldRegistry(new StructRegistry())));
-        var epoch = RuntimeLifecycle.class.getDeclaredField("epoch");
-        epoch.setAccessible(true);
-        epoch.setLong(manager.lifecycle, Long.MAX_VALUE);
+        var epoch = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(RuntimeLifecycle.class, "epoch");
+        epoch.set(manager.lifecycle, Long.MAX_VALUE);
         assertThrows(IllegalStateException.class, () -> manager.lifecycle.finish(true));
         assertEquals(CleanECSRuntime.State.CLOSED, manager.lifecycle.state());
     }
 
     private static Object field(Object target, String name) throws Exception {
-        var field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        var field = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(target.getClass(), name);
         return field.get(target);
     }
 }

@@ -7,13 +7,16 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
 
 final class SceneFailure {
+
     private final AtomicReference<Throwable> first = new AtomicReference<>();
 
     void record(Throwable cause) {
         Preconditions.checkNotNull(cause);
+
         while (cause instanceof CompletionException && cause.getCause() != null) {
             cause = cause.getCause();
         }
+
         first.compareAndSet(null, cause);
     }
 

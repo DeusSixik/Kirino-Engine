@@ -15,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 import java.lang.invoke.*;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +22,7 @@ import java.util.Map;
  * Resolves annotated job fields and constructors before the scheduler accepts launches.
  */
 final class JobRegistry {
+
     private final Map<Class<? extends ParallelJob>, JobDefinition> definitions = new Reference2ObjectOpenHashMap<>();
 
     private final ComponentRegistry componentRegistry;
@@ -32,7 +32,11 @@ final class JobRegistry {
     }
 
     @NonNull
-    private JobDataInjector genParallelJobDataInjector(@NonNull Class<?> clazz, @NonNull String fieldName, @NonNull Class<?> fieldClass) {
+    private JobDataInjector genParallelJobDataInjector(
+        @NonNull Class<?> clazz,
+        @NonNull String fieldName,
+        @NonNull Class<?> fieldClass) {
+
         MethodHandle setter = ReflectionUtils.getFieldSetter(clazz, fieldName, fieldClass);
         Preconditions.checkNotNull(setter);
 
@@ -51,6 +55,7 @@ final class JobRegistry {
         } catch (LambdaConversionException e) {
             throw new RuntimeException(e);
         }
+
         try {
             return (JobDataInjector) callSite.getTarget().invokeExact(setter);
         } catch (Throwable e) {
@@ -74,6 +79,7 @@ final class JobRegistry {
         } catch (LambdaConversionException e) {
             throw new RuntimeException(e);
         }
+
         try {
             return (JobInstantiator) callSite.getTarget().invokeExact(ctor);
         } catch (Throwable e) {
@@ -88,7 +94,7 @@ final class JobRegistry {
      * @throws NullPointerException If the class is null.
      * @throws RuntimeException     If the constructor or a requested binding is invalid.
      */
-    public void registerParallelJob(Class<? extends ParallelJob> clazz) {
+    public void registerParallelJob(@NonNull Class<? extends ParallelJob> clazz) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkArgument(!clazz.isInterface() && !Modifier.isAbstract(clazz.getModifiers()),
             "Parallel job class \"%s\" must be concrete.", clazz.getName());
@@ -96,7 +102,8 @@ final class JobRegistry {
         try {
             clazz.getConstructor();
         } catch (NoSuchMethodException e) {
-            throw new RuntimeException("Parallel job class \"" + clazz.getName() + "\" is missing a default constructor with no parameters.", e);
+            throw new RuntimeException(
+                "Parallel job class \"" + clazz.getName() + "\" is missing a default constructor with no parameters.", e);
         }
 
         JobInstantiator instantiator = genParallelJobInstantiator(clazz);
@@ -129,24 +136,40 @@ final class JobRegistry {
                     String key = externalQuery.value().isEmpty() ? field.getName() : externalQuery.value();
                     Preconditions.checkArgument(!key.isBlank(),
                         "External data key for field \"%s\" in \"%s\" must not be blank.", field.getName(), owner.getName());
+
                     externalBindings.add(new JobDefinition.ExternalBinding(key, field.getType(),
                         owner.getName() + "." + field.getName(), injector));
                     continue;
                 }
 
                 if (PrimitiveArray.class != field.getType()) {
-                    throw new RuntimeException(exceptionText, new IllegalStateException("PrimitiveArray must be the type of the JobDataQuery-annotated field \"" + field.getName() + "\"."));
+                    throw new RuntimeException(exceptionText,
+                        new IllegalStateException(
+                            "PrimitiveArray must be the type of the JobDataQuery-annotated field \""
+                                + field.getName() + "\"."));
                 }
 
                 if (!CleanComponent.class.isAssignableFrom(jobDataQuery.componentClass())) {
-                    throw new RuntimeException(exceptionText, new IllegalStateException("CleanComponent must be assignable from JobDataQuery#componentClass() \"" + jobDataQuery.componentClass().getName() + "\"."));
+                    throw new RuntimeException(exceptionText,
+                        new IllegalStateException(
+                            "CleanComponent must be assignable from JobDataQuery#componentClass() \""
+                                + jobDataQuery.componentClass().getName() + "\"."));
                 }
+
                 if (jobDataQuery.componentClass() == CleanComponent.class) {
-                    throw new RuntimeException(exceptionText, new IllegalStateException("JobDataQuery#componentClass() \"" + jobDataQuery.componentClass().getName() + "\" must not be CleanComponent itself."));
+                    throw new RuntimeException(exceptionText,
+                        new IllegalStateException(
+                            "JobDataQuery#componentClass() \""
+                                + jobDataQuery.componentClass().getName() + "\" must not be CleanComponent itself."));
                 }
+
                 if (!componentRegistry.componentExists(jobDataQuery.componentClass().asSubclass(CleanComponent.class))) {
-                    throw new RuntimeException(exceptionText, new IllegalStateException("JobDataQuery#componentClass() \"" + jobDataQuery.componentClass().getName() + "\" isn't registered in the component registry."));
+                    throw new RuntimeException(exceptionText,
+                        new IllegalStateException(
+                            "JobDataQuery#componentClass() \""
+                                + jobDataQuery.componentClass().getName() + "\" isn't registered in the component registry."));
                 }
+
                 Class<? extends CleanComponent> component = jobDataQuery.componentClass().asSubclass(CleanComponent.class);
                 SchemaLayout.Column column;
                 try {
@@ -158,6 +181,7 @@ final class JobRegistry {
                 dataBindings.add(new JobDefinition.DataBinding(component, column, injector));
             }
         }
+
         definitions.put(clazz, new JobDefinition(instantiator,
             dataBindings.toArray(JobDefinition.DataBinding[]::new),
             externalBindings.toArray(JobDefinition.ExternalBinding[]::new)));

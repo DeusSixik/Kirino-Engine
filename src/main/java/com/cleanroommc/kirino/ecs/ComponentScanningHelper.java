@@ -23,15 +23,19 @@ import java.util.*;
  * @see com.cleanroommc.kirino.ecs.api.CleanECSRuntime
  */
 final class ComponentScanningHelper {
+
     private ComponentScanningHelper() {
     }
 
-    private static ObjectArrayList<FieldInfo> getValidFields(ClassInfo componentClassInfo, FieldRegistry fieldRegistry) {
+    private static ObjectArrayList<FieldInfo> getValidFields(
+        ClassInfo componentClassInfo,
+        FieldRegistry fieldRegistry) {
+
         ObjectArrayList<FieldInfo> fields = new ObjectArrayList<>();
 
         for (FieldInfo field : componentClassInfo.getFieldInfo()) {
             String fieldClassName = field.getTypeDescriptor().toString();
-            if (fieldRegistry.fieldTypeExists_ClassName(fieldClassName)) {
+            if (fieldRegistry.fieldTypeExistsByClassName(fieldClassName)) {
                 fields.add(field);
             }
         }
@@ -41,7 +45,10 @@ final class ComponentScanningHelper {
         return fields;
     }
 
-    private static List<ComponentRegisterPlan> generatePlans(Map<String, ObjectArrayList<FieldInfo>> components, FieldRegistry fieldRegistry) {
+    private static List<ComponentRegisterPlan> generatePlans(
+        Map<String, ObjectArrayList<FieldInfo>> components,
+        FieldRegistry fieldRegistry) {
+
         List<ComponentRegisterPlan> plans = new ObjectArrayList<>();
 
         Object2IntOpenHashMap<String> componentNameDuplicates = new Object2IntOpenHashMap<>();
@@ -57,9 +64,11 @@ final class ComponentScanningHelper {
             } else {
                 componentNameDuplicates.put(componentName, 1);
             }
+
             if (duplicate > 0) {
                 componentName = componentName + "$" + duplicate;
             }
+
             componentNames.put(entry.getKey(), componentName);
         }
 
@@ -70,7 +79,7 @@ final class ComponentScanningHelper {
             String[] fieldTypeNames = new String[entry.getValue().size()];
             for (int i = 0; i < fieldTypeNames.length; i++) {
                 String fieldClassName = entry.getValue().get(i).getTypeDescriptor().toString();
-                fieldTypeNames[i] = fieldRegistry.getFieldTypeName_ClassName(fieldClassName);
+                fieldTypeNames[i] = fieldRegistry.getFieldTypeNameByClassName(fieldClassName);
             }
 
             plans.add(new ComponentRegisterPlan(componentName, componentClass, memberLayout, fieldTypeNames));
@@ -87,12 +96,14 @@ final class ComponentScanningHelper {
      * @return A list of component register plans
      */
     @NonNull
-    public static List<@NonNull ComponentRegisterPlan> scanComponentClasses(@NonNull ComponentScanningEvent event, @NonNull FieldRegistry fieldRegistry) {
+    public static List<@NonNull ComponentRegisterPlan> scanComponentClasses(
+        @NonNull ComponentScanningEvent event,
+        @NonNull FieldRegistry fieldRegistry) {
 
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);
 
-        // Чёткое указание класса, так как если он поменяет путь будут ошибка которую не сразу можно обнаружить
+        // use the class literal so a package rename fails at compile time
         String componentSignatureName = CleanComponentSignature.class.getName();
         String cleanComponentName = CleanComponent.class.getName();
 
@@ -112,6 +123,7 @@ final class ComponentScanningHelper {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {

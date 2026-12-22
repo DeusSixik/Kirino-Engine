@@ -2,8 +2,8 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
-
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Arrays;
 
@@ -11,6 +11,7 @@ import java.util.Arrays;
  * Adapts one primitive array to a column whose wrapper identity survives resize.
  */
 final class HeapPrimitiveArray implements PrimitiveArray {
+
     private final PrimitiveArrayType type;
     private int length;
     private byte[] byteArray;
@@ -130,6 +131,7 @@ final class HeapPrimitiveArray implements PrimitiveArray {
             case DOUBLE -> doubleArray = (double[]) array;
             case BOOL -> booleanArray = (boolean[]) array;
         }
+
         length = newLength;
     }
 
@@ -223,13 +225,12 @@ final class HeapPrimitiveArray implements PrimitiveArray {
     }
 
     @Override
+    @NonNull
     public PrimitiveArrayType type() {
         return type;
     }
 
     private void checkType(PrimitiveArrayType type) {
-        if (this.type != type) {
-            throw new IllegalStateException("Wrong primitive column type.");
-        }
+        Preconditions.checkState(this.type == type, "Wrong primitive column type.");
     }
 }

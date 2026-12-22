@@ -51,9 +51,10 @@ public interface EntityManager {
      * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema.
      * @throws IllegalStateException    If the manager is unavailable or the caller reenters a callback.
      */
-    @NonNull CleanEntityHandle createEntity(@Nullable EntityDestroyCallback destroyCallback,
-                                            @Nullable EntityCreateCallback createCallback,
-                                            @NonNull CleanComponent @NonNull ... components);
+    @NonNull CleanEntityHandle createEntity(
+        @Nullable EntityDestroyCallback destroyCallback,
+        @Nullable EntityCreateCallback createCallback,
+        @NonNull CleanComponent @NonNull ... components);
 
     /**
      * Commits the accepted commands in admission order on the calling thread.

@@ -1,9 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
-import com.cleanroommc.kirino.ecs.api.EntityCommands;
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.ExecutionContainer;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
@@ -18,8 +16,9 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class KernelBoundaryTest {
+
     @Test
-    void kernelTypes_allImplementationClassesAreHidden() {
+    void kernelTypesAllImplementationClassesAreHidden() {
         int internalCount = 0;
         try (var scan = new ClassGraph().enableClassInfo().ignoreClassVisibility()
             .acceptPackagesNonRecursive("com.cleanroommc.kirino.ecs").scan()) {
@@ -28,15 +27,17 @@ class KernelBoundaryTest {
                 if (type.getEnclosingClass() != null || !production(type)) {
                     continue;
                 }
+
                 assertFalse(Modifier.isPublic(type.getModifiers()), type.getName());
                 internalCount++;
             }
         }
+
         assertTrue(internalCount >= 30);
     }
 
     @Test
-    void ownedObjects_cannotBeConstructedOrExtendedThroughPublicApi() {
+    void ownedObjectsCannotBeConstructedOrExtendedThroughPublicApi() {
         for (Class<?> type : Set.of(CleanECSRuntime.class, EntityManager.class,
             CleanEntityHandle.class, JobScheduler.class)) {
             assertTrue(Modifier.isFinal(type.getModifiers()), type.getName());
@@ -44,16 +45,18 @@ class KernelBoundaryTest {
                 assertFalse(accessible(constructor.getModifiers()), constructor.toString());
             }
         }
+
         for (Method method : EntityManager.class.getDeclaredMethods()) {
             assertFalse(Modifier.isProtected(method.getModifiers()), method.toString());
         }
+
         for (Field field : CleanEntityHandle.class.getDeclaredFields()) {
             assertFalse(accessible(field.getModifiers()), field.toString());
         }
     }
 
     @Test
-    void apiEntityContracts_haveOpaqueImplementationsAndNoStructuralHooks() {
+    void apiEntityContractsHaveOpaqueImplementationsAndNoStructuralHooks() {
         assertTrue(com.cleanroommc.kirino.ecs.api.EntityManager.class.isInterface());
         assertTrue(com.cleanroommc.kirino.ecs.api.CleanEntityHandle.class.isInterface());
         assertTrue(com.cleanroommc.kirino.ecs.api.EntityManager.class.isAssignableFrom(EntityManager.class));
@@ -68,7 +71,7 @@ class KernelBoundaryTest {
     }
 
     @Test
-    void flowApi_exposesBuilderContractAndHidesGraphImplementation() throws Exception {
+    void flowApiExposesBuilderContractAndHidesGraphImplementation() throws Exception {
         assertTrue(Modifier.isFinal(SingleFlow.class.getModifiers()));
         assertTrue(Modifier.isFinal(ExecutionContainer.class.getModifiers()));
         assertEquals(Object.class, SingleFlow.class.getSuperclass());
@@ -89,7 +92,7 @@ class KernelBoundaryTest {
     }
 
     @Test
-    void publicSignatures_doNotExposeKernelTypesOrMutableMetadata() {
+    void publicSignaturesDoNotExposeKernelTypesOrMutableMetadata() {
         try (var scan = new ClassGraph().enableClassInfo()
             .acceptPackages("com.cleanroommc.kirino.ecs").scan()) {
             for (var info : scan.getAllClasses()) {
@@ -97,35 +100,62 @@ class KernelBoundaryTest {
                 if (!exported(type) || !production(type)) {
                     continue;
                 }
+
                 assertTrue(type.getName().startsWith("com.cleanroommc.kirino.ecs.api."),
                     "Public ECS type outside API: " + type.getName());
                 Set<Type> visited = new HashSet<>();
                 inspect(type.getGenericSuperclass(), visited);
-                for (Type variable : type.getTypeParameters()) inspect(variable, visited);
-                for (Type implemented : type.getGenericInterfaces()) inspect(implemented, visited);
-                for (Field field : type.getDeclaredFields()) {
-                    if (accessible(field.getModifiers())) inspect(field.getGenericType(), visited);
+                for (Type variable : type.getTypeParameters()) {
+                    inspect(variable, visited);
                 }
+
+                for (Type implemented : type.getGenericInterfaces()) {
+                    inspect(implemented, visited);
+                }
+
+                for (Field field : type.getDeclaredFields()) {
+                    if (accessible(field.getModifiers())) {
+                        inspect(field.getGenericType(), visited);
+                    }
+                }
+
                 for (Method method : type.getDeclaredMethods()) {
-                    if (!accessible(method.getModifiers())) continue;
+                    if (!accessible(method.getModifiers())) {
+                        continue;
+                    }
+
                     inspect(method.getGenericReturnType(), visited);
                     inspectExecutable(method, visited);
                 }
+
                 for (Constructor<?> constructor : type.getDeclaredConstructors()) {
-                    if (accessible(constructor.getModifiers())) inspectExecutable(constructor, visited);
+                    if (accessible(constructor.getModifiers())) {
+                        inspectExecutable(constructor, visited);
+                    }
                 }
             }
         }
     }
 
     private static void inspectExecutable(Executable executable, Set<Type> visited) {
-        for (Type parameter : executable.getGenericParameterTypes()) inspect(parameter, visited);
-        for (Type exception : executable.getGenericExceptionTypes()) inspect(exception, visited);
-        for (Type variable : executable.getTypeParameters()) inspect(variable, visited);
+        for (Type parameter : executable.getGenericParameterTypes()) {
+            inspect(parameter, visited);
+        }
+
+        for (Type exception : executable.getGenericExceptionTypes()) {
+            inspect(exception, visited);
+        }
+
+        for (Type variable : executable.getTypeParameters()) {
+            inspect(variable, visited);
+        }
     }
 
     private static void inspect(Type type, Set<Type> visited) {
-        if (type == null || !visited.add(type)) return;
+        if (type == null || !visited.add(type)) {
+            return;
+        }
+
         if (type instanceof Class<?> clazz) {
             if (clazz.isArray()) {
                 inspect(clazz.getComponentType(), visited);
@@ -137,14 +167,23 @@ class KernelBoundaryTest {
         } else if (type instanceof ParameterizedType parameterized) {
             inspect(parameterized.getRawType(), visited);
             inspect(parameterized.getOwnerType(), visited);
-            for (Type argument : parameterized.getActualTypeArguments()) inspect(argument, visited);
+            for (Type argument : parameterized.getActualTypeArguments()) {
+                inspect(argument, visited);
+            }
         } else if (type instanceof GenericArrayType array) {
             inspect(array.getGenericComponentType(), visited);
         } else if (type instanceof TypeVariable<?> variable) {
-            for (Type bound : variable.getBounds()) inspect(bound, visited);
+            for (Type bound : variable.getBounds()) {
+                inspect(bound, visited);
+            }
         } else if (type instanceof WildcardType wildcard) {
-            for (Type bound : wildcard.getUpperBounds()) inspect(bound, visited);
-            for (Type bound : wildcard.getLowerBounds()) inspect(bound, visited);
+            for (Type bound : wildcard.getUpperBounds()) {
+                inspect(bound, visited);
+            }
+
+            for (Type bound : wildcard.getLowerBounds()) {
+                inspect(bound, visited);
+            }
         }
     }
 

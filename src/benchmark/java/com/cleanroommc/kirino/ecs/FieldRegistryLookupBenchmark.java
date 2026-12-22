@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(3)
 public class FieldRegistryLookupBenchmark {
+
     @Param({"present", "mixed99", "missing"})
     public String lookup;
 
@@ -38,6 +39,7 @@ public class FieldRegistryLookupBenchmark {
             previousTypes.put(type.name(), type.clazz);
             previousDefinitions.put(type.name(), definition);
         }
+
         registry.lock();
         previousTypes.lock();
         Class<?>[] missingTypes = {String.class, Object.class, Number.class, CharSequence.class,
@@ -47,7 +49,7 @@ public class FieldRegistryLookupBenchmark {
             case "present" -> 100;
             case "mixed99" -> 99;
             case "missing" -> 0;
-            default -> throw new IllegalArgumentException("Unknown lookup scenario: " + lookup);
+            default -> throw new IllegalArgumentException("Unknown lookup scenario: " + lookup + ".");
         };
         queries = new Class<?>[4096];
         FieldDef[] expected = new FieldDef[queries.length];
@@ -61,6 +63,7 @@ public class FieldRegistryLookupBenchmark {
                 queries[i] = missingTypes[(i - hits) % missingTypes.length];
             }
         }
+
         Random random = new Random(0x4B4952494E4FL);
         for (int i = queries.length - 1; i > 0; i--) {
             int other = random.nextInt(i + 1);
@@ -71,9 +74,10 @@ public class FieldRegistryLookupBenchmark {
             expected[i] = expected[other];
             expected[other] = definition;
         }
+
         for (int i = 0; i < queries.length; i++) {
             if (previousLookup(queries[i]) != expected[i] || registry.getFieldDef(queries[i]) != expected[i]) {
-                throw new IllegalStateException("Different field definition for " + queries[i].getName());
+                throw new IllegalStateException("Different field definition for " + queries[i].getName() + ".");
             }
         }
     }
@@ -94,6 +98,7 @@ public class FieldRegistryLookupBenchmark {
 
     private FieldDef previousLookup(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
+
         String name = previousTypes.inverse().get(clazz);
         return name == null ? null : previousDefinitions.get(name);
     }

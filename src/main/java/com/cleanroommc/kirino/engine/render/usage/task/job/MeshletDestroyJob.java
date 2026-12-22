@@ -14,6 +14,7 @@ import org.jspecify.annotations.NonNull;
 
 
 public class MeshletDestroyJob implements ParallelJob {
+
     @JobExternalDataQuery(RenderJobDataKeys.CHUNK_DELTA)
     CallbackDrivenChunkDelta chunkDelta;
 

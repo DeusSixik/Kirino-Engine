@@ -10,18 +10,22 @@ package com.cleanroommc.kirino.ecs;
  * the head. Removing the last live row trims trailing holes from the active range.</p>
  */
 final class PoolRows {
+
     /**
      * Upper exclusive bound of the active row range. This includes holes.
      */
     int limit;
+
     /**
      * Next hole links and occupied-row markers.
      */
     int[] nextFree;
+
     /**
      * Previous hole links used to unlink a hole without scanning.
      */
     int[] previousFree;
+
     /**
      * First reusable hole, or -1 when the active range has none.
      */
@@ -76,6 +80,7 @@ final class PoolRows {
             if (freeHead >= 0) {
                 previousFree[freeHead] = row + 1;
             }
+
             freeHead = row;
         }
     }
@@ -88,9 +93,11 @@ final class PoolRows {
         } else {
             nextFree[previous] = next + 2;
         }
+
         if (next >= 0) {
             previousFree[next] = previous + 1;
         }
+
         nextFree[row] = 0;
         previousFree[row] = 0;
     }

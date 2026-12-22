@@ -1,7 +1,6 @@
 package com.cleanroommc.kirino.ecs.api.system;
 
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
@@ -22,6 +21,7 @@ import java.util.concurrent.CompletionException;
  * work ending and that no task continues to access ECS data afterward.</p>
  */
 public final class ExecutionContainer {
+
     ExecutionContainer() {
     }
 
@@ -62,12 +62,15 @@ public final class ExecutionContainer {
      * @throws NullPointerException  If either array contains a null element.
      * @throws IllegalStateException If called from outside the thread running the current managed update.
      */
-    public void updateExecutions(@NonNull CompletableFuture<Void> @Nullable [] futures,
-                                 JobScheduler.@NonNull ExecutionHandle @Nullable ... handles) {
+    public void updateExecutions(
+        @NonNull CompletableFuture<Void> @Nullable [] futures,
+        JobScheduler.@NonNull ExecutionHandle @Nullable ... handles) {
+
         MethodHolder.register(state, futures, handles);
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {

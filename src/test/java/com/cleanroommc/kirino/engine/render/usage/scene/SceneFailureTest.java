@@ -10,8 +10,9 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SceneFailureTest {
+
     @Test
-    void failureFromWorker_isVisibleAndRetainsFirstCauseAcrossLaterFailures() throws Exception {
+    void failureFromWorkerIsVisibleAndRetainsFirstCauseAcrossLaterFailures() throws Exception {
         SceneFailure state = new SceneFailure();
         state.check();
         IllegalStateException first = new IllegalStateException("first worker");
@@ -30,13 +31,16 @@ class SceneFailureTest {
             firstTask.get(5, TimeUnit.SECONDS);
             secondTask.get(5, TimeUnit.SECONDS);
         }
+
         assertSame(first, assertThrows(IllegalStateException.class, state::check));
-        assertSame(first, assertThrows(IllegalStateException.class, () -> { throw state.fail(second); }));
+        assertSame(first, assertThrows(IllegalStateException.class, () -> {
+            throw state.fail(second);
+        }));
         assertSame(first, assertThrows(IllegalStateException.class, state::check));
     }
 
     @Test
-    void checkedCause_isUnwrappedAndReportedWithoutGrowingExceptionChains() {
+    void checkedCauseIsUnwrappedAndReportedWithoutGrowingExceptionChains() {
         SceneFailure state = new SceneFailure();
         Exception first = new Exception("checked");
         state.record(new CompletionException(new CompletionException(first)));
@@ -45,10 +49,12 @@ class SceneFailureTest {
     }
 
     @Test
-    void fatalCause_isRethrownAsOriginalError() {
+    void fatalCauseIsRethrownAsOriginalError() {
         SceneFailure state = new SceneFailure();
         AssertionError cause = new AssertionError("worker error");
-        assertSame(cause, assertThrows(AssertionError.class, () -> { throw state.fail(cause); }));
+        assertSame(cause, assertThrows(AssertionError.class, () -> {
+            throw state.fail(cause);
+        }));
         assertSame(cause, assertThrows(AssertionError.class, state::check));
     }
 }

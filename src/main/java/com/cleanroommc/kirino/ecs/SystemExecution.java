@@ -1,8 +1,8 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.EntityManager;
-import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
+import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
  * snapshot until it drains the work and finishes terminal callbacks.</p>
  */
 final class SystemExecution {
+
     private static final ThreadLocal<SystemExecution> CURRENT = new ThreadLocal<>();
 
     private final List<CompletableFuture<Void>> tasks = new ObjectArrayList<>();
@@ -42,9 +43,11 @@ final class SystemExecution {
 
     synchronized void acquire() {
         Preconditions.checkState(!active, "The system is already executing in another flow.");
+
         for (CompletableFuture<Void> task : tasks) {
             Preconditions.checkState(task.isDone(), "The system still has manually registered work in progress.");
         }
+
         tasks.clear();
         completion = null;
         active = true;
@@ -54,6 +57,7 @@ final class SystemExecution {
         synchronized (this) {
             updateThread = Thread.currentThread();
         }
+
         SystemExecution previous = CURRENT.get();
         CURRENT.set(this);
         try {
@@ -64,6 +68,7 @@ final class SystemExecution {
             } else {
                 CURRENT.set(previous);
             }
+
             synchronized (this) {
                 updateThread = null;
             }
@@ -73,26 +78,31 @@ final class SystemExecution {
     private synchronized void register(CompletableFuture<Void>[] futures, ExecutionHandle[] handles) {
         Preconditions.checkState(!active || updateThread == Thread.currentThread(),
             "Executions may only be registered during the owning system update.");
+
         if (futures != null) {
             for (CompletableFuture<Void> future : futures) {
                 Preconditions.checkNotNull(future);
             }
         }
+
         if (handles != null) {
             for (ExecutionHandle handle : handles) {
                 Preconditions.checkNotNull(handle);
                 Preconditions.checkNotNull(handle.future());
             }
         }
+
         if (!active) {
             tasks.clear();
             completion = null;
         }
+
         if (futures != null) {
             for (CompletableFuture<Void> future : futures) {
                 add(ObservedCompletion.actual(future));
             }
         }
+
         if (handles != null) {
             for (ExecutionHandle handle : handles) {
                 add(ObservedCompletion.actual(handle.future()));
@@ -106,6 +116,7 @@ final class SystemExecution {
                 return;
             }
         }
+
         tasks.add(task);
     }
 
@@ -117,6 +128,7 @@ final class SystemExecution {
      */
     synchronized CompletableFuture<Void> completion() {
         Preconditions.checkState(updateThread == null, "The system update has not finished registering work.");
+
         if (completion == null) {
             CompletableFuture<?>[] snapshot = tasks.toArray(CompletableFuture[]::new);
             completion = CompletableFuture.allOf(snapshot).handle((unused, failure) -> {
@@ -128,12 +140,15 @@ final class SystemExecution {
                         combined = ExecutionFailures.merge(combined, taskFailure);
                     }
                 }
+
                 if (combined != null) {
                     ExecutionFailures.rethrow(combined);
                 }
+
                 return null;
             });
         }
+
         return completion;
     }
 

@@ -14,10 +14,12 @@ import java.util.concurrent.Executor;
  * @param <TSys> Exact system type configured by the builder.
  */
 public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlowGraph {
+
     /**
      * System instance bound to the single transition.
      */
     private final TSys system;
+
     /**
      * Kernel graph that owns execution state and the topology snapshot.
      */
@@ -73,7 +75,10 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
      * @throws NullPointerException If the world or class is null.
      */
     @NonNull
-    public static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(@NonNull CleanWorld world, @NonNull Class<T> clazz) {
+    public static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(
+        @NonNull CleanWorld world,
+        @NonNull Class<T> clazz) {
+
         return Preconditions.checkNotNull(world).newSingleFlowBuilder(Preconditions.checkNotNull(clazz));
     }
 }

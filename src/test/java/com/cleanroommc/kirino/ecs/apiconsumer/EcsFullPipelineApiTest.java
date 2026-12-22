@@ -16,6 +16,7 @@ import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,13 +33,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Timeout(60)
 class EcsFullPipelineApiTest {
+
     private static final int ENTITY_COUNT = 25_000;
     private static final int CREATED_VALUE_OFFSET = 1_000_000;
 
     @TempDir Path home;
 
     @Test
-    void runtimeFlowJobsStructuralCommitAndNextPass_preserveLargeWorkload() throws Exception {
+    void runtimeFlowJobsStructuralCommitAndNextPassPreserveLargeWorkload() throws Exception {
         PipelineCounters callbacks = new PipelineCounters();
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, MutationJob.class, MarkerJob.class,
             AggregateJob.class);
@@ -58,6 +60,7 @@ class EcsFullPipelineApiTest {
                     handles[id] = runtime.entityManager.createEntity(value);
                 }
             }
+
             world.update();
 
             PipelineSystem mutationSystem = new PipelineSystem(workers, MutationJob.class,
@@ -84,12 +87,14 @@ class EcsFullPipelineApiTest {
                         expectedAggregateValueSum += 100;
                     }
                 }
+
                 if (id % 31 == 0) {
                     createdCount++;
                     long createdValue = CREATED_VALUE_OFFSET - id;
                     expectedCreatedValueSum += createdValue;
                     expectedAggregateValueSum += createdValue;
                 }
+
                 if (id % 485 == 0) {
                     expectedDestroyedValueSum += id + 1L;
                 }
@@ -112,6 +117,7 @@ class EcsFullPipelineApiTest {
                     assertFalse(handles[id].isAlive(), "destroyed id=" + id);
                     continue;
                 }
+
                 int expectedValue = id + 1 + (id % 4 == 0 ? 100 : 0);
                 assertEquals(expectedValue, handles[id].readComponent(PipelineValue.class).orElseThrow().value,
                     "value id=" + id);
@@ -138,6 +144,7 @@ class EcsFullPipelineApiTest {
     }
 
     private static final class PipelineWorld extends CleanWorld {
+
         private PipelineWorld(CleanECSRuntime runtime) {
             super(runtime.entityManager, runtime.jobScheduler);
         }
@@ -149,6 +156,7 @@ class EcsFullPipelineApiTest {
     }
 
     private static final class PipelineSystem extends CleanSystem {
+
         private final Executor workers;
         private final Class<? extends ParallelJob> job;
         private final Map<String, Object> externalData;
@@ -161,7 +169,7 @@ class EcsFullPipelineApiTest {
         }
 
         @Override
-        public final void update(EntityManager entities, JobScheduler scheduler) {
+        public final void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
             lastExecution = scheduler.executeParallelJob(entities, job, externalData, workers);
             execution.updateExecutions(lastExecution);
         }
@@ -169,22 +177,25 @@ class EcsFullPipelineApiTest {
 
     @CleanComponentSignature
     public static final class PipelineValue implements CleanComponent {
+
         public int value;
     }
 
     @CleanComponentSignature
     public static final class PipelineMarker implements CleanComponent {
+
         public int processed;
     }
 
     public static final class MutationJob implements ParallelJob {
+
         @JobDataQuery(componentClass = PipelineValue.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobExternalDataQuery("callbacks")
         private PipelineCounters callbacks;
 
         @Override
-        public void query(EntityQuery query) {
+        public void query(@NonNull EntityQuery query) {
             query.with(PipelineValue.class);
         }
 
@@ -194,13 +205,14 @@ class EcsFullPipelineApiTest {
         }
 
         @Override
-        public void execute(EntityCommands commands, int row, int entityID, int partition) {
+        public void execute(@NonNull EntityCommands commands, int row, int entityID, int partition) {
             values.setInt(row, values.getInt(row) + 1);
             if (entityID % 5 == 0) {
                 commands.tryDestroy(entityID);
             } else if (entityID % 4 == 0) {
                 commands.tryAddComponent(entityID, new PipelineMarker());
             }
+
             if (entityID % 31 == 0) {
                 PipelineValue created = new PipelineValue();
                 created.value = -entityID;
@@ -215,13 +227,14 @@ class EcsFullPipelineApiTest {
     }
 
     public static final class MarkerJob implements ParallelJob {
+
         @JobDataQuery(componentClass = PipelineValue.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobDataQuery(componentClass = PipelineMarker.class, fieldAccessChain = "processed")
         private PrimitiveArray processed;
 
         @Override
-        public void query(EntityQuery query) {
+        public void query(@NonNull EntityQuery query) {
             query.with(PipelineValue.class).with(PipelineMarker.class);
         }
 
@@ -231,20 +244,21 @@ class EcsFullPipelineApiTest {
         }
 
         @Override
-        public void execute(EntityCommands commands, int row, int entityID, int partition) {
+        public void execute(@NonNull EntityCommands commands, int row, int entityID, int partition) {
             values.setInt(row, values.getInt(row) + 100);
             processed.setInt(row, 1);
         }
     }
 
     public static final class AggregateJob implements ParallelJob {
+
         @JobDataQuery(componentClass = PipelineValue.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobExternalDataQuery("aggregate")
         private Aggregate aggregate;
 
         @Override
-        public void query(EntityQuery query) {
+        public void query(@NonNull EntityQuery query) {
             query.with(PipelineValue.class);
         }
 
@@ -254,13 +268,14 @@ class EcsFullPipelineApiTest {
         }
 
         @Override
-        public void execute(EntityCommands commands, int row, int entityID, int partition) {
+        public void execute(@NonNull EntityCommands commands, int row, int entityID, int partition) {
             aggregate.entityCount.increment();
             aggregate.valueSum.add(values.getInt(row));
         }
     }
 
     public static final class PipelineCounters {
+
         private final LongAdder createdCount = new LongAdder();
         private final LongAdder createdValueSum = new LongAdder();
         private final LongAdder destroyedCount = new LongAdder();
@@ -268,6 +283,7 @@ class EcsFullPipelineApiTest {
     }
 
     public static final class Aggregate {
+
         private final LongAdder entityCount = new LongAdder();
         private final LongAdder valueSum = new LongAdder();
     }

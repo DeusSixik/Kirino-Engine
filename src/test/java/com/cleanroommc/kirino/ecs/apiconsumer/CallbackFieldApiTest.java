@@ -20,10 +20,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CallbackFieldApiTest {
+
     @TempDir Path home;
 
     @Test
-    void fieldReads_matchCommittedCopiesForAllPrimitivesAndNestedValues() throws Exception {
+    void fieldReadsMatchCommittedCopiesForAllPrimitivesAndNestedValues() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger calls = new AtomicInteger();
             Values input = value(713);
@@ -56,7 +57,7 @@ class CallbackFieldApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"destroy", "reset", "close"})
-    void callbackReads_followCommittedCommandOrderAndCleanupDiscardsPendingSets(String operation) throws Exception {
+    void callbackReadsFollowCommittedCommandOrderAndCleanupDiscardsPendingSets(String operation) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             List<Integer> values = new ArrayList<>();
             Thread caller = Thread.currentThread();
@@ -78,12 +79,13 @@ class CallbackFieldApiTest {
                 case "close" -> runtime.close();
                 default -> throw new AssertionError(operation);
             }
+
             assertEquals(List.of(operation.equals("destroy") ? 99 : 17), values);
         }
     }
 
     @Test
-    void fieldReads_useTheCurrentPoolRowAfterMigrationHolesAndIdReuse() throws Exception {
+    void fieldReadsUseTheCurrentPoolRowAfterMigrationHolesAndIdReuse() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             List<Integer> destroyed = new ArrayList<>();
             var unrelated = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
@@ -109,7 +111,7 @@ class CallbackFieldApiTest {
     }
 
     @Test
-    void resetCallback_readsJobWritesAndDiscardsLaterUncommittedPayload() throws Exception {
+    void resetCallbackReadsJobWritesAndDiscardsLaterUncommittedPayload() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger result = new AtomicInteger();
             var entity = runtime.entityManager.createEntity(context -> result.set(context.getInt(RuntimeApiTest.Value.class, "value")),
@@ -126,7 +128,7 @@ class CallbackFieldApiTest {
     }
 
     @Test
-    void invalidFieldRequests_areRejectedWhileOtherReadsAndCleanupRemainUsable() throws Exception {
+    void invalidFieldRequestsAreRejectedWhileOtherReadsAndCleanupRemainUsable() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicReference<EntityDestroyContext> saved = new AtomicReference<>();
             var entity = runtime.entityManager.createEntity(context -> {
@@ -156,7 +158,7 @@ class CallbackFieldApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"destroy", "reset", "close"})
-    void callbackFailure_deactivatesEveryFieldReaderAndNeverReplaysIt(String operation) throws Exception {
+    void callbackFailureDeactivatesEveryFieldReaderAndNeverReplaysIt(String operation) throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         AtomicReference<EntityDestroyContext> saved = new AtomicReference<>();
         AtomicInteger calls = new AtomicInteger();
@@ -177,12 +179,14 @@ class CallbackFieldApiTest {
             case "close" -> assertSame(failure, assertThrows(IllegalStateException.class, runtime::close));
             default -> throw new AssertionError(operation);
         }
+
         assertInactive(saved.get());
         if (operation.equals("destroy")) {
             runtime.close();
         } else {
             assertSame(failure, assertThrows(IllegalStateException.class, runtime::close));
         }
+
         assertEquals(1, calls.get());
     }
 
@@ -213,6 +217,7 @@ class CallbackFieldApiTest {
 
     @CleanComponentSignature
     public static class Values implements CleanComponent {
+
         public byte b;
         public short s;
         public int i;

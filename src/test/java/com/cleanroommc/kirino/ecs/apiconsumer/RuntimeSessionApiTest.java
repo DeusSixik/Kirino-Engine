@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuntimeSessionApiTest {
+
     @TempDir Path home;
 
     @Test
@@ -69,6 +70,7 @@ class RuntimeSessionApiTest {
             a.get(5, TimeUnit.SECONDS);
             b.get(5, TimeUnit.SECONDS);
         }
+
         assertEquals(1, one.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
         assertEquals(1, two.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
         parent.quiesce().join();

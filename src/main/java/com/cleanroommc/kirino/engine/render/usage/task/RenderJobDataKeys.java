@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.engine.render.usage.task;
 
 public final class RenderJobDataKeys {
+
     public static final String STORAGE = "kirino.render.storage";
     public static final String CAMERA = "kirino.render.camera";
     public static final String MAX_LOD_COUNTER = "kirino.render.max_lod_counter";
@@ -15,5 +16,6 @@ public final class RenderJobDataKeys {
     public static final String MESHLET_GPU_WRITER = "kirino.render.meshlet_gpu_writer";
     public static final String CHUNK_DELTA = "kirino.render.chunk_delta";
 
-    private RenderJobDataKeys() {}
+    private RenderJobDataKeys() {
+    }
 }

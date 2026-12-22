@@ -14,6 +14,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ChunkPrioritizationSystem extends CleanSystem {
+
     private final Map<String, Object> externalData;
     private final AtomicInteger maxLodCounter;
 

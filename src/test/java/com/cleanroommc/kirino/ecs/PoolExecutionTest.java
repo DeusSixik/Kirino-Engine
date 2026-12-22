@@ -1,18 +1,19 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
+import com.cleanroommc.kirino.config.KirinoConfig;
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
-import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.job.JobDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
+import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
-
-import com.cleanroommc.kirino.config.KirinoConfig;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,12 +28,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class PoolExecutionTest {
+
     @TempDir Path home;
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void fragmentedPool_syncAndCancelledAsync_visitEachLiveRowOnce(boolean asynchronous) throws Exception {
-        if (asynchronous) assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
+    void fragmentedPoolSyncAndCancelledAsyncVisitEachLiveRowOnce(boolean asynchronous) throws Exception {
+        if (asynchronous) {
+            assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
+        }
+
         fixture();
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(Value.class), 0);
@@ -43,8 +48,12 @@ class PoolExecutionTest {
             value.value = i + 100;
             handles[i] = entities.createEntity(value);
         }
+
         entities.flush();
-        for (int i = 0; i < handles.length; i += 3) assertTrue(handles[i].tryDestroy());
+        for (int i = 0; i < handles.length; i += 3) {
+            assertTrue(handles[i].tryDestroy());
+        }
+
         entities.flush();
         PoolRows rows = pool.getRows();
         int[] borrowed = rows.nextFree;
@@ -61,13 +70,17 @@ class PoolExecutionTest {
             assertThrows(IllegalStateException.class, entities::flush);
             for (int i = pending.size() - 1; i >= 0; i--) {
                 pending.get(i).run();
-                if (i != 0) assertThrows(IllegalStateException.class, entities::flush);
+                if (i != 0) {
+                    assertThrows(IllegalStateException.class, entities::flush);
+                }
+
                 assertSame(borrowed, rows.nextFree);
             }
         } else {
             assertTrue(pending.isEmpty());
             handle.future().join();
         }
+
         entities.flush();
         for (int i = 0; i < handles.length; i++) {
             assertEquals(i % 3 == 0 ? 0 : 1, probe.visits[i], "row=" + i);
@@ -79,12 +92,13 @@ class PoolExecutionTest {
     }
 
     @Test
-    void asyncExecution_cancellationKeepsStructuralGuardUntilActualTasksFinish() throws Exception {
+    void asyncExecutionCancellationKeepsStructuralGuardUntilActualTasksFinish() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         List<Runnable> pending = new ArrayList<>();
         var handle = fixture.scheduler.executeParallelJob(fixture.entities, Job.class, null, pending::add);
-        assertTrue(handle.async()); assertEquals(2, pending.size());
+        assertTrue(handle.async());
+        assertEquals(2, pending.size());
         assertThrows(IllegalStateException.class, () -> fixture.pool.addEntity(3, new CleanComponent[]{new Value()}));
         assertThrows(IllegalStateException.class, () -> fixture.pool.removeEntity(1));
         assertTrue(handle.future().cancel(false));
@@ -103,12 +117,15 @@ class PoolExecutionTest {
     }
 
     @Test
-    void executorRejection_afterAcceptedTask_releasesOnlyWhenAcceptedTaskFinishes() throws Exception {
+    void executorRejectionAfterAcceptedTaskReleasesOnlyWhenAcceptedTaskFinishes() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         List<Runnable> pending = new ArrayList<>();
         Executor rejecting = task -> {
-            if (!pending.isEmpty()) { throw new RejectedExecutionException("expected"); }
+            if (!pending.isEmpty()) {
+                throw new RejectedExecutionException("expected");
+            }
+
             pending.add(task);
         };
         assertThrows(RejectedExecutionException.class,
@@ -120,7 +137,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void taskFailure_releasesGuardAfterAllTasksComplete() throws Exception {
+    void taskFailureReleasesGuardAfterAllTasksComplete() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         Fixture fixture = fixture();
         List<Runnable> pending = new ArrayList<>();
@@ -134,7 +151,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void invalidWorkload_releasesGuardWithoutSchedulingTasks() throws Exception {
+    void invalidWorkloadReleasesGuardWithoutSchedulingTasks() throws Exception {
         Fixture fixture = fixture();
         assertThrows(IllegalStateException.class,
             () -> fixture.scheduler.executeParallelJob(fixture.entities, InvalidJob.class, null, Runnable::run));
@@ -143,7 +160,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void synchronousTaskFailure_releasesGuardBeforeReturningException() throws Exception {
+    void synchronousTaskFailureReleasesGuardBeforeReturningException() throws Exception {
         Fixture fixture = fixture();
         fixture.pool.removeEntity(2);
         assertThrows(IllegalStateException.class,
@@ -153,7 +170,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void checkedPreparationFailure_releasesGuardBeforeSubmittingThePool() throws Exception {
+    void checkedPreparationFailureReleasesGuardBeforeSubmittingThePool() throws Exception {
         Fixture fixture = fixture();
         List<Runnable> pending = new ArrayList<>();
 
@@ -167,7 +184,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void checkedSynchronousTaskFailure_preservesCauseAndReleasesGuard() throws Exception {
+    void checkedSynchronousTaskFailurePreservesCauseAndReleasesGuard() throws Exception {
         Fixture fixture = fixture();
         fixture.pool.removeEntity(2);
 
@@ -180,9 +197,10 @@ class PoolExecutionTest {
     }
 
     @Test
-    void nestedExecutionGuards_requireMatchingReleases() throws Exception {
+    void nestedExecutionGuardsRequireMatchingReleases() throws Exception {
         Fixture fixture = fixture();
-        fixture.pool.beginExecution(); fixture.pool.beginExecution();
+        fixture.pool.beginExecution();
+        fixture.pool.beginExecution();
         fixture.pool.endExecution();
         assertThrows(IllegalStateException.class, () -> fixture.pool.removeEntity(1));
         fixture.pool.endExecution();
@@ -191,7 +209,7 @@ class PoolExecutionTest {
     }
 
     @Test
-    void jobCommands_cancellationKeepsWriterOpenUntilActualCompletionAndThenRejectsReuse() throws Exception {
+    void jobCommandsCancellationKeepsWriterOpenUntilActualCompletionAndThenRejectsReuse() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         fixture();
         ComponentRegistry registry = registry();
@@ -228,14 +246,18 @@ class PoolExecutionTest {
     }
 
     private Fixture fixture() throws Exception {
-        var field = FMLInjectionData.class.getDeclaredField("minecraftHome"); field.setAccessible(true);
-        Object previous = field.get(null); File previousLaunch = Launch.minecraftHome;
+        var field = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previous = (File) field.get();
+        File previousLaunch = Launch.minecraftHome;
         try {
-            field.set(null, home.toFile()); Launch.minecraftHome = home.toFile();
+            field.set(home.toFile());
+            Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            field.set(null, previous); Launch.minecraftHome = previousLaunch;
+            field.set(previous);
+            Launch.minecraftHome = previousLaunch;
         }
+
         ComponentRegistry registry = registry();
         HeapPool pool = new HeapPool(registry, List.of(Value.class), 1);
         EntityManager entities = new EntityManager(registry, components ->
@@ -246,8 +268,11 @@ class PoolExecutionTest {
         assertTrue(temporary.tryDestroy());
         entities.flush();
         JobRegistry jobs = new JobRegistry(registry);
-        jobs.registerParallelJob(Job.class); jobs.registerParallelJob(ThrowingJob.class); jobs.registerParallelJob(InvalidJob.class);
-        jobs.registerParallelJob(CheckedWorkloadJob.class); jobs.registerParallelJob(CheckedTaskJob.class);
+        jobs.registerParallelJob(Job.class);
+        jobs.registerParallelJob(ThrowingJob.class);
+        jobs.registerParallelJob(InvalidJob.class);
+        jobs.registerParallelJob(CheckedWorkloadJob.class);
+        jobs.registerParallelJob(CheckedTaskJob.class);
         return new Fixture(pool, entities, RuntimeBootstrap.newJobScheduler(jobs), pool.getArray(Value.class, "value"));
     }
 
@@ -262,33 +287,40 @@ class PoolExecutionTest {
     }
 
     public static class CommandProbe {
+
         final List<EntityCommands> writers = new ArrayList<>();
         final List<com.cleanroommc.kirino.ecs.api.CleanEntityHandle> created = new ArrayList<>();
     }
 
     public static class RowProbe {
+
         final boolean asynchronous;
         final int[] visits = new int[64];
         final int[] ids = new int[64];
 
-        RowProbe(boolean asynchronous) { this.asynchronous = asynchronous; }
+        RowProbe(boolean asynchronous) {
+            this.asynchronous = asynchronous;
+        }
     }
 
     public static class RowAuditJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = {"value"})
         public PrimitiveArray values;
         @JobExternalDataQuery
         public RowProbe probe;
 
         @Override
-        public void execute(EntityCommands commands, int row, int id, int ordinal) {
+        public void execute(@NonNull EntityCommands commands, int row, int id, int ordinal) {
             probe.visits[row]++;
             probe.ids[row] = id;
             values.setFloat(row, values.getFloat(row) + 1);
         }
 
         @Override
-        public void query(EntityQuery query) { query.with(Value.class); }
+        public void query(@NonNull EntityQuery query) {
+            query.with(Value.class);
+        }
 
         @Override
         public int estimateWorkload(int row) {
@@ -297,11 +329,12 @@ class PoolExecutionTest {
     }
 
     public static class CommandJob implements ParallelJob {
+
         @JobExternalDataQuery
         public CommandProbe probe;
 
         @Override
-        public void execute(EntityCommands commands, int index, int entityID, int threadOrdinal) {
+        public void execute(@NonNull EntityCommands commands, int index, int entityID, int threadOrdinal) {
             probe.writers.add(commands);
             assertTrue(commands.tryDestroy(entityID));
             assertFalse(commands.tryDestroy(entityID));
@@ -311,7 +344,7 @@ class PoolExecutionTest {
         }
 
         @Override
-        public void query(EntityQuery query) {
+        public void query(@NonNull EntityQuery query) {
             query.with(Value.class);
         }
 
@@ -321,22 +354,51 @@ class PoolExecutionTest {
         }
     }
 
-    private record Fixture(HeapPool pool, EntityManager entities, JobScheduler scheduler, PrimitiveArray column) {}
-    public static class Value implements CleanComponent { public float value; }
+    private record Fixture(HeapPool pool, EntityManager entities, JobScheduler scheduler, PrimitiveArray column) {
+    }
+
+    public static class Value implements CleanComponent {
+
+        public float value;
+    }
+
     public static class Job implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = {"value"}) public PrimitiveArray values;
-        public void execute(EntityCommands manager, int index, int entity, int thread) { values.setFloat(index, values.getFloat(index) + 1); }
-        public void query(EntityQuery query) { query.with(Value.class); }
-        public int estimateWorkload(int index) { return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread; }
+        @Override
+        public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
+            values.setFloat(index, values.getFloat(index) + 1);
+        }
+
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        }
     }
+
     public static class ThrowingJob extends Job {
-        @Override public void execute(EntityCommands manager, int index, int entity, int thread) { throw new IllegalStateException("expected"); }
+
+        @Override
+        public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
+            throw new IllegalStateException("expected");
+        }
     }
+
     public static class InvalidJob extends Job {
-        @Override public int estimateWorkload(int index) { return 0; }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return 0;
+        }
     }
 
     public static class CheckedWorkloadJob extends Job {
+
         private int estimates;
 
         @Override
@@ -344,17 +406,19 @@ class PoolExecutionTest {
             if (++estimates == 2) {
                 return PoolExecutionTest.<RuntimeException>raise(new Exception("checked workload failure"));
             }
+
             return super.estimateWorkload(index);
         }
 
         @Override
-        public void execute(EntityCommands manager, int index, int entity, int thread) {
+        public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
         }
     }
 
     public static class CheckedTaskJob extends Job {
+
         @Override
-        public void execute(EntityCommands manager, int index, int entity, int thread) {
+        public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
             PoolExecutionTest.<RuntimeException>raise(new Exception("checked task failure"));
         }
     }

@@ -43,9 +43,10 @@ public interface EntityCommands {
      * @throws IllegalStateException    If the launch has ended or the manager is unavailable.
      */
     @NonNull
-    CleanEntityHandle createEntity(@Nullable EntityDestroyCallback destroyCallback,
-                                   @Nullable EntityCreateCallback createCallback,
-                                   @NonNull CleanComponent @NonNull ... components);
+    CleanEntityHandle createEntity(
+        @Nullable EntityDestroyCallback destroyCallback,
+        @Nullable EntityCreateCallback createCallback,
+        @NonNull CleanComponent @NonNull ... components);
 
     /**
      * Queues destruction and marks the entity as pending removal on acceptance.

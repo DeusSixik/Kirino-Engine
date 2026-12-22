@@ -17,19 +17,23 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
 final class FreshWorkloadJobExecutor {
+
     private final JobRegistry jobRegistry;
 
     FreshWorkloadJobExecutor(JobRegistry jobRegistry) {
         this.jobRegistry = jobRegistry;
     }
 
-    public ExecutionHandle executeParallelJob(com.cleanroommc.kirino.ecs.api.EntityManager manager,
-                                              Class<? extends ParallelJob> clazz,
-                                              @Nullable Map<String, Object> externalData,
-                                              Executor executor) {
+    public ExecutionHandle executeParallelJob(
+        com.cleanroommc.kirino.ecs.api.EntityManager manager,
+        Class<? extends ParallelJob> clazz,
+        @Nullable Map<String, Object> externalData,
+        Executor executor) {
+
         if (!(manager instanceof EntityManager entityManager)) {
-            throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation");
+            throw new IllegalArgumentException("Jobs require the built-in ECS entity manager implementation.");
         }
+
         JobDefinition definition = jobRegistry.getDefinition(clazz);
         if (definition == null) {
             throw new IllegalStateException("Parallel job class " + clazz.getName() + " isn't registered.");
@@ -73,6 +77,7 @@ final class FreshWorkloadJobExecutor {
 
                         job.execute(commands, i, archetype.getEntityID(i), threadOrdinal);
                     }
+
                     threadOrdinal++;
                 } else {
                     // run asynchronously
@@ -142,8 +147,10 @@ final class FreshWorkloadJobExecutor {
         }
     }
 
-    private static CompletableFuture<Void> finishExecution(List<CompletableFuture<Void>> futures,
-                                                           EntityManager.ExecutionScope execution) {
+    private static CompletableFuture<Void> finishExecution(
+        List<CompletableFuture<Void>> futures,
+        EntityManager.ExecutionScope execution) {
+
         CompletableFuture<Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             Throwable resultFailure = failure;
@@ -156,6 +163,7 @@ final class FreshWorkloadJobExecutor {
                     resultFailure.addSuppressed(releaseFailure);
                 }
             }
+
             if (resultFailure == null) {
                 result.complete(null);
             } else {

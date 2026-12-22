@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class CallbackFieldReadBenchmark {
+
     private static final String[] MESHLET_ID = {"meshletId"};
     private static final String[] CHUNK_X = {"chunkPosX"};
     private static final String[] CHUNK_Y = {"chunkPosY"};
@@ -43,6 +44,7 @@ public class CallbackFieldReadBenchmark {
         for (ScalarType type : ScalarType.values()) {
             fields.registerFieldType(type.name().toLowerCase(Locale.ROOT), type.clazz, new FieldDef(type));
         }
+
         StructScanningEvent structEvent = new StructScanningEvent();
         structEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.struct");
         for (var plan : StructScanningHelper.scanStructClasses(structEvent, fields)) {
@@ -50,6 +52,7 @@ public class CallbackFieldReadBenchmark {
             structs.registerStructType(plan.structName(), type, plan.memberLayout(), plan.structDef());
             fields.registerFieldType(plan.structName(), type, new FieldDef(plan.structName()));
         }
+
         structs.lock();
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
@@ -60,6 +63,7 @@ public class CallbackFieldReadBenchmark {
             Class<? extends CleanComponent> type = (Class<? extends CleanComponent>) Class.forName(plan.componentClass());
             registry.registerComponent(plan.componentName(), type, plan.memberLayout(), plan.fieldTypeNames());
         }
+
         registry.lock();
         CleanComponent value;
         if (shape.equals("meshlet")) {
@@ -73,6 +77,7 @@ public class CallbackFieldReadBenchmark {
             chunk.chunkPosZ = 3;
             value = chunk;
         }
+
         HeapPool pool = new HeapPool(registry, List.of(value.getClass()), 16);
         pool.addEntity(713, new CleanComponent[]{value});
         context = MethodHolder.context(new EntityManager(registry), pool, 713);
@@ -87,6 +92,7 @@ public class CallbackFieldReadBenchmark {
         if (shape.equals("meshlet")) {
             return context.getComponent(MeshletComponent.class).meshletId;
         }
+
         ChunkComponent chunk = context.getComponent(ChunkComponent.class);
         return chunk.chunkPosX + chunk.chunkPosY + chunk.chunkPosZ;
     }
@@ -96,11 +102,13 @@ public class CallbackFieldReadBenchmark {
         if (shape.equals("meshlet")) {
             return context.getInt(MeshletComponent.class, MESHLET_ID);
         }
+
         return context.getInt(ChunkComponent.class, CHUNK_X) + context.getInt(ChunkComponent.class, CHUNK_Y)
             + context.getInt(ChunkComponent.class, CHUNK_Z);
     }
 
     private static final class MethodHolder {
+
         static final Delegate DELEGATE;
 
         static {
@@ -118,13 +126,18 @@ public class CallbackFieldReadBenchmark {
             }
         }
 
-        static EntityDestroyContext context(EntityManager manager, ArchetypeDataPool pool, int entity) throws Throwable {
+        static EntityDestroyContext context(
+            EntityManager manager,
+            ArchetypeDataPool pool,
+            int entity) throws Throwable {
+
             EntityDestroyContext context = (EntityDestroyContext) DELEGATE.getter.invokeExact(manager);
             DELEGATE.pool.invokeExact(context, pool);
             DELEGATE.entity.invokeExact(context, entity);
             return context;
         }
 
-        record Delegate(MethodHandle getter, MethodHandle pool, MethodHandle entity) {}
+        record Delegate(MethodHandle getter, MethodHandle pool, MethodHandle entity) {
+        }
     }
 }

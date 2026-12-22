@@ -18,10 +18,12 @@ import org.jspecify.annotations.NonNull;
  * execution. Subsequent structural commands do not change that selection.</p>
  */
 public final class EntityQuery {
+
     /**
      * Component classes that every match must contain.
      */
     private final ReferenceSet<Class<? extends CleanComponent>> mustHave;
+
     /**
      * Component classes excluded from all matches.
      */

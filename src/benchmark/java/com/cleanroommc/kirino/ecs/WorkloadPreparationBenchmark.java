@@ -10,9 +10,12 @@ import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.openjdk.jmh.annotations.*;
 
 import java.io.File;
@@ -28,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class WorkloadPreparationBenchmark {
+
     @Param({"sync", "uniform", "mixed", "sparse"})
     public String scenario;
 
@@ -45,19 +49,19 @@ public class WorkloadPreparationBenchmark {
     @Setup
     public void setup() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunch = Launch.minecraftHome;
         try {
             File home = Files.createTempDirectory("kirino-workload-jmh").toFile();
-            homeField.set(null, home);
+            homeField.set(home);
             Launch.minecraftHome = home;
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunch;
         }
+
         FieldRegistry fields = new FieldRegistry(new StructRegistry());
         fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
         fields.lock();
@@ -77,6 +81,7 @@ public class WorkloadPreparationBenchmark {
             value.partition = -1;
             handles[row] = entities.createEntity(value);
         }
+
         entities.flush();
         if (sparse) {
             for (int row = 0; row < rowCount - 1; row++) {
@@ -84,8 +89,10 @@ public class WorkloadPreparationBenchmark {
                     handles[row].tryDestroy();
                 }
             }
+
             entities.flush();
         }
+
         JobRegistry registry = new JobRegistry(components);
         registry.registerParallelJob(Job.class);
         prepared = new JobExecutor(registry);
@@ -100,15 +107,18 @@ public class WorkloadPreparationBenchmark {
             expectedPartitions[row] = partitions.getInt(row);
             partitions.setInt(row, -1);
         }
+
         ExecutionHandle newResult = capturedEstimation();
         newResult.future().join();
         if (newResult.totalThreadCount() != oldResult.totalThreadCount()
             || newResult.async() != oldResult.async()) {
             throw new IllegalStateException("Workload partitions differ.");
         }
+
         if (scenario.equals("sync") && newResult.async()) {
             throw new IllegalStateException("Expected a synchronous workload.");
         }
+
         verify();
         ExecutionHandle reusedResult = reusedEstimation();
         reusedResult.future().join();
@@ -116,6 +126,7 @@ public class WorkloadPreparationBenchmark {
             || reusedResult.async() != oldResult.async()) {
             throw new IllegalStateException("Reused workload partitions differ.");
         }
+
         verify();
     }
 
@@ -140,17 +151,19 @@ public class WorkloadPreparationBenchmark {
         PrimitiveArray partitions = pool.getArray(Value.class, "partition");
         for (int row = 0; row < expectedPartitions.length; row++) {
             if (partitions.getInt(row) != expectedPartitions[row]) {
-                throw new IllegalStateException("Incorrect workload partition at row=" + row + ".");
+                throw new IllegalStateException("Incorrect workload partition at \"row\"=" + row + ".");
             }
         }
     }
 
     public static class Value implements CleanComponent {
+
         public int weight;
         public int partition;
     }
 
     public static class Job implements ParallelJob {
+
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "weight")
         private PrimitiveArray weights;
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "partition")
@@ -158,18 +171,24 @@ public class WorkloadPreparationBenchmark {
         @JobExternalDataQuery
         private int rounds;
 
-        public void query(EntityQuery query) { query.with(Value.class); }
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(Value.class);
+        }
 
+        @Override
         public int estimateWorkload(int row) {
             int weight = weights.getInt(row);
             int mixed = weight;
             for (int round = 0; round < rounds; round++) {
                 mixed = Integer.rotateLeft(mixed ^ 0x9e3779b9, 7) * 0x85ebca6b;
             }
+
             return weight + (mixed & 15);
         }
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             partitions.setInt(row, partition);
         }
     }

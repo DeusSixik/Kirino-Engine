@@ -8,6 +8,7 @@ import com.cleanroommc.kirino.ecs.api.system.ExecutionContainer;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,11 +27,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Timeout(15)
 class FlowBindingApiTest {
+
     @TempDir Path home;
 
     @ParameterizedTest
     @ValueSource(strings = {"legacy", "world", "services"})
-    void builderFactories_bindTheOwnersServicesAndKeepRuntimeEpochChecks(String entry) throws Exception {
+    void builderFactoriesBindTheOwnersServicesAndKeepRuntimeEpochChecks(String entry) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             World world = new World(runtime);
             var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
@@ -56,7 +58,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void shadowedSubclassFields_doNotReplaceTheBoundWorldServicesOrSystemLease() throws Exception {
+    void shadowedSubclassFieldsDoNotReplaceTheBoundWorldServicesOrSystemLease() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home); CleanECSRuntime foreign = runtime.newSession()) {
             World world = new World(runtime);
             world.entityManager = foreign.entityManager;
@@ -77,6 +79,7 @@ class FlowBindingApiTest {
             } finally {
                 external.complete(null);
             }
+
             result.join();
             second.execute();
             assertEquals(2, step.updates.get());
@@ -84,7 +87,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void bindingDoesNotAcquireTheSystemUntilExecution_andManualWorkRemainsProtected() throws Exception {
+    void bindingDoesNotAcquireTheSystemUntilExecutionAndManualWorkRemainsProtected() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             CompletableFuture<Void> external = new CompletableFuture<>();
             ShadowedStep step = new ShadowedStep(runtime, CompletableFuture.completedFuture(null));
@@ -100,7 +103,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void directFactory_queuedFlowRemainsAdmittedAfterObserverCancellationUntilDrain() throws Exception {
+    void directFactoryQueuedFlowRemainsAdmittedAfterObserverCancellationUntilDrain() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             Step step = new Step(runtime);
             var flow = CleanSystem.newSingleFlowBuilder(runtime.entityManager, runtime.jobScheduler, Step.class)
@@ -117,6 +120,7 @@ class FlowBindingApiTest {
                     queue.removeFirst().run();
                 }
             }
+
             assertThrows(CompletionException.class, drained::join);
             assertFalse(flow.isExecuting());
             try {
@@ -129,7 +133,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void replacingBarrierCallback_keepsItsEdgesAndPreviouslyBuiltSnapshots() throws Exception {
+    void replacingBarrierCallbackKeepsItsEdgesAndPreviouslyBuiltSnapshots() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             List<String> events = new ArrayList<>();
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
@@ -145,7 +149,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void failedBuild_doesNotChangeAnExistingSnapshotAndCanBeRepaired() throws Exception {
+    void failedBuildDoesNotChangeAnExistingSnapshotAndCanBeRepaired() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger after = new AtomicInteger();
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
@@ -164,7 +168,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void invalidTransition_doesNotConsumeTheSingleSystemSlot() throws Exception {
+    void invalidTransitionDoesNotConsumeTheSingleSystemSlot() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class);
             assertThrows(NullPointerException.class,
@@ -175,7 +179,7 @@ class FlowBindingApiTest {
     }
 
     @Test
-    void singleFlow_stillRejectsMultipleSystemsOrTheWrongConcreteType() throws Exception {
+    void singleFlowStillRejectsMultipleSystemsOrTheWrongConcreteType() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class);
             assertThrows(IllegalArgumentException.class, () -> builder.addTransition(
@@ -190,7 +194,7 @@ class FlowBindingApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"deadEnd", "unreachable", "startIncoming", "endOutgoing"})
-    void builder_rejectsPathsThatViolateStartAndEndBarriers(String problem) throws Exception {
+    void builderRejectsPathsThatViolateStartAndEndBarriers(String problem) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             var builder = new World(runtime).newSingleFlowBuilder(Step.class)
                 .addTransition(new Step(runtime), SingleFlow.START_NODE, SingleFlow.END_NODE)
@@ -202,21 +206,36 @@ class FlowBindingApiTest {
                 case "endOutgoing" -> builder.addDummyTransition(SingleFlow.END_NODE, "other");
                 default -> throw new AssertionError(problem);
             }
+
             assertThrows(IllegalStateException.class, builder::build);
         }
     }
 
     private static final class World extends CleanWorld {
+
         private EntityManager entityManager;
         private JobScheduler jobScheduler;
-        World(CleanECSRuntime runtime) { super(runtime.entityManager, runtime.jobScheduler); }
-        public void update() { flushECS(); }
+
+        World(CleanECSRuntime runtime) {
+            super(runtime.entityManager, runtime.jobScheduler);
+        }
+
+        @Override
+        public void update() {
+            flushECS();
+        }
     }
 
     private static class Step extends CleanSystem {
+
         final CleanECSRuntime expected;
-        Step(CleanECSRuntime expected) { this.expected = expected; }
-        public void update(EntityManager entities, JobScheduler scheduler) {
+
+        Step(CleanECSRuntime expected) {
+            this.expected = expected;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
             assertSame(expected.entityManager, entities);
             assertSame(expected.jobScheduler, scheduler);
             execution.updateExecutions(scheduler.executeParallelJob(entities,
@@ -225,18 +244,25 @@ class FlowBindingApiTest {
     }
 
     private static final class ShadowedStep extends Step {
+
         private final ExecutionContainer execution = null;
         final CompletableFuture<Void> external;
         final AtomicInteger updates = new AtomicInteger();
+
         ShadowedStep(CleanECSRuntime runtime, CompletableFuture<Void> external) {
             super(runtime);
             this.external = external;
         }
-        public void update(EntityManager entities, JobScheduler scheduler) {
+
+        @Override
+        public void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
             super.update(entities, scheduler);
             register(external);
             updates.incrementAndGet();
         }
-        void register(CompletableFuture<Void> work) { super.execution.updateExecutions(new CompletableFuture[]{work}); }
+
+        void register(CompletableFuture<Void> work) {
+            super.execution.updateExecutions(new CompletableFuture[]{work});
+        }
     }
 }

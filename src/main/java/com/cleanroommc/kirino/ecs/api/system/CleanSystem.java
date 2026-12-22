@@ -1,11 +1,10 @@
 package com.cleanroommc.kirino.ecs.api.system;
 
-import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
+import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
+import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
@@ -23,6 +22,7 @@ import java.util.function.Function;
  * {@link #update(EntityManager, JobScheduler)} outside a flow.</p>
  */
 public abstract class CleanSystem {
+
     /**
      * Registers external work associated with this system's update.
      */
@@ -52,7 +52,9 @@ public abstract class CleanSystem {
      */
     @NonNull
     public static <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(
-        @NonNull EntityManager entityManager, @NonNull JobScheduler jobScheduler, @NonNull Class<T> type) {
+        @NonNull EntityManager entityManager,
+        @NonNull JobScheduler jobScheduler,
+        @NonNull Class<T> type) {
 
         Preconditions.checkNotNull(entityManager);
         Preconditions.checkNotNull(jobScheduler);
@@ -62,6 +64,7 @@ public abstract class CleanSystem {
     }
 
     private static final class MethodHolder {
+
         private static final Function<CleanSystem, Object> STATE = system -> system.execution.state();
         private static final MethodHandle FACTORY;
 
@@ -77,7 +80,10 @@ public abstract class CleanSystem {
 
         @SuppressWarnings("unchecked")
         static <T extends CleanSystem> SystemExeFlowGraph.Builder<SingleFlow<T>> newBuilder(
-            EntityManager entities, JobScheduler scheduler, Class<T> type) {
+            EntityManager entities,
+            JobScheduler scheduler,
+            Class<T> type) {
+
             try {
                 return (SystemExeFlowGraph.Builder<SingleFlow<T>>) FACTORY.invokeExact(entities, scheduler, (Class) type, STATE);
             } catch (Throwable failure) {

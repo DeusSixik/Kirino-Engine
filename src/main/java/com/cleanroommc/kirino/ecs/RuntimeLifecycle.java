@@ -16,14 +16,17 @@ import java.util.concurrent.CompletableFuture;
  * monitor so synchronous observer actions run outside that lock.</p>
  */
 final class RuntimeLifecycle {
+
     private static final ThreadLocal<Lease> CURRENT = new ThreadLocal<>();
     private static final ThreadLocal<List<Lease>> ANCESTORS = new ThreadLocal<>();
     private final EntityManager manager;
+
     /**
      * Accepted leases that have not retired. Guarded by the manager monitor.
      */
     private final List<Lease> active = new ObjectArrayList<>();
     private CleanECSRuntime.State state = CleanECSRuntime.State.RUNNING;
+
     /**
      * Generation checked by bound flows. A successful reset advances it without wrapping.
      */
@@ -74,6 +77,7 @@ final class RuntimeLifecycle {
         synchronized (manager) {
             requireRunning();
             Preconditions.checkState(expectedEpoch == epoch, "This execution belongs to an expired runtime epoch.");
+
             Lease lease = new Lease();
             active.add(lease);
             return lease;
@@ -99,6 +103,7 @@ final class RuntimeLifecycle {
             if (stop != null) {
                 return stop;
             }
+
             state = CleanECSRuntime.State.QUIESCING;
             stop = result = new Stop();
             complete = active.isEmpty();
@@ -106,9 +111,11 @@ final class RuntimeLifecycle {
                 state = CleanECSRuntime.State.QUIESCENT;
             }
         }
+
         if (complete) {
             result.completion.complete(null);
         }
+
         return result;
     }
 
@@ -123,6 +130,7 @@ final class RuntimeLifecycle {
         Lease current = CURRENT.get();
         Preconditions.checkState(current == null || current.owner() != this,
             "Cannot wait for runtime shutdown from its own execution.");
+
         List<Lease> ancestors = ANCESTORS.get();
         if (ancestors != null) {
             for (Lease ancestor : ancestors) {
@@ -130,12 +138,14 @@ final class RuntimeLifecycle {
                     "Cannot wait for runtime shutdown from a nested execution.");
             }
         }
+
         Stop expected = beginStop();
         expected.completion.handle((unused, failure) -> null).join();
         Throwable failure;
         synchronized (manager) {
             manager.requireLifecycleAccess();
             Preconditions.checkState(stop == expected, "The runtime lifecycle changed while waiting for shutdown.");
+
             if (!expected.cleaned) {
                 boolean canReset = reset && epoch != Long.MAX_VALUE;
                 Throwable cleanupFailure = manager.clearEntities(canReset);
@@ -143,11 +153,13 @@ final class RuntimeLifecycle {
                     cleanupFailure = ExecutionFailures.merge(cleanupFailure,
                         new IllegalStateException("The runtime epoch is exhausted."));
                 }
+
                 try {
                     clearScratch.run();
                 } catch (Throwable scratchFailure) {
                     cleanupFailure = ExecutionFailures.merge(cleanupFailure, scratchFailure);
                 }
+
                 expected.failure = ExecutionFailures.merge(expected.failure, cleanupFailure);
                 expected.cleaned = true;
                 state = CleanECSRuntime.State.CLOSED;
@@ -159,8 +171,10 @@ final class RuntimeLifecycle {
             } else {
                 Preconditions.checkState(!reset, "A closed runtime cannot be reset.");
             }
+
             failure = expected.failure;
         }
+
         if (failure != null) {
             ExecutionFailures.rethrow(failure);
         }
@@ -178,6 +192,7 @@ final class RuntimeLifecycle {
                 }
             }
         }
+
         if (completed != null) {
             if (completed.failure == null) {
                 completed.completion.complete(null);
@@ -191,6 +206,7 @@ final class RuntimeLifecycle {
      * Tracks preparation and actual completion for one accepted job or flow.
      */
     final class Lease {
+
         final CompletableFuture<Void> completion = new CompletableFuture<>();
         private boolean prepared;
         private boolean finished;
@@ -210,8 +226,10 @@ final class RuntimeLifecycle {
                     ancestors = new ArrayList<>();
                     ANCESTORS.set(ancestors);
                 }
+
                 ancestors.add(previous);
             }
+
             CURRENT.set(this);
             return previous;
         }
@@ -225,6 +243,7 @@ final class RuntimeLifecycle {
                 if (ancestors.isEmpty()) {
                     ANCESTORS.remove();
                 }
+
                 CURRENT.set(previous);
             }
         }
@@ -242,11 +261,13 @@ final class RuntimeLifecycle {
             synchronized (manager) {
                 followed = true;
             }
+
             actual.whenComplete((unused, error) -> {
                 synchronized (manager) {
                     failure = ExecutionFailures.merge(failure, error);
                     finished = true;
                 }
+
                 retireIfReady();
             });
         }
@@ -259,6 +280,7 @@ final class RuntimeLifecycle {
                     finished = true;
                 }
             }
+
             retireIfReady();
         }
 
@@ -267,8 +289,10 @@ final class RuntimeLifecycle {
                 if (!prepared || !finished || retired) {
                     return;
                 }
+
                 retired = true;
             }
+
             RuntimeLifecycle.this.retired(this);
             if (failure == null) {
                 completion.complete(null);
@@ -279,6 +303,7 @@ final class RuntimeLifecycle {
     }
 
     private static final class Stop {
+
         final CompletableFuture<Void> completion = new CompletableFuture<>();
         Throwable failure;
         boolean cleaned;

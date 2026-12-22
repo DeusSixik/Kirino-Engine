@@ -9,10 +9,14 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PoolRowsTest {
+
     @Test
-    void tailCollapse_unlinksMiddleAndHead_preservesRemainingLifoOrder() {
+    void tailCollapseUnlinksMiddleAndHeadPreservesRemainingLifoOrder() {
         PoolRows rows = new PoolRows(8);
-        for (int row = 0; row < 8; row++) rows.occupy(rows.nextRow());
+        for (int row = 0; row < 8; row++) {
+            rows.occupy(rows.nextRow());
+        }
+
         rows.release(5);
         rows.release(1);
         rows.release(3);
@@ -34,7 +38,7 @@ class PoolRowsTest {
     }
 
     @Test
-    void randomReuseAndTailCollapse_matchesListModelWithoutChangingLiveRows() {
+    void randomReuseAndTailCollapseMatchesListModelWithoutChangingLiveRows() {
         int capacity = 127;
         PoolRows rows = new PoolRows(capacity);
         boolean[] live = new boolean[capacity];
@@ -52,7 +56,9 @@ class PoolRowsTest {
                 count++;
             } else {
                 int row;
-                do { row = random.nextInt(limit); } while (!live[row]);
+                do {
+                    row = random.nextInt(limit);
+                } while (!live[row]);
                 live[row] = false;
                 if (row == limit - 1) {
                     limit--;
@@ -63,9 +69,11 @@ class PoolRowsTest {
                 } else {
                     holes.add(row);
                 }
+
                 rows.release(row);
                 count--;
             }
+
             assertEquals(limit, rows.limit);
             assertEquals(holes.isEmpty() ? limit : holes.getLast(), rows.nextRow());
             for (int row = 0; row < capacity; row++) {

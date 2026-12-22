@@ -1,7 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.google.common.base.Preconditions;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
+import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;
@@ -10,6 +10,7 @@ import java.util.List;
  * Snapshots Java field names in the order used by schema definitions and access handles.
  */
 class MemberLayout {
+
     /**
      * Ordered names for this layout. Treat the backing array as read-only.
      */
@@ -23,6 +24,7 @@ class MemberLayout {
      */
     public MemberLayout(@NonNull List<@NonNull String> fieldNames) {
         Preconditions.checkNotNull(fieldNames);
+
         for (String fieldName : fieldNames) {
             Preconditions.checkNotNull(fieldName);
         }
@@ -38,6 +40,7 @@ class MemberLayout {
      */
     public MemberLayout(@NonNull String @NonNull ... fieldNames) {
         Preconditions.checkNotNull(fieldNames);
+
         for (String fieldName : fieldNames) {
             Preconditions.checkNotNull(fieldName);
         }

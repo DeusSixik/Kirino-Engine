@@ -23,6 +23,7 @@ import java.util.concurrent.Executor;
  * {@link com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray} for column lifetime.</p>
  */
 public final class JobScheduler {
+
     private final Object executor;
 
     private JobScheduler(Object executor) {
@@ -37,6 +38,7 @@ public final class JobScheduler {
      * @param async            Whether any partition was submitted to the executor.
      */
     public record ExecutionHandle(@NonNull CompletableFuture<Void> future, int totalThreadCount, boolean async) {
+
         /**
          * Creates a handle for an execution with a completion future.
          *
@@ -73,10 +75,12 @@ public final class JobScheduler {
      * @throws IllegalStateException    If the session cannot admit work or the job is unregistered.
      */
     @NonNull
-    public ExecutionHandle executeParallelJob(@NonNull EntityManager entityManager,
-                                              @NonNull Class<? extends ParallelJob> job,
-                                              @Nullable Map<@NonNull String, @Nullable Object> externalData,
-                                              @NonNull Executor workers) {
+    public ExecutionHandle executeParallelJob(
+        @NonNull EntityManager entityManager,
+        @NonNull Class<? extends ParallelJob> job,
+        @Nullable Map<@NonNull String, @Nullable Object> externalData,
+        @NonNull Executor workers) {
+
         Preconditions.checkNotNull(entityManager);
         Preconditions.checkNotNull(job);
         Preconditions.checkNotNull(workers);
@@ -85,6 +89,7 @@ public final class JobScheduler {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {
@@ -99,8 +104,13 @@ public final class JobScheduler {
             }
         }
 
-        private static ExecutionHandle execute(Object executor, EntityManager entities, Class<? extends ParallelJob> job,
-                                               Map<String, Object> externalData, Executor workers) {
+        private static ExecutionHandle execute(
+            Object executor,
+            EntityManager entities,
+            Class<? extends ParallelJob> job,
+            Map<String, Object> externalData,
+            Executor workers) {
+
             try {
                 return (ExecutionHandle) DELEGATE.execute.invokeExact(executor, entities, job, externalData, workers);
             } catch (Throwable failure) {

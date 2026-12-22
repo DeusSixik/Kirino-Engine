@@ -7,6 +7,7 @@ import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,10 +20,11 @@ import java.util.concurrent.RejectedExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FlowApiTest {
+
     @TempDir Path home;
 
     @Test
-    void flowFromExternalPackage_runsRegisteredJobBetweenBarrierCallbacks() throws Exception {
+    void flowFromExternalPackageRunsRegisteredJobBetweenBarrierCallbacks() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         World world = new World(runtime);
         var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
@@ -46,7 +48,7 @@ class FlowApiTest {
     }
 
     @Test
-    void asyncExecution_blocksReentryUntilTaskCompletesAndCanBeReused() throws Exception {
+    void asyncExecutionBlocksReentryUntilTaskCompletesAndCanBeReused() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         World world = new World(runtime);
         var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
@@ -63,6 +65,7 @@ class FlowApiTest {
         while (!pending.isEmpty()) {
             pending.removeFirst().run();
         }
+
         completion.join();
         assertFalse(flow.isExecuting());
         assertEquals(List.of("system"), events);
@@ -72,7 +75,7 @@ class FlowApiTest {
     }
 
     @Test
-    void builderReuse_changedCallbacksDoNotMutatePreviouslyBuiltFlow() throws Exception {
+    void builderReuseChangedCallbacksDoNotMutatePreviouslyBuiltFlow() throws Exception {
         World world = new World(RuntimeApiTest.runtime(home));
         List<String> events = new ArrayList<>();
         RecordingSystem system = new RecordingSystem(events);
@@ -94,13 +97,15 @@ class FlowApiTest {
     }
 
     @Test
-    void executorRejection_releasesExecutionStateBeforeNextRun() throws Exception {
+    void executorRejectionReleasesExecutionStateBeforeNextRun() throws Exception {
         World world = new World(RuntimeApiTest.runtime(home));
         List<String> events = new ArrayList<>();
         var flow = simpleFlow(world, new RecordingSystem(events));
         RejectedExecutionException rejected = new RejectedExecutionException("test rejection");
         assertSame(rejected, assertThrows(RejectedExecutionException.class,
-            () -> flow.executeAsync(task -> { throw rejected; })));
+            () -> flow.executeAsync(task -> {
+                throw rejected;
+            })));
         assertFalse(flow.isExecuting());
         assertTrue(events.isEmpty());
         flow.execute();
@@ -108,7 +113,7 @@ class FlowApiTest {
     }
 
     @Test
-    void systemFailure_propagatesAndSkipsSuccessCallback() throws Exception {
+    void systemFailurePropagatesAndSkipsSuccessCallback() throws Exception {
         World world = new World(RuntimeApiTest.runtime(home));
         IllegalStateException failure = new IllegalStateException("test system failure");
         List<String> events = new ArrayList<>();
@@ -131,7 +136,7 @@ class FlowApiTest {
     }
 
     @Test
-    void invalidBuilder_missingSystemOrCycleIsRejectedThroughPublicInterface() throws Exception {
+    void invalidBuilderMissingSystemOrCycleIsRejectedThroughPublicInterface() throws Exception {
         World world = new World(RuntimeApiTest.runtime(home));
         assertThrows(IllegalStateException.class, () -> SingleFlow.newBuilder(world, RecordingSystem.class).build());
         var builder = SingleFlow.newBuilder(world, RecordingSystem.class)
@@ -143,12 +148,14 @@ class FlowApiTest {
     }
 
     @Test
-    void failureCallbackWrappingPrimary_doesNotReplaceItOrCreateCircularSuppression() throws Exception {
+    void failureCallbackWrappingPrimaryDoesNotReplaceItOrCreateCircularSuppression() throws Exception {
         World world = new World(RuntimeApiTest.runtime(home));
         IllegalStateException primary = new IllegalStateException("system");
         var flow = SingleFlow.newBuilder(world, FailingSystem.class)
             .addTransition(new FailingSystem(primary), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
-            .setFailureCallback(cause -> { throw new RuntimeException("observer", cause); }).build();
+            .setFailureCallback(cause -> {
+                throw new RuntimeException("observer", cause);
+            }).build();
         assertSame(primary, assertThrows(IllegalStateException.class, flow::execute));
         assertEquals(0, primary.getSuppressed().length);
     }
@@ -159,14 +166,27 @@ class FlowApiTest {
     }
 
     private static final class World extends CleanWorld {
-        World(CleanECSRuntime runtime) { super(runtime.entityManager, runtime.jobScheduler); }
-        @Override public void update() { flushECS(); }
+
+        World(CleanECSRuntime runtime) {
+            super(runtime.entityManager, runtime.jobScheduler);
+        }
+
+        @Override
+        public void update() {
+            flushECS();
+        }
     }
 
     private static final class RecordingSystem extends CleanSystem {
+
         private final List<String> events;
-        RecordingSystem(List<String> events) { this.events = events; }
-        @Override public void update(EntityManager entities, JobScheduler scheduler) {
+
+        RecordingSystem(List<String> events) {
+            this.events = events;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
             events.add("system");
             execution.updateExecutions(scheduler.executeParallelJob(entities,
                 RuntimeApiTest.IncrementJob.class, null, Runnable::run));
@@ -174,8 +194,16 @@ class FlowApiTest {
     }
 
     private static final class FailingSystem extends CleanSystem {
+
         private final IllegalStateException failure;
-        FailingSystem(IllegalStateException failure) { this.failure = failure; }
-        @Override public void update(EntityManager entities, JobScheduler scheduler) { throw failure; }
+
+        FailingSystem(IllegalStateException failure) {
+            this.failure = failure;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
+            throw failure;
+        }
     }
 }

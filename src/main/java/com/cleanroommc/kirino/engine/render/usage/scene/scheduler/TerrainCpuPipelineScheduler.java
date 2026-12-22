@@ -19,6 +19,7 @@ import java.util.function.IntConsumer;
 public final class TerrainCpuPipelineScheduler implements UpdateScheduler {
 
     public static class UpdateHint {
+
         public boolean cameraMoved;
         public boolean renderDisChanged;
         public boolean newWorld;
@@ -49,9 +50,14 @@ public final class TerrainCpuPipelineScheduler implements UpdateScheduler {
             chunkMeshletGenSystem.getSystem()::setLod, systemFlowExecutor);
     }
 
-    TerrainCpuPipelineScheduler(TerrainCpuPipelineFSM terrainFsm, SystemExeFlowGraph chunkPrioritizationSystem,
-                                SystemExeFlowGraph meshletDestroySystem, SystemExeFlowGraph chunkMeshletGenSystem,
-                                IntConsumer setLod, Executor systemFlowExecutor) {
+    TerrainCpuPipelineScheduler(
+        TerrainCpuPipelineFSM terrainFsm,
+        SystemExeFlowGraph chunkPrioritizationSystem,
+        SystemExeFlowGraph meshletDestroySystem,
+        SystemExeFlowGraph chunkMeshletGenSystem,
+        IntConsumer setLod,
+        Executor systemFlowExecutor) {
+
         this.terrainFsm = terrainFsm;
         this.chunkPrioritizationSystem = chunkPrioritizationSystem;
         this.meshletDestroySystem = meshletDestroySystem;
@@ -142,9 +148,11 @@ public final class TerrainCpuPipelineScheduler implements UpdateScheduler {
         while (cause instanceof CompletionException && cause.getCause() != null) {
             cause = cause.getCause();
         }
+
         if (failure == null) {
             failure = cause;
         }
+
         Throwables.throwIfUnchecked(failure);
         return new CompletionException(failure);
     }

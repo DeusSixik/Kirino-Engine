@@ -14,6 +14,7 @@ import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,10 +38,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Timeout(15)
 class RuntimeLifecycleApiTest {
+
     @TempDir Path home;
 
     @Test
-    void close_discardsPendingCommandsAndDestroysCommittedEntitiesExactlyOnce() throws Exception {
+    void closeDiscardsPendingCommandsAndDestroysCommittedEntitiesExactlyOnce() throws Exception {
         CleanECSRuntime runtime = runtime();
         AtomicInteger creates = new AtomicInteger();
         AtomicInteger destroys = new AtomicInteger();
@@ -67,7 +69,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void reset_invalidatesOldHandlesAndFlowsAndPreservesRegistrations() throws Exception {
+    void resetInvalidatesOldHandlesAndFlowsAndPreservesRegistrations() throws Exception {
         CleanECSRuntime runtime = runtime();
         var old = runtime.entityManager.createEntity(value(1));
         runtime.entityManager.flush();
@@ -98,7 +100,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void quiesce_ignoresObserverCancellationAndLetsAcceptedWritersFinish() throws Exception {
+    void quiesceIgnoresObserverCancellationAndLetsAcceptedWritersFinish() throws Exception {
         CleanECSRuntime runtime = runtime();
         QueueExecutor workers = new QueueExecutor();
         AtomicInteger destroys = new AtomicInteger();
@@ -108,6 +110,7 @@ class RuntimeLifecycleApiTest {
                 destroys.incrementAndGet();
             }, null, value(0));
         }
+
         runtime.entityManager.flush();
         Probe probe = new Probe();
         AtomicInteger pendingCreates = new AtomicInteger();
@@ -136,7 +139,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void queuedFlow_isCountedAndFailsBeforeCallingUserCodeAfterStop() throws Exception {
+    void queuedFlowIsCountedAndFailsBeforeCallingUserCodeAfterStop() throws Exception {
         CleanECSRuntime runtime = runtime();
         QueueExecutor queue = new QueueExecutor();
         AtomicInteger updates = new AtomicInteger();
@@ -160,11 +163,12 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void quiesce_waitsForExternalSystemWorkAndTerminalCallback() throws Exception {
+    void quiesceWaitsForExternalSystemWorkAndTerminalCallback() throws Exception {
         CleanECSRuntime runtime = runtime();
         CompletableFuture<Void> external = new CompletableFuture<>();
         AtomicInteger failures = new AtomicInteger();
-        System system = new System(() -> {});
+        System system = new System(() -> {
+        });
         system.external = external;
         var graph = SingleFlow.newBuilder(new World(runtime), System.class)
             .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
@@ -180,7 +184,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void close_waitsForJobsAndRunsDestroyCallbacksOnClosingThread() throws Exception {
+    void closeWaitsForJobsAndRunsDestroyCallbacksOnClosingThread() throws Exception {
         CleanECSRuntime runtime = runtime();
         CountDownLatch entered = new CountDownLatch(2);
         CountDownLatch release = new CountDownLatch(1);
@@ -192,6 +196,7 @@ class RuntimeLifecycleApiTest {
                 destroys.incrementAndGet();
             }, null, value(0));
         }
+
         runtime.entityManager.flush();
         var workers = Executors.newFixedThreadPool(2);
         var closer = Executors.newSingleThreadExecutor();
@@ -225,7 +230,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void ownExecution_cannotSynchronouslyCloseOrResetItsRuntime() throws Exception {
+    void ownExecutionCannotSynchronouslyCloseOrResetItsRuntime() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         Probe probe = new Probe();
@@ -237,14 +242,15 @@ class RuntimeLifecycleApiTest {
         launch(runtime, Runnable::run, probe).future().join();
         flow(runtime, new System(probe.action)).execute();
         var graph = SingleFlow.newBuilder(new World(runtime), System.class)
-            .addTransition(new System(() -> {}), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
+            .addTransition(new System(() -> {
+            }), SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE)
             .setFinishCallback(probe.action).build();
         graph.execute();
         runtime.close();
     }
 
     @Test
-    void entityCallback_cannotStartLifecycleTransitionDuringCommit() throws Exception {
+    void entityCallbackCannotStartLifecycleTransitionDuringCommit() throws Exception {
         CleanECSRuntime runtime = runtime();
         runtime.entityManager.createEntity(null, context -> {
             assertThrows(IllegalStateException.class, runtime::quiesce);
@@ -257,7 +263,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void completionObserver_canCloseRuntimeWithoutWaitingForItsOwnLease() throws Exception {
+    void completionObserverCanCloseRuntimeWithoutWaitingForItsOwnLease() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         QueueExecutor queue = new QueueExecutor();
@@ -268,17 +274,18 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void flowCompletionObserver_canCloseRuntime() throws Exception {
+    void flowCompletionObserverCanCloseRuntime() throws Exception {
         CleanECSRuntime runtime = runtime();
         QueueExecutor queue = new QueueExecutor();
-        var result = flow(runtime, new System(() -> {})).executeAsync(queue).thenRun(runtime::close);
+        var result = flow(runtime, new System(() -> {
+        })).executeAsync(queue).thenRun(runtime::close);
         queue.drain();
         result.join();
         assertEquals(CLOSED, runtime.state());
     }
 
     @Test
-    void cleanupErrors_areAggregatedAllEntitiesAreReleasedAndCallbacksAreNotReplayed() throws Exception {
+    void cleanupErrorsAreAggregatedAllEntitiesAreReleasedAndCallbacksAreNotReplayed() throws Exception {
         CleanECSRuntime runtime = runtime();
         IllegalStateException first = new IllegalStateException("first cleanup");
         AssertionError second = new AssertionError("second cleanup");
@@ -301,13 +308,15 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void failedJobsDuringDrain_areReportedWhileSuccessfulResetCreatesEmptyEpoch() throws Exception {
+    void failedJobsDuringDrainAreReportedWhileSuccessfulResetCreatesEmptyEpoch() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         QueueExecutor workers = new QueueExecutor();
         Probe probe = new Probe();
         IllegalArgumentException error = new IllegalArgumentException("worker");
-        probe.action = () -> { throw error; };
+        probe.action = () -> {
+            throw error;
+        };
         launch(runtime, workers, probe);
         var drained = runtime.quiesce();
         workers.drain();
@@ -321,7 +330,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void failedCommit_canBeResetWithoutReplayingUncommittedCallbacks() throws Exception {
+    void failedCommitCanBeResetWithoutReplayingUncommittedCallbacks() throws Exception {
         CleanECSRuntime runtime = runtime();
         AtomicInteger creates = new AtomicInteger();
         var old = runtime.entityManager.createEntity(null, context -> {
@@ -340,9 +349,11 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void cleanupFailureDuringReset_keepsRuntimeClosed() throws Exception {
+    void cleanupFailureDuringResetKeepsRuntimeClosed() throws Exception {
         CleanECSRuntime runtime = runtime();
-        runtime.entityManager.createEntity(context -> { throw new IllegalStateException("cleanup"); }, null, value(1));
+        runtime.entityManager.createEntity(context -> {
+            throw new IllegalStateException("cleanup");
+        }, null, value(1));
         runtime.entityManager.flush();
         assertThrows(IllegalStateException.class, runtime::reset);
         assertEquals(CLOSED, runtime.state());
@@ -350,7 +361,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void destroyCallbackThatAlreadyFailedDuringFlush_isNotReplayedByReset() throws Exception {
+    void destroyCallbackThatAlreadyFailedDuringFlushIsNotReplayedByReset() throws Exception {
         CleanECSRuntime runtime = runtime();
         AtomicInteger calls = new AtomicInteger();
         var handle = runtime.entityManager.createEntity(context -> {
@@ -368,7 +379,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void nestedRuntimeExecution_cannotWaitForItsOuterRuntime() throws Exception {
+    void nestedRuntimeExecutionCannotWaitForItsOuterRuntime() throws Exception {
         CleanECSRuntime outer = runtime();
         CleanECSRuntime inner = runtime();
         var innerFlow = flow(inner, new System(() -> {
@@ -384,14 +395,16 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void overlappingJobAndFlowFailures_areAggregatedWithoutCircularSuppression() throws Exception {
+    void overlappingJobAndFlowFailuresAreAggregatedWithoutCircularSuppression() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         QueueExecutor workers = new QueueExecutor();
         IllegalStateException systemFailure = new IllegalStateException("system");
         IllegalArgumentException jobFailure = new IllegalArgumentException("job");
         Probe probe = new Probe();
-        probe.action = () -> { throw jobFailure; };
+        probe.action = () -> {
+            throw jobFailure;
+        };
         var graph = flow(runtime, new System(() -> {
             launch(runtime, workers, probe);
             throw systemFailure;
@@ -407,7 +420,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void partialSubmissionRejection_isDrainedWithoutReturnedHandle() throws Exception {
+    void partialSubmissionRejectionIsDrainedWithoutReturnedHandle() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         QueueExecutor queue = new QueueExecutor();
@@ -429,16 +442,19 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void rejectedInitialFlowSubmission_releasesRuntimeAdmission() throws Exception {
+    void rejectedInitialFlowSubmissionReleasesRuntimeAdmission() throws Exception {
         CleanECSRuntime runtime = runtime();
-        var graph = flow(runtime, new System(() -> {}));
-        assertThrows(RejectedExecutionException.class, () -> graph.executeAsync(task -> { throw new RejectedExecutionException(); }));
+        var graph = flow(runtime, new System(() -> {
+        }));
+        assertThrows(RejectedExecutionException.class, () -> graph.executeAsync(task -> {
+            throw new RejectedExecutionException();
+        }));
         assertTrue(runtime.quiesce().isDone());
         runtime.close();
     }
 
     @Test
-    void runtimeScheduler_rejectsForeignManagerBeforeCallingUserJobCode() throws Exception {
+    void runtimeSchedulerRejectsForeignManagerBeforeCallingUserJobCode() throws Exception {
         CleanECSRuntime first = runtime();
         CleanECSRuntime second = runtime();
         assertThrows(IllegalArgumentException.class, () -> first.jobScheduler.executeParallelJob(
@@ -448,7 +464,7 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
-    void preparationBeforeScopeAcquisition_isStillIncludedInQuiescence() throws Exception {
+    void preparationBeforeScopeAcquisitionIsStillIncludedInQuiescence() throws Exception {
         CleanECSRuntime runtime = runtime();
         CountDownLatch queryEntered = new CountDownLatch(1);
         CountDownLatch releaseQuery = new CountDownLatch(1);
@@ -473,14 +489,15 @@ class RuntimeLifecycleApiTest {
             assertEquals(CLOSED, runtime.state());
         } finally {
             releaseQuery.countDown();
-            BlockingQueryJob.action = () -> {};
+            BlockingQueryJob.action = () -> {
+            };
             submitter.shutdownNow();
             assertTrue(submitter.awaitTermination(5, TimeUnit.SECONDS));
         }
     }
 
     @Test
-    void concurrentClose_callsCleanUpEachEntityOnce() throws Exception {
+    void concurrentCloseCallsCleanUpEachEntityOnce() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
         QueueExecutor workers = new QueueExecutor();
@@ -488,8 +505,14 @@ class RuntimeLifecycleApiTest {
         var closers = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         try {
-            var first = closers.submit(() -> { ready.countDown(); runtime.close(); });
-            var second = closers.submit(() -> { ready.countDown(); runtime.close(); });
+            var first = closers.submit(() -> {
+                ready.countDown();
+                runtime.close();
+            });
+            var second = closers.submit(() -> {
+                ready.countDown();
+                runtime.close();
+            });
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             assertFalse(first.isDone());
             assertFalse(second.isDone());
@@ -540,22 +563,48 @@ class RuntimeLifecycleApiTest {
     }
 
     private static final class QueueExecutor implements Executor {
+
         final ArrayDeque<Runnable> tasks = new ArrayDeque<>();
-        @Override public void execute(Runnable task) { tasks.addLast(task); }
-        void runNext() { tasks.removeFirst().run(); }
-        void drain() { while (!tasks.isEmpty()) { runNext(); } }
+
+        @Override
+        public void execute(Runnable task) {
+            tasks.addLast(task);
+        }
+
+        void runNext() {
+            tasks.removeFirst().run();
+        }
+
+        void drain() {
+            while (!tasks.isEmpty()) {
+                runNext();
+            }
+        }
     }
 
     private static final class World extends CleanWorld {
-        World(CleanECSRuntime runtime) { super(runtime.entityManager, runtime.jobScheduler); }
-        @Override public void update() { flushECS(); }
+
+        World(CleanECSRuntime runtime) {
+            super(runtime.entityManager, runtime.jobScheduler);
+        }
+
+        @Override
+        public void update() {
+            flushECS();
+        }
     }
 
     private static final class System extends CleanSystem {
+
         final Runnable action;
         CompletableFuture<Void> external;
-        System(Runnable action) { this.action = action; }
-        @Override public void update(EntityManager manager, JobScheduler scheduler) {
+
+        System(Runnable action) {
+            this.action = action;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager manager, @NonNull JobScheduler scheduler) {
             action.run();
             if (external != null) {
                 execution.updateExecutions(new CompletableFuture[]{external});
@@ -564,17 +613,29 @@ class RuntimeLifecycleApiTest {
     }
 
     public static final class Probe {
+
         final AtomicReference<EntityCommands> commands = new AtomicReference<>();
-        Runnable action = () -> {};
+        Runnable action = () -> {
+        };
     }
 
     public static class Job implements ParallelJob {
+
         @JobDataQuery(componentClass = RuntimeApiTest.Value.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobExternalDataQuery private Probe probe;
-        @Override public void query(EntityQuery query) { query.with(RuntimeApiTest.Value.class); }
-        @Override public int estimateWorkload(int index) { return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread; }
-        @Override public void execute(EntityCommands commands, int index, int entityID, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(RuntimeApiTest.Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int index, int entityID, int ordinal) {
             probe.commands.set(commands);
             probe.action.run();
             values.setInt(index, values.getInt(index) + 1);
@@ -582,8 +643,12 @@ class RuntimeLifecycleApiTest {
     }
 
     public static class BlockingQueryJob extends RuntimeApiTest.IncrementJob {
-        static volatile Runnable action = () -> {};
-        @Override public void query(EntityQuery query) {
+
+        static volatile Runnable action = () -> {
+        };
+
+        @Override
+        public void query(@NonNull EntityQuery query) {
             action.run();
             super.query(query);
         }

@@ -18,6 +18,7 @@ import java.util.concurrent.RejectedExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshletGpuPipelineSchedulerTest {
+
     @TempDir Path home;
     private DebugDataHandle<?> previousTimeline;
 
@@ -28,10 +29,12 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @AfterEach
-    void restore() throws Throwable { RendererTestSupport.setTimeline(previousTimeline); }
+    void restore() throws Throwable {
+        RendererTestSupport.setTimeline(previousTimeline);
+    }
 
     @Test
-    void pendingWrite_isNotPublishedEvenWhenFlowReportsNotExecuting() throws Throwable {
+    void pendingWriteIsNotPublishedEvenWhenFlowReportsNotExecuting() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         fixture.update();
@@ -49,7 +52,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void failedWrite_isReportedEvenWhileShaderRunsAndNeverPublishesOrRetries() throws Throwable {
+    void failedWriteIsReportedEvenWhileShaderRunsAndNeverPublishesOrRetries() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         fixture.compute.running = true;
@@ -68,7 +71,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void cancelledWrite_isNotSuccessfulCompletion() throws Throwable {
+    void cancelledWriteIsNotSuccessfulCompletion() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         fixture.flow.current().cancel(false);
@@ -80,7 +83,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void initialExecutorRejection_doesNotReplayBeginWriting() throws Throwable {
+    void initialExecutorRejectionDoesNotReplayBeginWriting() throws Throwable {
         Fixture fixture = new Fixture();
         RejectedExecutionException failure = new RejectedExecutionException("executor stopped");
         fixture.flow.launchFailure = failure;
@@ -94,7 +97,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void failedFinishWriting_doesNotRepeatPartiallyAppliedPublication() throws Throwable {
+    void failedFinishWritingDoesNotRepeatPartiallyAppliedPublication() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         AssertionError failure = new AssertionError("finish failed");
@@ -107,7 +110,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void secondWrite_requiresItsOwnSuccessAndCannotReuseFirstResult() throws Throwable {
+    void secondWriteRequiresItsOwnSuccessAndCannotReuseFirstResult() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         fixture.flow.current().complete(null);
@@ -128,7 +131,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void writingWithoutOwnedFlowResult_isRejectedInsteadOfPublished() throws Throwable {
+    void writingWithoutOwnedFlowResultIsRejectedInsteadOfPublished() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.registry.writing = true;
         fixture.registry.changes = false;
@@ -139,7 +142,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     @Test
-    void idleFinishPath_alsoWaitsForItsOwnSuccessfulResult() throws Throwable {
+    void idleFinishPathAlsoWaitsForItsOwnSuccessfulResult() throws Throwable {
         Fixture fixture = new Fixture();
         fixture.update();
         fixture.fsm.reset();
@@ -154,6 +157,7 @@ class MeshletGpuPipelineSchedulerTest {
     }
 
     private static final class Fixture {
+
         final TestRegistry registry = new TestRegistry();
         final TestCompute compute = new TestCompute();
         final RendererTestSupport.Flow flow = new RendererTestSupport.Flow();
@@ -176,10 +180,14 @@ class MeshletGpuPipelineSchedulerTest {
                 fsm.next();
             }
         }
-        void update() { assertFalse(scheduler.update(scheduler.computeResult)); }
+
+        void update() {
+            assertFalse(scheduler.update(scheduler.computeResult));
+        }
     }
 
     private static final class TestRegistry extends MeshletGpuRegistry {
+
         boolean changes = true;
         boolean writing;
         boolean finished;
@@ -187,38 +195,74 @@ class MeshletGpuPipelineSchedulerTest {
         int finishes;
         AssertionError finishFailure;
 
-        @Override public boolean hasMeshletChanges() { return changes; }
-        @Override public boolean isWriting() { return writing; }
-        @Override public boolean isFinishedWritingOnce() { return finished; }
-        @Override public int getMeshletCount() { return 1; }
-        @Override public void beginWriting() {
+        @Override
+        public boolean hasMeshletChanges() {
+            return changes;
+        }
+
+        @Override
+        public boolean isWriting() {
+            return writing;
+        }
+
+        @Override
+        public boolean isFinishedWritingOnce() {
+            return finished;
+        }
+
+        @Override
+        public int getMeshletCount() {
+            return 1;
+        }
+
+        @Override
+        public void beginWriting() {
             assertFalse(writing);
             begins++;
             writing = true;
             changes = false;
         }
-        @Override public void finishWriting() {
+
+        @Override
+        public void finishWriting() {
             assertTrue(writing);
             finishes++;
             if (finishFailure != null) {
                 throw finishFailure;
             }
+
             writing = false;
             finished = true;
         }
-        @Override public void beginComputing() {
+
+        @Override
+        public void beginComputing() {
             assertTrue(finished);
             assertFalse(writing);
         }
     }
 
     private static final class TestCompute extends MeshletComputeSystem {
+
         boolean running;
         int dispatches;
-        TestCompute() { super(null, null); }
-        @Override public boolean isShaderRunning() { return running; }
-        @Override public boolean tryPullResult() { return false; }
-        @Override public void startDispatch(ResourceStorage storage, MeshletGpuRegistry registry, int count) {
+
+        TestCompute() {
+            super(null, null);
+        }
+
+        @Override
+        public boolean isShaderRunning() {
+            return running;
+        }
+
+        @Override
+        public boolean tryPullResult() {
+            return false;
+        }
+
+        @Override
+        public void startDispatch(ResourceStorage storage, MeshletGpuRegistry registry, int count) {
             assertFalse(running);
             dispatches++;
             running = true;

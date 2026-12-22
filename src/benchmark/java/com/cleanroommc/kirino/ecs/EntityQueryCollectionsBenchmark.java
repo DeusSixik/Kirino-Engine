@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class EntityQueryCollectionsBenchmark {
+
     @Param({"ArrayList", "ObjectArrayList", "ReferenceArrayList", "ReferenceArraySet", "ReferenceOpenHashSet"})
     public String collection;
 
@@ -44,13 +45,13 @@ public class EntityQueryCollectionsBenchmark {
             case "ReferenceArrayList" -> ReferenceArrayList::new;
             case "ReferenceArraySet" -> ReferenceArraySet::new;
             case "ReferenceOpenHashSet" -> ReferenceOpenHashSet::new;
-            default -> throw new IllegalArgumentException(collection);
+            default -> throw new IllegalArgumentException("Unsupported \"collection\": " + collection + ".");
         };
         int requiredCount = switch (scenario) {
             case "single" -> 1;
             case "small", "duplicates" -> 4;
             case "wide" -> 16;
-            default -> throw new IllegalArgumentException(scenario);
+            default -> throw new IllegalArgumentException("Unsupported \"scenario\": " + scenario + ".");
         };
         int excludedCount = scenario.equals("single") ? 0 : scenario.equals("wide") ? 4 : 2;
         int repetitions = scenario.equals("duplicates") ? 4 : 1;
@@ -65,9 +66,11 @@ public class EntityQueryCollectionsBenchmark {
         for (int i = 0; i < required.length; i++) {
             required[i] = types[i % requiredCount];
         }
+
         for (int i = 0; i < excluded.length; i++) {
             excluded[i] = types[requiredCount + i % excludedCount];
         }
+
         List<ArchetypeKey> keys = new ArrayList<>();
         for (int i = 0; i < 64; i++) {
             List<Class<? extends CleanComponent>> components = new ArrayList<>();
@@ -77,18 +80,23 @@ public class EntityQueryCollectionsBenchmark {
                         || (group == 3 && excludedCount == 0 && j == 0)) {
                     continue;
                 }
+
                 components.add(types[j]);
             }
+
             if (group == 3 && excludedCount != 0) {
                 components.add(types[requiredCount]);
             }
+
             for (int bit = 0; bit < 6; bit++) {
                 if ((i & (1 << bit)) != 0) {
                     components.add(types[20 + bit]);
                 }
             }
+
             keys.add(new ArchetypeKey(components));
         }
+
         Collections.shuffle(keys, new Random(0x4B4952494E4FL));
         archetypes = keys.toArray(ArchetypeKey[]::new);
         expectedMatches = 0;
@@ -97,22 +105,26 @@ public class EntityQueryCollectionsBenchmark {
             for (Class<? extends CleanComponent> type : required) {
                 matches &= archetypes[i].contains(type);
             }
+
             for (Class<? extends CleanComponent> type : excluded) {
                 matches &= !archetypes[i].contains(type);
             }
+
             if (matches) {
                 expectedMatches |= 1L << i;
             }
         }
+
         if (Long.bitCount(expectedMatches) != 16) {
-            throw new IllegalStateException("Expected exactly 16 matching archetypes");
+            throw new IllegalStateException("Expected exactly 16 matching archetypes.");
         }
+
         prepared = build();
         int retainedRepetitions = collection.endsWith("Set") ? 1 : repetitions;
         if (prepared.required.size() != requiredCount * retainedRepetitions
                 || prepared.excluded.size() != excludedCount * retainedRepetitions
                 || matchPrepared() != expectedMatches || buildAndMatch() != expectedMatches) {
-            throw new IllegalStateException("Different query results for " + collection + ": " + scenario);
+            throw new IllegalStateException("Different query results for " + collection + ": " + scenario + ".");
         }
     }
 
@@ -123,9 +135,11 @@ public class EntityQueryCollectionsBenchmark {
         for (Class<? extends CleanComponent> component : required) {
             mustHave.add(component);
         }
+
         for (Class<? extends CleanComponent> component : excluded) {
             mustNotHave.add(component);
         }
+
         return new Conditions(mustHave, mustNotHave);
     }
 
@@ -150,9 +164,11 @@ public class EntityQueryCollectionsBenchmark {
                     break;
                 }
             }
+
             if (!mustHave) {
                 continue;
             }
+
             boolean mustNotHave = true;
             for (Class<? extends CleanComponent> component : query.excluded) {
                 if (archetype.contains(component)) {
@@ -160,41 +176,95 @@ public class EntityQueryCollectionsBenchmark {
                     break;
                 }
             }
+
             if (mustNotHave) {
                 matches |= 1L << i;
             }
         }
+
         return matches;
     }
 
-    public record Conditions(Collection<Class<? extends CleanComponent>> required,
-                             Collection<Class<? extends CleanComponent>> excluded) {
+    public record Conditions(
+        Collection<Class<? extends CleanComponent>> required,
+        Collection<Class<? extends CleanComponent>> excluded) {
     }
 
-    public static class C00 implements CleanComponent {}
-    public static class C01 implements CleanComponent {}
-    public static class C02 implements CleanComponent {}
-    public static class C03 implements CleanComponent {}
-    public static class C04 implements CleanComponent {}
-    public static class C05 implements CleanComponent {}
-    public static class C06 implements CleanComponent {}
-    public static class C07 implements CleanComponent {}
-    public static class C08 implements CleanComponent {}
-    public static class C09 implements CleanComponent {}
-    public static class C10 implements CleanComponent {}
-    public static class C11 implements CleanComponent {}
-    public static class C12 implements CleanComponent {}
-    public static class C13 implements CleanComponent {}
-    public static class C14 implements CleanComponent {}
-    public static class C15 implements CleanComponent {}
-    public static class C16 implements CleanComponent {}
-    public static class C17 implements CleanComponent {}
-    public static class C18 implements CleanComponent {}
-    public static class C19 implements CleanComponent {}
-    public static class C20 implements CleanComponent {}
-    public static class C21 implements CleanComponent {}
-    public static class C22 implements CleanComponent {}
-    public static class C23 implements CleanComponent {}
-    public static class C24 implements CleanComponent {}
-    public static class C25 implements CleanComponent {}
+    public static class C00 implements CleanComponent {
+    }
+
+    public static class C01 implements CleanComponent {
+    }
+
+    public static class C02 implements CleanComponent {
+    }
+
+    public static class C03 implements CleanComponent {
+    }
+
+    public static class C04 implements CleanComponent {
+    }
+
+    public static class C05 implements CleanComponent {
+    }
+
+    public static class C06 implements CleanComponent {
+    }
+
+    public static class C07 implements CleanComponent {
+    }
+
+    public static class C08 implements CleanComponent {
+    }
+
+    public static class C09 implements CleanComponent {
+    }
+
+    public static class C10 implements CleanComponent {
+    }
+
+    public static class C11 implements CleanComponent {
+    }
+
+    public static class C12 implements CleanComponent {
+    }
+
+    public static class C13 implements CleanComponent {
+    }
+
+    public static class C14 implements CleanComponent {
+    }
+
+    public static class C15 implements CleanComponent {
+    }
+
+    public static class C16 implements CleanComponent {
+    }
+
+    public static class C17 implements CleanComponent {
+    }
+
+    public static class C18 implements CleanComponent {
+    }
+
+    public static class C19 implements CleanComponent {
+    }
+
+    public static class C20 implements CleanComponent {
+    }
+
+    public static class C21 implements CleanComponent {
+    }
+
+    public static class C22 implements CleanComponent {
+    }
+
+    public static class C23 implements CleanComponent {
+    }
+
+    public static class C24 implements CleanComponent {
+    }
+
+    public static class C25 implements CleanComponent {
+    }
 }

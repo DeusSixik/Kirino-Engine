@@ -12,8 +12,11 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class EntityAllocationBenchmark {
-    @Param({"1024", "25000"}) public int rows;
-    @Param({"small", "meshlet"}) public String schema;
+
+    @Param({"1024", "25000"})
+    public int rows;
+    @Param({"small", "meshlet"})
+    public String schema;
 
     private EntityLoadFixture fixture;
     private EntityManager reused;
@@ -60,6 +63,7 @@ public class EntityAllocationBenchmark {
         for (int i = 0; i < rows; i++) {
             reusedHandles[i] = reused.createEntity(fixture.payload);
         }
+
         reused.flush();
         destroy(reused, reusedHandles, rows);
         return reusedHandles[rows - 1].generation;
@@ -72,6 +76,7 @@ public class EntityAllocationBenchmark {
         for (int i = 0; i < replaced; i++) {
             churnHandles[i] = churn.createEntity(fixture.payload);
         }
+
         churn.flush();
         return churnHandles[replaced - 1].generation;
     }
@@ -80,15 +85,17 @@ public class EntityAllocationBenchmark {
     public int migration() {
         for (CleanEntityHandle handle : migratingHandles) {
             if (!handle.tryAddComponent(marker)) {
-                throw new IllegalStateException("ADD rejected");
+                throw new IllegalStateException("ADD rejected.");
             }
         }
+
         migrating.flush();
         for (CleanEntityHandle handle : migratingHandles) {
             if (!handle.tryRemoveComponent(EntityLoadFixture.Marker.class)) {
-                throw new IllegalStateException("REMOVE rejected");
+                throw new IllegalStateException("REMOVE rejected.");
             }
         }
+
         migrating.flush();
         return migratingHandles[rows - 1].index;
     }
@@ -96,9 +103,10 @@ public class EntityAllocationBenchmark {
     private static void destroy(EntityManager manager, CleanEntityHandle[] handles, int count) {
         for (int i = 0; i < count; i++) {
             if (!handles[i].tryDestroy()) {
-                throw new IllegalStateException("Destroy rejected");
+                throw new IllegalStateException("Destroy rejected.");
             }
         }
+
         manager.flush();
     }
 
@@ -106,14 +114,15 @@ public class EntityAllocationBenchmark {
     public void verify() {
         for (CleanEntityHandle handle : reusedHandles) {
             if (handle.valid()) {
-                throw new IllegalStateException("Destroyed handle is still valid");
+                throw new IllegalStateException("Destroyed handle is still valid.");
             }
         }
+
         verify(churn, churnHandles);
         verify(migrating, migratingHandles);
         for (CleanEntityHandle handle : migratingHandles) {
             if (handle.contains(EntityLoadFixture.Marker.class)) {
-                throw new IllegalStateException("Migration retained the marker");
+                throw new IllegalStateException("Migration retained the marker.");
             }
         }
     }
@@ -128,12 +137,14 @@ public class EntityAllocationBenchmark {
                 count++;
             }
         }
+
         if (count != handles.length) {
-            throw new IllegalStateException("Incorrect live row count");
+            throw new IllegalStateException("Incorrect live row count.");
         }
+
         for (CleanEntityHandle handle : handles) {
             if (!handle.isAlive() || values.getInt(pool.getEntityRow(handle.index)) != 713) {
-                throw new IllegalStateException("Entity data or identity changed");
+                throw new IllegalStateException("Entity data or identity changed.");
             }
         }
     }

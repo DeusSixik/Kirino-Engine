@@ -24,6 +24,7 @@ import java.util.function.BiConsumer;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class Object2ObjectBiMapReadBenchmark {
+
     @Param({"mutable", "locked", "guava"})
     public String implementation;
 
@@ -47,9 +48,11 @@ public class Object2ObjectBiMapReadBenchmark {
             values[i] = i + size;
             map.put(keys[i], values[i]);
         }
+
         if (implementation.equals("locked")) {
             ((Object2ObjectBiMap<Integer, Integer>) map).lock();
         }
+
         cursor = 0;
         accumulator = (key, value) -> checksum += key + value;
     }
@@ -70,6 +73,7 @@ public class Object2ObjectBiMapReadBenchmark {
         for (Integer key : map.keySet()) {
             sum += key;
         }
+
         return sum;
     }
 
@@ -79,6 +83,7 @@ public class Object2ObjectBiMapReadBenchmark {
         for (Integer value : map.values()) {
             sum += value;
         }
+
         return sum;
     }
 

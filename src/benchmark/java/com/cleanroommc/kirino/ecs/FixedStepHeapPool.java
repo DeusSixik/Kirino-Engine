@@ -1,12 +1,14 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
-
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
@@ -28,14 +30,20 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     private int rowLimit;
     private int executions;
 
-    public FixedStepHeapPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components,
-                    int initSize, int growStep, int shrinkStep) {
+    public FixedStepHeapPool(
+        ComponentRegistry registry,
+        List<Class<? extends CleanComponent>> components,
+        int initSize,
+        int growStep,
+        int shrinkStep) {
+
         super(registry, components, initSize);
         this.growStep = growStep;
         this.shrinkStep = shrinkStep;
         if (initSize < 0 || growStep <= 0 || shrinkStep <= 0) {
-            throw new IllegalArgumentException("Invalid pool capacity or resize step");
+            throw new IllegalArgumentException("Invalid pool capacity or resize step.");
         }
+
         entityRows.defaultReturnValue(-1);
         bindings = new ColumnBinding[components.size()];
         insertionValues = new CleanComponent[components.size()];
@@ -44,21 +52,24 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
             Class<? extends CleanComponent> type = components.get(i);
             ColumnBinding binding = new ColumnBinding(registry.getLayout(type), registry.getCodec(type), initSize, i);
             if (byClass.putIfAbsent(type, binding) != null) {
-                throw new IllegalArgumentException("Duplicate component in archetype: " + type.getName());
+                throw new IllegalArgumentException("Duplicate component in archetype: " + type.getName() + ".");
             }
+
             bindings[i] = binding;
             allColumns.addAll(Arrays.asList(binding.columns));
         }
+
         columns = allColumns.toArray(HeapPrimitiveArray[]::new);
     }
 
     @Override
-    void addEntityFrom(int entityID, ArchetypeDataPool source, CleanComponent addition) {
+    void addEntityFrom(int entityID, ArchetypeDataPool source, @Nullable CleanComponent addition) {
         CleanComponent[] values = new CleanComponent[components.size()];
         for (int i = 0; i < values.length; i++) {
             Class<? extends CleanComponent> type = components.get(i);
             values[i] = addition != null && addition.getClass() == type ? addition : source.getComponent(entityID, type);
         }
+
         addEntity(entityID, values);
     }
 
@@ -68,6 +79,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
+    @NonNull
     public CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
         ColumnBinding binding = binding(component);
         return (CleanComponent) binding.codec.read(binding, row(entityID));
@@ -75,7 +87,8 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
 
     @Override
     public void setComponent(int entityID, CleanComponent component) {
-        Objects.requireNonNull(component);
+        Preconditions.checkNotNull(component);
+
         ColumnBinding binding = binding(component.getClass());
         binding.codec.write(component, binding, row(entityID));
     }
@@ -83,37 +96,44 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     @Override
     public synchronized void addEntity(int entityID, CleanComponent[] components) {
         requireStructuralAccess();
-        Objects.requireNonNull(components);
+        Preconditions.checkNotNull(components);
+
         if (entityRows.containsKey(entityID)) {
-            throw new IllegalArgumentException("Entity already exists: " + entityID);
+            throw new IllegalArgumentException("Entity already exists: " + entityID + ".");
         }
 
         int componentSize = components.length;
         if (componentSize != bindings.length) {
-            throw new IllegalArgumentException("Component count doesn't match archetype");
+            throw new IllegalArgumentException("Component count doesn't match archetype.");
         }
+
         try {
             for (int i = 0; i < componentSize; i++) {
                 CleanComponent component = components[i];
-                Objects.requireNonNull(component);
+                Preconditions.checkNotNull(component);
+
                 ColumnBinding binding = binding(component.getClass());
                 int index = binding.componentIndex;
                 if (insertionValues[index] != null) {
-                    throw new IllegalArgumentException("Duplicate component: " + component.getClass().getName());
+                    throw new IllegalArgumentException("Duplicate component: " + component.getClass().getName() + ".");
                 }
+
                 binding.codec.validate(component);
                 insertionValues[index] = component;
             }
+
             boolean reuse = !freeRows.isEmpty();
             int row = reuse ? freeRows.getInt(freeRows.size() - 1) : rowLimit;
             if (row >= currentSize) {
                 resize(Math.addExact(currentSize, growStep));
             }
+
             for (int i = 0; i < bindings.length; i++) {
                 ColumnBinding binding = bindings[i];
 
                 binding.codec.write(insertionValues[i], binding, row);
             }
+
             entityRows.put(entityID, row);
             rowEntities.put(row, entityID);
             if (reuse) {
@@ -129,6 +149,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     @Override
     public synchronized void removeEntity(int entityID) {
         requireStructuralAccess();
+
         int row = row(entityID);
         entityRows.remove(entityID);
         rowEntities.remove(row);
@@ -137,6 +158,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
             while (rowLimit > 0 && freeRows.rem(rowLimit - 1)) {
                 rowLimit--;
             }
+
             int target = currentSize - shrinkStep;
             if (target >= initSize && target >= rowLimit) {
                 resize(target);
@@ -151,9 +173,11 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
         for (int i = 0; i < columns.length; i++) {
             replacements[i] = columns[i].resizedArray(size);
         }
+
         for (int i = 0; i < columns.length; i++) {
             columns[i].replaceArray(replacements[i], size);
         }
+
         currentSize = size;
     }
 
@@ -165,34 +189,38 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     @Override
     public synchronized void endExecution() {
         if (executions == 0) {
-            throw new IllegalStateException("No active pool execution");
+            throw new IllegalStateException("No active pool execution.");
         }
+
         executions--;
     }
 
     private void requireStructuralAccess() {
         if (executions != 0) {
-            throw new IllegalStateException("Structural changes aren't allowed while jobs use this pool");
+            throw new IllegalStateException("Structural changes aren't allowed while jobs use this pool.");
         }
     }
 
     private int row(int entityID) {
         int row = entityRows.get(entityID);
         if (row < 0) {
-            throw new IllegalArgumentException("Unknown entity: " + entityID);
+            throw new IllegalArgumentException("Unknown entity: " + entityID + ".");
         }
+
         return row;
     }
 
     private ColumnBinding binding(Class<?> component) {
-        ColumnBinding binding = byClass.get(Objects.requireNonNull(component));
+        ColumnBinding binding = byClass.get(Preconditions.checkNotNull(component));
         if (binding == null) {
-            throw new IllegalArgumentException("Component isn't stored in this archetype: " + component.getName());
+            throw new IllegalArgumentException("Component isn't stored in this archetype: " + component.getName() + ".");
         }
+
         return binding;
     }
 
     @Override
+    @NonNull
     public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
@@ -204,12 +232,14 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
+    @NonNull
     public PoolRows getRows() {
         PoolRows rows = new PoolRows(rowLimit);
         rows.limit = rowLimit;
         for (int row : freeRows) {
             rows.release(row);
         }
+
         return rows;
     }
 
@@ -220,8 +250,9 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     @Override
     public int getEntityID(int index) {
         if (!rowEntities.containsKey(index)) {
-            throw new IllegalStateException("No entity at index=" + index);
+            throw new IllegalStateException("No entity at \"index\"=" + index + ".");
         }
+
         return rowEntities.get(index);
     }
 
@@ -237,6 +268,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
                     if (row != 0) {
                         output.append(", ");
                     }
+
                     switch (column.type()) {
                         case BYTE -> output.append(array.getByte(row));
                         case SHORT -> output.append(array.getShort(row));
@@ -247,9 +279,11 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
                         case BOOL -> output.append(array.getBool(row));
                     }
                 }
+
                 output.append("]\n");
             }
         }
+
         return output.toString();
     }
 }

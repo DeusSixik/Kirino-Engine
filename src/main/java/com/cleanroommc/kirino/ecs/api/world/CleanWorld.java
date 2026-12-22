@@ -1,11 +1,10 @@
 package com.cleanroommc.kirino.ecs.api.world;
 
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
-import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
+import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
+import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
 
@@ -13,10 +12,12 @@ import org.jspecify.annotations.NonNull;
  * Base class for a world that coordinates ECS updates and structural commits.
  */
 public abstract class CleanWorld {
+
     /**
      * Entity manager used by the world and its flows.
      */
     protected final @NonNull EntityManager entityManager;
+
     /**
      * Scheduler used by the world and its flows.
      */

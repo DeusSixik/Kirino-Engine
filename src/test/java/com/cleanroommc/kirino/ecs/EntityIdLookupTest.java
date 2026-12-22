@@ -8,24 +8,27 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityIdLookupTest {
+
     @Test
-    void getEntityID_allIntValues_preservesZeroAndExtremeIds() {
+    void getEntityIDAllIntValuesPreservesZeroAndExtremeIds() {
         HeapPool pool = pool();
         int[] ids = {0, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, 1000};
         for (int i = 0; i < ids.length; i++) {
             pool.addEntity(ids[i], new CleanComponent[0]);
             assertEquals(ids[i], pool.getEntityID(i));
         }
+
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(-1));
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(ids.length));
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(Integer.MAX_VALUE));
     }
 
     @Test
-    void getEntityID_removedAndReusedRows_preservesAbsenceAndNewId() {
+    void getEntityIDRemovedAndReusedRowsPreservesAbsenceAndNewId() {
         HeapPool pool = pool();
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
-        pool.addEntity(1000, new CleanComponent[0]); pool.addEntity(2000, new CleanComponent[0]);
+        pool.addEntity(1000, new CleanComponent[0]);
+        pool.addEntity(2000, new CleanComponent[0]);
         pool.removeEntity(1000);
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
         assertEquals(2000, pool.getEntityID(1));

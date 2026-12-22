@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class FieldDefHashBenchmark {
+
     @Param({"scalar", "struct"})
     public String kind;
 
@@ -36,6 +37,7 @@ public class FieldDefHashBenchmark {
             fields[i] = kind.equals("scalar") ? new FieldDef(types[i % types.length]) : new FieldDef("Struct" + i);
             fields[i].hashCode();
         }
+
         cursor = 0;
     }
 

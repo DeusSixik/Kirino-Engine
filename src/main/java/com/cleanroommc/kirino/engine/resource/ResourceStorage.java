@@ -27,9 +27,7 @@ public final class ResourceStorage {
 
     public <T> boolean isResourceSealed(@NonNull ResourceSlot<T> slot) {
         Preconditions.checkNotNull(slot);
-        if (!has(slot)) {
-            throw new IllegalStateException("Resource \"" + slot + "\" isn't in the storage yet.");
-        }
+        Preconditions.checkState(has(slot), "Resource \"%s\" isn't in the storage yet.", slot);
 
         return isResourceSealedInternal(slot);
     }
@@ -44,9 +42,7 @@ public final class ResourceStorage {
 
     public <T> void sealResource(@NonNull ResourceSlot<T> slot) {
         Preconditions.checkNotNull(slot);
-        if (!has(slot)) {
-            throw new IllegalStateException("Resource \"" + slot + "\" isn't in the storage yet.");
-        }
+        Preconditions.checkState(has(slot), "Resource \"%s\" isn't in the storage yet.", slot);
 
         resourceSealed.put(slot.id(), true);
     }
@@ -63,33 +59,24 @@ public final class ResourceStorage {
         Preconditions.checkNotNull(slot);
 
         T result = (T) storage.get(slot.id());
-        if (result == null) {
-            throw new NullPointerException("Can't resolve the resource \"" + slot + "\".");
-        }
-        return result;
+        return Preconditions.checkNotNull(result, "Can't resolve the resource \"%s\".", slot);
     }
 
     public <T> void put(@NonNull ResourceSlot<T> slot, @NonNull T resource) {
-        if (sealed) {
-            throw new IllegalStateException("The storage is sealed. You are no longer allowed to make changes.");
-        }
+        Preconditions.checkState(!sealed, "The storage is sealed. You are no longer allowed to make changes.");
         Preconditions.checkNotNull(slot);
         Preconditions.checkNotNull(resource);
-        if (isResourceSealedInternal(slot)) {
-            throw new IllegalStateException("The resource \"" + slot + "\" is sealed. You are no longer allowed to make changes.");
-        }
+        Preconditions.checkState(!isResourceSealedInternal(slot),
+            "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
 
         storage.put(slot.id(), resource);
     }
 
     public void remove(@NonNull ResourceSlot<?> slot) {
-        if (sealed) {
-            throw new IllegalStateException("The storage is sealed. You are no longer allowed to make changes.");
-        }
+        Preconditions.checkState(!sealed, "The storage is sealed. You are no longer allowed to make changes.");
         Preconditions.checkNotNull(slot);
-        if (isResourceSealedInternal(slot)) {
-            throw new IllegalStateException("The resource \"" + slot + "\" is sealed. You are no longer allowed to make changes.");
-        }
+        Preconditions.checkState(!isResourceSealedInternal(slot),
+            "The resource \"%s\" is sealed. You are no longer allowed to make changes.", slot);
 
         storage.remove(slot.id());
     }

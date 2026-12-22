@@ -76,39 +76,48 @@ public final class McSceneViewState {
             systemPool);
         scene = createScene.get();
         lifecycle = new WorldSceneLifecycle<>(new WorldSceneLifecycle.Backend<>() {
+
             private final SceneGpuFence gpuFence = new SceneGpuFence();
 
+            @Override
             public void attach(WorldClient world) {
                 if (scene == null) {
                     scene = createScene.get();
                 }
+
                 scene.tryUpdateWorld(world);
             }
 
+            @Override
             public void detach() {
                 if (scene != null) {
                     scene.detachWorld();
                 }
             }
 
+            @Override
             public java.util.concurrent.CompletableFuture<Void> quiesce() {
                 return sceneRuntime.quiesce();
             }
 
+            @Override
             public void beginGpuDrain() {
                 if (storage.has(meshletComputeSystem)) {
                     gpuFence.begin();
                 }
             }
 
+            @Override
             public boolean gpuReady() {
                 return gpuFence.ready();
             }
 
+            @Override
             public void awaitGpu() {
                 gpuFence.await();
             }
 
+            @Override
             public void reset() {
                 try {
                     sceneRuntime.reset();
@@ -116,11 +125,14 @@ public final class McSceneViewState {
                     if (sceneRuntime.state() != CleanECSRuntime.State.RUNNING) {
                         throw cause;
                     }
+
                     KirinoCommonCore.LOGGER.error("Previous scene stopped with execution errors.", cause);
                 }
+
                 releaseScene();
             }
 
+            @Override
             public void close() {
                 try {
                     sceneRuntime.close();
@@ -128,8 +140,10 @@ public final class McSceneViewState {
                     if (sceneRuntime.state() != CleanECSRuntime.State.CLOSED) {
                         throw cause;
                     }
+
                     KirinoCommonCore.LOGGER.error("ECS shutdown completed with errors.", cause);
                 }
+
                 releaseScene();
             }
 
@@ -138,17 +152,21 @@ public final class McSceneViewState {
                     scene.releaseWorldReferences();
                     scene = null;
                 }
+
                 if (storage.has(meshletComputeSystem)) {
                     storage.get(meshletComputeSystem).resetForWorld();
                 }
+
                 if (storage.has(meshletGpuRegistry)) {
                     storage.get(meshletGpuRegistry).resetForWorld();
                 }
+
                 if (storage.has(graphicsRuntimeBundle.gizmosManager)) {
                     storage.get(graphicsRuntimeBundle.gizmosManager).clearMeshlets();
                 }
             }
 
+            @Override
             public void update() {
                 scene.update();
             }

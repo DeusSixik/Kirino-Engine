@@ -12,10 +12,11 @@ import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.google.common.base.Preconditions;
 import com.sun.management.ThreadMXBean;
 import org.joml.Matrix4f;
-import com.google.common.base.Preconditions;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
@@ -34,12 +35,23 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.function.Consumer;
 
 public final class EcsDebugSuite {
+
     enum Scenario {
-        BULK, FRAGMENTED, MIGRATION, CONCURRENT, LIFECYCLE
+        BULK,
+        FRAGMENTED,
+        MIGRATION,
+        CONCURRENT,
+        LIFECYCLE
     }
 
-    record Result(Scenario scenario, long elapsedNanos, long allocatedBytes, int flushCount,
-                  long flushNanos, long maxFlushNanos, boolean heldJobChecked) {
+    record Result(
+        Scenario scenario,
+        long elapsedNanos,
+        long allocatedBytes,
+        int flushCount,
+        long flushNanos,
+        long maxFlushNanos,
+        boolean heldJobChecked) {
     }
 
     private static final String VERIFICATION = "kirino:debug-ecs/verification";
@@ -49,8 +61,13 @@ public final class EcsDebugSuite {
     private EcsDebugSuite() {
     }
 
-    static void run(CleanECSRuntime template, List<Scenario> scenarios, int rows, int workerCount,
-                    Consumer<Result> report) throws Exception {
+    static void run(
+        CleanECSRuntime template,
+        List<Scenario> scenarios,
+        int rows,
+        int workerCount,
+        Consumer<Result> report) throws Exception {
+
         long[] threadIds = new long[workerCount + 1];
         threadIds[0] = Thread.currentThread().threadId();
         int[] nextWorker = {1};
@@ -79,6 +96,7 @@ public final class EcsDebugSuite {
                 } catch (Exception failure) {
                     throw new IllegalStateException(scenario + " failed.", failure);
                 }
+
                 long elapsed = System.nanoTime() - start;
                 long after = allocatedBytes(threadIds);
                 report.accept(new Result(scenario, elapsed, before < 0 || after < before ? -1 : after - before,
@@ -101,6 +119,7 @@ public final class EcsDebugSuite {
                 callbacks[0]++;
             }, row(i, i));
         }
+
         flushes.flush(entities);
         verify(runtime, expected(rows), true, workers);
         destroy(handles, flushes, entities);
@@ -120,6 +139,7 @@ public final class EcsDebugSuite {
                     expected[i] = ABSENT;
                 }
             }
+
             flushes.flush(entities);
             verify(runtime, expected, true, workers);
             for (int i = 0; i < rows; i++) {
@@ -132,6 +152,7 @@ public final class EcsDebugSuite {
                     expected[i]++;
                 }
             }
+
             flushes.flush(entities);
             verify(runtime, expected, false, workers);
             destroy(handles, flushes, entities);
@@ -146,12 +167,14 @@ public final class EcsDebugSuite {
         for (int i = 0; i < rows; i++) {
             handles[i] = entities.createEntity(row(i, i), payloads[i % payloads.length]);
         }
+
         flushes.flush(entities);
         for (int i = 0; i < rows; i++) {
             Marker marker = new Marker();
             marker.tag = -i;
             check(handles[i].tryAddComponent(marker), "Could not add marker to row ", i);
         }
+
         flushes.flush(entities);
         int[] expected = expected(rows);
         verify(runtime, expected, true, workers);
@@ -161,18 +184,25 @@ public final class EcsDebugSuite {
             check(handles[i].tryRemoveComponent(Marker.class), "Could not remove marker from row ", i);
             expected[i]++;
         }
+
         flushes.flush(entities);
         for (CleanEntityHandle handle : handles) {
             check(!handle.contains(Marker.class), "Removed marker is still visible");
         }
+
         verify(runtime, expected, false, workers);
         verifyWideRows(handles, payloads);
         destroy(handles, flushes, entities);
         verifyEmpty(runtime, rows, workers);
     }
 
-    private static void concurrent(CleanECSRuntime runtime, int rows, int workerCount, ExecutorService workers,
-                                   FlushMetrics flushes) throws Exception {
+    private static void concurrent(
+        CleanECSRuntime runtime,
+        int rows,
+        int workerCount,
+        ExecutorService workers,
+        FlushMetrics flushes) throws Exception {
+
         EntityManager entities = runtime.entityManager;
         CleanEntityHandle[] handles = new CleanEntityHandle[rows];
         int producers = Math.min(rows, workerCount);
@@ -188,6 +218,7 @@ public final class EcsDebugSuite {
                     } finally {
                         firstCommands.countDown();
                     }
+
                     await(resume);
                     for (int i = first; i < rows; i += producers) {
                         CleanEntityHandle handle = i == first ? handles[i] : entities.createEntity(row(i, i));
@@ -201,6 +232,7 @@ public final class EcsDebugSuite {
                     }
                 }, workers));
             }
+
             await(firstCommands);
             flushes.flush(entities);
             resume.countDown();
@@ -212,11 +244,13 @@ public final class EcsDebugSuite {
                 } catch (TimeoutException ignored) {
                 }
             }
+
             done.join();
         } finally {
             resume.countDown();
             CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).handle((unused, failure) -> null).join();
         }
+
         flushes.flush(entities);
         int[] expected = new int[rows];
         for (int i = 0; i < rows; i++) {
@@ -226,6 +260,7 @@ public final class EcsDebugSuite {
                 "Concurrent commands left the wrong entity state at row ", i);
             check(!survives || !handles[i].contains(Marker.class), "Concurrent REMOVE left a marker at row ", i);
         }
+
         verify(runtime, expected, false, workers);
     }
 
@@ -241,6 +276,7 @@ public final class EcsDebugSuite {
                 destroyed[0]++;
             }, null, row(i, i));
         }
+
         flushes.flush(entities);
         var pending = entities.createEntity(context -> {
             throw new IllegalStateException("An uncommitted entity reached its destroy callback.");
@@ -258,15 +294,18 @@ public final class EcsDebugSuite {
             if (async) {
                 expectRejection(entities::flush, "flush while a job is admitted");
             }
+
             drained = runtime.quiesce();
             if (async) {
                 check(!drained.isDone() && runtime.state() == CleanECSRuntime.State.QUIESCING,
                     "Quiesce completed before admitted jobs finished");
             }
+
             expectRejection(() -> entities.createEntity(row(rows, rows)), "create after quiesce");
         } finally {
             held.forEach(Runnable::run);
         }
+
         drained.join();
         verification.checkVisits();
         check(verification.queued != null, "The admitted job could not submit its deferred command");
@@ -279,6 +318,7 @@ public final class EcsDebugSuite {
         for (CleanEntityHandle handle : old) {
             check(!handle.valid() && !handle.tryDestroy(), "A handle survived reset");
         }
+
         verifyEmpty(runtime, rows, Runnable::run);
         populate(entities, rows);
         flushes.flush(entities);
@@ -294,6 +334,7 @@ public final class EcsDebugSuite {
         for (int i = 0; i < rows; i++) {
             handles[i] = entities.createEntity(row(i, i));
         }
+
         return handles;
     }
 
@@ -319,6 +360,7 @@ public final class EcsDebugSuite {
             if (i >= handles.length) {
                 continue;
             }
+
             WidePayload actual = handles[i].readComponent(WidePayload.class).orElseThrow();
             WidePayload expected = payloads[i % payloads.length];
             check(expected.first.equals(actual.first) && expected.second.equals(actual.second)
@@ -337,6 +379,7 @@ public final class EcsDebugSuite {
         for (CleanEntityHandle handle : handles) {
             check(handle.tryDestroy(), "Could not destroy a live test entity");
         }
+
         flushes.flush(entities);
         for (CleanEntityHandle handle : handles) {
             check(!handle.valid() && !handle.isAlive(), "Destroyed entity is still live");
@@ -375,6 +418,7 @@ public final class EcsDebugSuite {
         } catch (IllegalStateException expected) {
             return;
         }
+
         throw new IllegalStateException("Expected rejection of " + description + ".");
     }
 
@@ -390,17 +434,21 @@ public final class EcsDebugSuite {
         if (!(ManagementFactory.getThreadMXBean() instanceof ThreadMXBean bean) || !bean.isThreadAllocatedMemoryEnabled()) {
             return -1;
         }
+
         long total = 0;
         for (long bytes : bean.getThreadAllocatedBytes(threadIds)) {
             if (bytes < 0) {
                 return -1;
             }
+
             total += bytes;
         }
+
         return total;
     }
 
     private static final class FlushMetrics {
+
         private int count;
         private long total;
         private long max;
@@ -416,6 +464,7 @@ public final class EcsDebugSuite {
     }
 
     public static final class Verification {
+
         private final int[] expected;
         private final AtomicIntegerArray visits;
         private final boolean update;
@@ -425,7 +474,7 @@ public final class EcsDebugSuite {
 
         Verification(int[] expected, boolean update, boolean queueFromJob) {
             this.expected = expected;
-            this.visits = new AtomicIntegerArray(expected.length);
+            visits = new AtomicIntegerArray(expected.length);
             this.update = update;
             this.queueFromJob = queueFromJob;
         }
@@ -439,6 +488,7 @@ public final class EcsDebugSuite {
 
     @CleanComponentSignature
     public static final class Row implements CleanComponent {
+
         public int id;
         public int value;
         public Vector3f position;
@@ -446,11 +496,13 @@ public final class EcsDebugSuite {
 
     @CleanComponentSignature
     public static final class Marker implements CleanComponent {
+
         public int tag;
     }
 
     @CleanComponentSignature
     public static final class WidePayload implements CleanComponent {
+
         public Matrix4f first;
         public Matrix4f second;
         public Matrix4f third;
@@ -458,6 +510,7 @@ public final class EcsDebugSuite {
     }
 
     public static final class VerifyRows implements ParallelJob {
+
         @JobDataQuery(componentClass = Row.class, fieldAccessChain = {"id"})
         private PrimitiveArray ids;
         @JobDataQuery(componentClass = Row.class, fieldAccessChain = {"value"})
@@ -468,7 +521,7 @@ public final class EcsDebugSuite {
         private Verification verification;
 
         @Override
-        public void execute(EntityCommands commands, int index, int entityID, int threadOrdinal) {
+        public void execute(@NonNull EntityCommands commands, int index, int entityID, int threadOrdinal) {
             int id = ids.getInt(index);
             Preconditions.checkState(id >= 0 && id < verification.expected.length && verification.expected[id] != ABSENT,
                 "Job visited an unexpected row %s.", id);
@@ -481,6 +534,7 @@ public final class EcsDebugSuite {
             if (verification.update) {
                 values.setInt(index, value + 1);
             }
+
             if (verification.queueFromJob && id == 0) {
                 verification.commands = commands;
                 verification.queued = commands.createEntity(null, context -> {
@@ -490,7 +544,7 @@ public final class EcsDebugSuite {
         }
 
         @Override
-        public void query(EntityQuery query) {
+        public void query(@NonNull EntityQuery query) {
             query.with(Row.class);
         }
 

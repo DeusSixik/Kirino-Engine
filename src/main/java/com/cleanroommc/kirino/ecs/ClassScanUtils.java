@@ -15,6 +15,7 @@ import java.util.Map;
  * @see StructScanningHelper
  */
 final class ClassScanUtils {
+
     private ClassScanUtils() {
     }
 
@@ -38,6 +39,7 @@ final class ClassScanUtils {
                 allClassInfos.put(classInfo.getName(), classInfo);
             }
         }
+
         return allClassInfos;
     }
 }

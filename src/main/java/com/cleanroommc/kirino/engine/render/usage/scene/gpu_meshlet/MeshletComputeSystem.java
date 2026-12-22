@@ -68,19 +68,23 @@ public class MeshletComputeSystem {
 
         void prepareRanges(int meshletCount) {
             int required = MeshletBufferCapacity.checkedBytes("Meshlet ranges", meshletCount, 12, 0, maxRangeBytes);
-            if (required <= currentRangeBytes) return;
+            if (required <= currentRangeBytes) {
+                return;
+            }
+
             SSBOView replacement = new SSBOView(new GLBuffer());
             int previous = replacement.fetchCurrentBoundBufferID();
             try {
                 replacement.bind();
                 replacement.allocImmutable(required, 0);
-                if (replacement.fetchBufferSize64() != required) {
-                    throw new IllegalStateException("Failed to allocate meshlet ranges: requiredBytes=" + required);
-                }
+                Preconditions.checkState(replacement.fetchBufferSize64() == required,
+                    "Failed to allocate meshlet ranges: \"requiredBytes\"=%s.", required);
+
                 replacement.clearUint0();
                 if (rangeSsbo != null) {
                     rangeSsbo.copyTo(replacement, 0, 0, currentRangeBytes);
                 }
+
                 GL42.glMemoryBarrier(GL42.GL_BUFFER_UPDATE_BARRIER_BIT | GL43.GL_SHADER_STORAGE_BARRIER_BIT);
             } catch (Throwable failure) {
                 replacement.buffer.disposeManually();
@@ -88,9 +92,11 @@ public class MeshletComputeSystem {
             } finally {
                 replacement.bind(previous);
             }
+
             if (rangeSsbo != null) {
                 rangeSsbo.buffer.disposeManually();
             }
+
             rangeSsbo = replacement;
             currentRangeBytes = required;
         }
@@ -102,6 +108,7 @@ public class MeshletComputeSystem {
                 counterSsbo.clearUint0();
                 counterSsbo.bind(previous);
             }
+
             if (rangeSsbo != null) {
                 int previous = rangeSsbo.fetchCurrentBoundBufferID();
                 rangeSsbo.bind();
@@ -196,6 +203,7 @@ public class MeshletComputeSystem {
             GL32C.glDeleteSync(fence);
             fence = 0;
         }
+
         buffers.resetForWorld();
         vertexCount = 0;
         indexCount = 0;
@@ -244,6 +252,7 @@ public class MeshletComputeSystem {
             GL43.glDispatchCompute(batch, 1, 1);
             offset += batch;
         }
+
         GL42.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT);
 
         drawIndexGenProgram.use();
@@ -277,6 +286,7 @@ public class MeshletComputeSystem {
         }
 
         Preconditions.checkState(waitReturn == GL32.GL_TIMEOUT_EXPIRED, "Failed to wait for the meshlet compute fence.");
+
         return false;
     }
 }

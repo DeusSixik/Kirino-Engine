@@ -61,7 +61,12 @@ public class LegacyAccessHandlePool {
         }
     }
 
-    public void setFieldValue(@NonNull Class<?> clazz, @NonNull Object target, @NonNull String fieldName, @Nullable Object value) {
+    public void setFieldValue(
+        @NonNull Class<?> clazz,
+        @NonNull Object target,
+        @NonNull String fieldName,
+        @Nullable Object value) {
+
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(fieldName);
@@ -108,6 +113,7 @@ public class LegacyAccessHandlePool {
     }
 
     private static class Element {
+
         private MemberLayout memberLayout;
         private MethodHandle methodHandle;
 
@@ -115,11 +121,16 @@ public class LegacyAccessHandlePool {
         private final Map<String, MethodHandle> getters;
 
         Element() {
-            this.setters = new Object2ObjectOpenHashMap<>();
-            this.getters = new Object2ObjectOpenHashMap<>();
+            setters = new Object2ObjectOpenHashMap<>();
+            getters = new Object2ObjectOpenHashMap<>();
         }
 
-        Element(MemberLayout memberLayout, MethodHandle methodHandle, Map<String, MethodHandle> setters, Map<String, MethodHandle> getters) {
+        Element(
+            MemberLayout memberLayout,
+            MethodHandle methodHandle,
+            Map<String, MethodHandle> setters,
+            Map<String, MethodHandle> getters) {
+
             this.memberLayout = memberLayout;
             this.methodHandle = methodHandle;
             this.setters = setters;

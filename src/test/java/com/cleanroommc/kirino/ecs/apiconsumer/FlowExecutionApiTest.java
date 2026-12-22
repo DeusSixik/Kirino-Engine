@@ -14,6 +14,7 @@ import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,10 +42,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Timeout(15)
 class FlowExecutionApiTest {
+
     @TempDir Path home;
 
     @Test
-    void failedWorker_waitsForOtherWorkersAndSkipsDownstreamCallbacks() throws Exception {
+    void failedWorkerWaitsForOtherWorkersAndSkipsDownstreamCallbacks() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         RuntimeException first = new IllegalStateException("first worker");
@@ -52,7 +54,10 @@ class FlowExecutionApiTest {
         List<String> events = new ArrayList<>();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
             launch(scheduler, entities, workers, index -> {
-                if (index == 0) throw first;
+                if (index == 0) {
+                    throw first;
+                }
+
                 throw second;
             }));
         var flow = builder(runtime, system)
@@ -77,7 +82,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void systemThrowsBeforeRegisteringHandle_drainsAutomaticallyTrackedJobs() throws Exception {
+    void systemThrowsBeforeRegisteringHandleDrainsAutomaticallyTrackedJobs() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         IllegalArgumentException primary = new IllegalArgumentException("system");
@@ -85,7 +90,11 @@ class FlowExecutionApiTest {
         IllegalStateException callback = new IllegalStateException("callback");
         AtomicInteger failures = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
-            launch(scheduler, entities, workers, index -> { if (index == 0) throw worker; });
+            launch(scheduler, entities, workers, index -> {
+                if (index == 0) {
+                    throw worker;
+                }
+            });
             throw primary;
         });
         var flow = builder(runtime, system).setFinishCallback(() -> fail("Unexpected success"))
@@ -108,13 +117,17 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void partialJobRejection_withoutReturnedHandle_keepsAcceptedWorkInFlow() throws Exception {
+    void partialJobRejectionWithoutReturnedHandleKeepsAcceptedWorkInFlow() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         RejectedExecutionException rejected = new RejectedExecutionException("second worker");
         Executor partial = task -> {
-            if (workers.pending.isEmpty()) workers.execute(task);
-            else throw rejected;
+            if (workers.pending.isEmpty()) {
+                workers.execute(task);
+            }
+            else {
+                throw rejected;
+            }
         };
         AtomicInteger finished = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
@@ -132,7 +145,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void repeatedRegistrations_appendAndNoExecutionsDoesNotEraseWork() throws Exception {
+    void repeatedRegistrationsAppendAndNoExecutionsDoesNotEraseWork() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> first = new CompletableFuture<>();
         CompletableFuture<Void> second = new CompletableFuture<>();
@@ -155,14 +168,21 @@ class FlowExecutionApiTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void modifyingJobObserver_doesNotHideActualFailureOrReleaseFlow(boolean cancel) throws Exception {
+    void modifyingJobObserverDoesNotHideActualFailureOrReleaseFlow(boolean cancel) throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         IllegalStateException actualFailure = new IllegalStateException("actual worker");
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
-            var handle = launch(scheduler, entities, workers, index -> { throw actualFailure; });
-            if (cancel) assertTrue(handle.future().cancel(true));
-            else assertTrue(handle.future().complete(null));
+            var handle = launch(scheduler, entities, workers, index -> {
+                throw actualFailure;
+            });
+            if (cancel) {
+                assertTrue(handle.future().cancel(true));
+            }
+            else {
+                assertTrue(handle.future().complete(null));
+            }
+
             self.register(handle);
         });
         var flow = builder(runtime, system).build();
@@ -178,7 +198,7 @@ class FlowExecutionApiTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void modifyingFlowObserverBeforeQueuedStart_doesNotSkipActualExecution(boolean cancel) throws Exception {
+    void modifyingFlowObserverBeforeQueuedStartDoesNotSkipActualExecution(boolean cancel) throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor orchestration = new QueueExecutor();
         QueueExecutor workers = new QueueExecutor();
@@ -188,8 +208,13 @@ class FlowExecutionApiTest {
             launch(scheduler, entities, workers, index -> executed.incrementAndGet()));
         var flow = builder(runtime, system).setFinishCallback(finished::incrementAndGet).build();
         var observer = flow.executeAsync(orchestration);
-        if (cancel) assertTrue(observer.cancel(true));
-        else assertTrue(observer.complete(null));
+        if (cancel) {
+            assertTrue(observer.cancel(true));
+        }
+        else {
+            assertTrue(observer.complete(null));
+        }
+
         assertTrue(flow.isExecuting());
         orchestration.drain();
         assertTrue(flow.isExecuting());
@@ -207,7 +232,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void sameSingleThreadExecutor_runsFlowAndItsJobsWithoutBlocking() throws Exception {
+    void sameSingleThreadExecutorRunsFlowAndItsJobsWithoutBlocking() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         AtomicInteger executed = new AtomicInteger();
         AtomicInteger finished = new AtomicInteger();
@@ -229,7 +254,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void synchronousFailure_waitsForRunningJobsBeforeThrowingOriginalError() throws Exception {
+    void synchronousFailureWaitsForRunningJobsBeforeThrowingOriginalError() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         CountDownLatch entered = new CountDownLatch(2);
         CountDownLatch release = new CountDownLatch(1);
@@ -266,7 +291,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void sharedSystem_cannotBeEnteredByAnotherFlowWhileFirstOwnsIt() throws Exception {
+    void sharedSystemCannotBeEnteredByAnotherFlowWhileFirstOwnsIt() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         AtomicInteger updates = new AtomicInteger();
@@ -288,7 +313,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void activeRegistration_rejectsOtherThreadsAndLateChanges() throws Exception {
+    void activeRegistrationRejectsOtherThreadsAndLateChanges() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         CountDownLatch entered = new CountDownLatch(1);
@@ -306,7 +331,8 @@ class FlowExecutionApiTest {
             assertThrows(IllegalStateException.class, system::clear);
             assertThrows(IllegalStateException.class, () -> system.register(CompletableFuture.completedFuture(null)));
             release.countDown();
-            executor.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            executor.submit(() -> {
+            }).get(5, TimeUnit.SECONDS);
             assertPending(flow, result);
             assertThrows(IllegalStateException.class, system::clear);
             task.complete(null);
@@ -320,18 +346,23 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void rejectedDownstreamStage_reportsFailureAfterAcceptedJobsFinish() throws Exception {
+    void rejectedDownstreamStageReportsFailureAfterAcceptedJobsFinish() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         AtomicInteger stages = new AtomicInteger();
         AtomicInteger failures = new AtomicInteger();
         RejectedExecutionException rejected = new RejectedExecutionException("end stage");
         Executor orchestration = task -> {
-            if (stages.incrementAndGet() <= 2) task.run();
-            else throw rejected;
+            if (stages.incrementAndGet() <= 2) {
+                task.run();
+            }
+            else {
+                throw rejected;
+            }
         };
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> {}));
+            launch(scheduler, entities, workers, index -> {
+            }));
         var flow = builder(runtime, system).setEndNodeCallback(() -> fail("Rejected end ran"))
             .setFailureCallback(actual -> {
                 assertSame(rejected, actual);
@@ -348,7 +379,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void callbackLifecycle_keepsGuardDuringCallbackAndReleasesBeforePublishingCompletion() throws Exception {
+    void callbackLifecycleKeepsGuardDuringCallbackAndReleasesBeforePublishingCompletion() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> self.register(task));
@@ -370,15 +401,18 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void callbackErrors_preservePrimaryAndDoNotPoisonNextRun() throws Exception {
+    void callbackErrorsPreservePrimaryAndDoNotPoisonNextRun() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         IllegalStateException primary = new IllegalStateException("finish");
         AssertionError secondary = new AssertionError("failure handler");
         AtomicInteger successes = new AtomicInteger();
         AtomicInteger failures = new AtomicInteger();
-        TaskSystem system = new TaskSystem((self, entities, scheduler) -> {});
+        TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
+        });
         var flow = builder(runtime, system).setFinishCallback(() -> {
-            if (successes.getAndIncrement() == 0) throw primary;
+            if (successes.getAndIncrement() == 0) {
+                throw primary;
+            }
         }).setFailureCallback(actual -> {
             assertSame(primary, actual);
             failures.incrementAndGet();
@@ -393,12 +427,14 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void checkedSystemFailure_isReportedAndSystemCanRunAgain() throws Exception {
+    void checkedSystemFailureIsReportedAndSystemCanRunAgain() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         Exception primary = new Exception("checked");
         AtomicInteger updates = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
-            if (updates.getAndIncrement() == 0) sneakyThrow(primary);
+            if (updates.getAndIncrement() == 0) {
+                sneakyThrow(primary);
+            }
         });
         var flow = builder(runtime, system).build();
         assertSame(primary, assertThrows(CompletionException.class, flow::execute).getCause());
@@ -408,10 +444,12 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void builderReuse_snapshotsFailureCallback() throws Exception {
+    void builderReuseSnapshotsFailureCallback() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         List<String> events = new ArrayList<>();
-        TaskSystem system = new TaskSystem((self, entities, scheduler) -> { throw new IllegalStateException(); });
+        TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
+            throw new IllegalStateException();
+        });
         var builder = builder(runtime, system).setFailureCallback(failure -> events.add("first"));
         var first = builder.build();
         var second = builder.setFailureCallback(failure -> events.add("second")).build();
@@ -421,15 +459,18 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void failedIndependentBarrier_drainsWorkStartedOnAnotherEdge() throws Exception {
+    void failedIndependentBarrierDrainsWorkStartedOnAnotherEdge() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         IllegalStateException primary = new IllegalStateException("barrier");
         AtomicInteger failures = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) ->
-            launch(scheduler, entities, workers, index -> {}));
+            launch(scheduler, entities, workers, index -> {
+            }));
         var flow = builder(runtime, system)
-            .addBarrierNode("independent", () -> { throw primary; })
+            .addBarrierNode("independent", () -> {
+                throw primary;
+            })
             .addDummyTransition(SystemExeFlowGraph.START_NODE, "independent")
             .addDummyTransition("independent", SystemExeFlowGraph.END_NODE)
             .setFailureCallback(actual -> {
@@ -446,16 +487,19 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void nestedFailingFlow_restoresOuterTrackingAndClearsItAfterUpdate() throws Exception {
+    void nestedFailingFlowRestoresOuterTrackingAndClearsItAfterUpdate() throws Exception {
         CleanECSRuntime runtime = runtimeWithRows();
         QueueExecutor workers = new QueueExecutor();
         IllegalStateException nestedFailure = new IllegalStateException("nested system");
-        var nested = builder(runtime, new TaskSystem((self, entities, scheduler) -> { throw nestedFailure; })).build();
+        var nested = builder(runtime, new TaskSystem((self, entities, scheduler) -> {
+            throw nestedFailure;
+        })).build();
         AtomicInteger updates = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
             if (updates.getAndIncrement() == 0) {
                 assertSame(nestedFailure, failure(nested.executeAsync(Runnable::run)));
-                launch(scheduler, entities, workers, index -> {});
+                launch(scheduler, entities, workers, index -> {
+                });
             }
         });
         var flow = builder(runtime, system).build();
@@ -463,7 +507,8 @@ class FlowExecutionApiTest {
         assertPending(flow, result);
         workers.drain();
         result.join();
-        var outside = launch(runtime.jobScheduler, runtime.entityManager, workers, index -> {});
+        var outside = launch(runtime.jobScheduler, runtime.entityManager, workers, index -> {
+        });
         var next = flow.executeAsync(Runnable::run);
         assertTrue(next.isDone());
         next.join();
@@ -473,7 +518,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void invalidRegistration_doesNotRemoveAcceptedTasksOrRetainCallerArray() throws Exception {
+    void invalidRegistrationDoesNotRemoveAcceptedTasksOrRetainCallerArray() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
@@ -493,7 +538,7 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void manuallyRegisteredPendingWork_preventsManagedUpdateFromClearingIt() throws Exception {
+    void manuallyRegisteredPendingWorkPreventsManagedUpdateFromClearingIt() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         AtomicInteger updates = new AtomicInteger();
@@ -509,12 +554,14 @@ class FlowExecutionApiTest {
     }
 
     @Test
-    void flowFailureCallback_runsBeforeReleaseAndCompletionObserverCanReenter() throws Exception {
+    void flowFailureCallbackRunsBeforeReleaseAndCompletionObserverCanReenter() throws Exception {
         CleanECSRuntime runtime = RuntimeApiTest.runtime(home);
         CompletableFuture<Void> task = new CompletableFuture<>();
         AtomicInteger updates = new AtomicInteger();
         TaskSystem system = new TaskSystem((self, entities, scheduler) -> {
-            if (updates.getAndIncrement() == 0) self.register(task);
+            if (updates.getAndIncrement() == 0) {
+                self.register(task);
+            }
         });
         AtomicReference<SingleFlow<TaskSystem>> reference = new AtomicReference<>();
         var flow = builder(runtime, system).setFailureCallback(actual -> {
@@ -543,12 +590,19 @@ class FlowExecutionApiTest {
         return runtime;
     }
 
-    private static JobScheduler.ExecutionHandle launch(JobScheduler scheduler, EntityManager entities,
-                                                       Executor workers, IntConsumer action) {
+    private static JobScheduler.ExecutionHandle launch(
+        JobScheduler scheduler,
+        EntityManager entities,
+        Executor workers,
+        IntConsumer action) {
+
         return scheduler.executeParallelJob(entities, ControlledJob.class, Map.of("action", action), workers);
     }
 
-    private static SystemExeFlowGraph.Builder<SingleFlow<TaskSystem>> builder(CleanECSRuntime runtime, TaskSystem system) {
+    private static SystemExeFlowGraph.Builder<SingleFlow<TaskSystem>> builder(
+        CleanECSRuntime runtime,
+        TaskSystem system) {
+
         return SingleFlow.newBuilder(new World(runtime), TaskSystem.class)
             .addTransition(system, SystemExeFlowGraph.START_NODE, SystemExeFlowGraph.END_NODE);
     }
@@ -573,42 +627,96 @@ class FlowExecutionApiTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void sneakyThrow(Throwable failure) throws T { throw (T) failure; }
+    private static <T extends Throwable> void sneakyThrow(Throwable failure) throws T {
+        throw (T) failure;
+    }
 
     private static final class QueueExecutor implements Executor {
+
         final ArrayDeque<Runnable> pending = new ArrayDeque<>();
-        @Override public void execute(Runnable task) { pending.addLast(task); }
-        void runNext() { pending.removeFirst().run(); }
-        void drain() { while (!pending.isEmpty()) runNext(); }
+
+        @Override
+        public void execute(Runnable task) {
+            pending.addLast(task);
+        }
+
+        void runNext() {
+            pending.removeFirst().run();
+        }
+
+        void drain() {
+            while (!pending.isEmpty()) {
+                runNext();
+            }
+        }
     }
 
     private static final class World extends CleanWorld {
-        World(CleanECSRuntime runtime) { super(runtime.entityManager, runtime.jobScheduler); }
-        @Override public void update() { flushECS(); }
+
+        World(CleanECSRuntime runtime) {
+            super(runtime.entityManager, runtime.jobScheduler);
+        }
+
+        @Override
+        public void update() {
+            flushECS();
+        }
     }
 
     @FunctionalInterface
-    private interface Update { void run(TaskSystem self, EntityManager entities, JobScheduler scheduler); }
+    private interface Update {
+        void run(TaskSystem self, EntityManager entities, JobScheduler scheduler);
+    }
 
     private static final class TaskSystem extends CleanSystem {
+
         private final Update action;
-        TaskSystem(Update action) { this.action = action; }
-        @Override public void update(EntityManager entities, JobScheduler scheduler) { action.run(this, entities, scheduler); }
-        void register(CompletableFuture<Void> future) { execution.updateExecutions(new CompletableFuture[]{future}); }
-        void register(CompletableFuture<Void>[] futures) { execution.updateExecutions(futures); }
-        void register(JobScheduler.ExecutionHandle handle) { execution.updateExecutions(handle); }
-        void clear() { execution.noExecutions(); }
+
+        TaskSystem(Update action) {
+            this.action = action;
+        }
+
+        @Override
+        public void update(@NonNull EntityManager entities, @NonNull JobScheduler scheduler) {
+            action.run(this, entities, scheduler);
+        }
+
+        void register(CompletableFuture<Void> future) {
+            execution.updateExecutions(new CompletableFuture[]{future});
+        }
+
+        void register(CompletableFuture<Void>[] futures) {
+            execution.updateExecutions(futures);
+        }
+
+        void register(JobScheduler.ExecutionHandle handle) {
+            execution.updateExecutions(handle);
+        }
+
+        void clear() {
+            execution.noExecutions();
+        }
     }
 
     public static class ControlledJob implements ParallelJob {
+
         @JobDataQuery(componentClass = RuntimeApiTest.Value.class, fieldAccessChain = "value")
         private PrimitiveArray values;
         @JobExternalDataQuery
         private IntConsumer action;
 
-        @Override public void query(EntityQuery query) { query.with(RuntimeApiTest.Value.class); }
-        @Override public int estimateWorkload(int index) { return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread; }
-        @Override public void execute(EntityCommands commands, int index, int entityID, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(RuntimeApiTest.Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int index, int entityID, int ordinal) {
             action.accept(index);
             values.setInt(index, values.getInt(index) + 1);
         }

@@ -9,6 +9,7 @@ import java.util.Optional;
  * Binds public handle operations to one manager, slot index, and generation.
  */
 final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEntityHandle {
+
     private final EntityManager entityManager;
     final int index;
     final int generation;
@@ -22,6 +23,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean valid() {
         return entityManager.isValid(index, generation);
     }
@@ -29,6 +31,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean isAlive() {
         return entityManager.isAlive(index, generation);
     }
@@ -36,6 +39,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean contains(@NonNull Class<? extends CleanComponent> component) {
         return entityManager.contains(index, generation, component);
     }
@@ -43,6 +47,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     @NonNull
     public <T extends CleanComponent> Optional<T> readComponent(@NonNull Class<T> component) {
         return entityManager.readComponent(index, generation, component);
@@ -51,6 +56,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean tryDestroy() {
         return entityManager.tryDestroy(index, generation);
     }
@@ -58,6 +64,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean trySetComponent(@NonNull CleanComponent component) {
         return entityManager.trySetComponent(index, generation, component);
     }
@@ -65,6 +72,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean tryAddComponent(@NonNull CleanComponent component) {
         return entityManager.tryAddComponent(index, generation, component);
     }
@@ -72,6 +80,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
     /**
      * {@inheritDoc}
      */
+    @Override
     public boolean tryRemoveComponent(@NonNull Class<? extends CleanComponent> component) {
         return entityManager.tryRemoveComponent(index, generation, component);
     }
@@ -81,6 +90,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
         if (this == o) {
             return true;
         }
+
         if (!(o instanceof CleanEntityHandle that)) {
             return false;
         }

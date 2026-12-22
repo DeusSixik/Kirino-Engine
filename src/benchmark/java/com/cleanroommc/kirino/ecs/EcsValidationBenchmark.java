@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class EcsValidationBenchmark {
+
     private ComponentRegistry components;
     private String[][] paths;
     private int cursor;
@@ -35,6 +36,7 @@ public class EcsValidationBenchmark {
         Preconditions.checkArgument(path[0].equals("first") || path[0].equals("second"),
             "Can't find a field (from component \"%s\") that matches the \"fieldAccessChain\"=%s.",
             "test", formatFieldAccessChain(path));
+
         return components.getFieldOrdinal("test", path);
     }
 
@@ -47,6 +49,7 @@ public class EcsValidationBenchmark {
         if (fieldAccessChain.length == 0) {
             return "\"\"";
         }
+
         StringBuilder builder = new StringBuilder();
         builder.append("\".");
         for (int i = 0; i < fieldAccessChain.length; i++) {
@@ -55,11 +58,13 @@ public class EcsValidationBenchmark {
                 builder.append(".");
             }
         }
+
         builder.append("\"");
         return builder.toString();
     }
 
     public static class TestComponent implements CleanComponent {
+
         public int first;
         public int second;
     }

@@ -1,8 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateContext;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyContext;
@@ -17,8 +16,9 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntityPublicAccessTest {
+
     @Test
-    void contains_pendingChanges_useProjectedCompositionWhileReadsUseCommittedValues() {
+    void containsPendingChangesUseProjectedCompositionWhileReadsUseCommittedValues() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(7));
         assertTrue(handle.contains(Position.class));
@@ -40,7 +40,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void readComponent_returnsIndependentCopiesAndDoesNotApplyWrites() {
+    void readComponentReturnsIndependentCopiesAndDoesNotApplyWrites() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -58,7 +58,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void readComponent_activeExecutionIsRejectedWhileMetadataLookupRemainsAvailable() {
+    void readComponentActiveExecutionIsRejectedWhileMetadataLookupRemainsAvailable() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -68,11 +68,12 @@ class EntityPublicAccessTest {
             assertThrows(IllegalStateException.class, () -> handle.readComponent(Position.class));
             assertThrows(IllegalStateException.class, () -> handle.readComponent(Extra.class));
         }
+
         assertEquals(3, handle.readComponent(Position.class).orElseThrow().value);
     }
 
     @Test
-    void readAndContains_destroyedOrReusedHandleDoesNotReadReplacement() {
+    void readAndContainsDestroyedOrReusedHandleDoesNotReadReplacement() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -92,7 +93,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void publicAccess_callbackReentryIsRejectedThroughHandle() {
+    void publicAccessCallbackReentryIsRejectedThroughHandle() {
         EntityManager entities = entities();
         CleanEntityHandle[] handle = new CleanEntityHandle[1];
         handle[0] = entities.createEntity(null, context -> {
@@ -105,7 +106,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commands_selectedEntitiesApplyOrderedChangesAndRejectOtherPools() {
+    void commandsSelectedEntitiesApplyOrderedChangesAndRejectOtherPools() {
         EntityManager entities = entities();
         CleanEntityHandle selected = entities.createEntity(position(5));
         CleanEntityHandle excluded = entities.createEntity(extra(7));
@@ -136,7 +137,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commands_deferredCreateKeepsOwnershipAndCallbackOrder() {
+    void commandsDeferredCreateKeepsOwnershipAndCallbackOrder() {
         EntityManager entities = entities();
         List<Integer> events = new java.util.ArrayList<>();
         com.cleanroommc.kirino.ecs.api.CleanEntityHandle created;
@@ -162,7 +163,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commands_concurrentDestroyAcceptsOnlyOnce() throws Exception {
+    void commandsConcurrentDestroyAcceptsOnlyOnce() throws Exception {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -173,21 +174,24 @@ class EntityPublicAccessTest {
             for (int i = 0; i < 32; i++) {
                 results.add(producers.submit(() -> scope.commands().tryDestroy(handle.index)));
             }
+
             int accepted = 0;
             for (var result : results) {
                 if (result.get(10, TimeUnit.SECONDS)) {
                     accepted++;
                 }
             }
+
             assertEquals(1, accepted);
             assertFalse(handle.valid());
         }
+
         entities.flush();
         assertFalse(handle.isAlive());
     }
 
     @Test
-    void commands_closedExecutionRejectsEveryOperationAfterSlotReuse() {
+    void commandsClosedExecutionRejectsEveryOperationAfterSlotReuse() {
         EntityManager entities = entities();
         CleanEntityHandle first = entities.createEntity(position(3));
         entities.flush();
@@ -210,7 +214,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void jobCommandApi_doesNotExposeManagerOrStorageOperations() throws Exception {
+    void jobCommandApiDoesNotExposeManagerOrStorageOperations() throws Exception {
         assertEquals(EntityCommands.class,
             ParallelJob.class.getMethod("execute", EntityCommands.class, int.class, int.class, int.class).getParameterTypes()[0]);
         assertThrows(NoSuchMethodException.class, () -> EntityCommands.class.getMethod("flush"));
@@ -219,7 +223,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void executionApi_queryScopeAndPoolAccessAreNotPublicOrProtected() throws Exception {
+    void executionApiQueryScopeAndPoolAccessAreNotPublicOrProtected() throws Exception {
         assertThrows(NoSuchMethodException.class, () -> EntityManager.class.getMethod("startQuery", EntityQuery.class));
         assertThrows(NoSuchMethodException.class, () -> EntityManager.class.getMethod("beginExecution", EntityQuery.class));
         for (String name : List.of("startQuery", "beginExecution")) {
@@ -227,6 +231,7 @@ class EntityPublicAccessTest {
             assertFalse(Modifier.isPublic(modifiers));
             assertFalse(Modifier.isProtected(modifiers));
         }
+
         Class<?> scopeType = EntityManager.class.getDeclaredMethod("beginExecution", EntityQuery.class).getReturnType();
         assertFalse(Modifier.isPublic(scopeType.getModifiers()));
         assertFalse(Modifier.isProtected(scopeType.getModifiers()));
@@ -235,22 +240,24 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void callbackApi_onlyExposesTypedComponentCopiesAndPrimitiveFieldValues() throws Exception {
+    void callbackApiOnlyExposesTypedComponentCopiesAndPrimitiveFieldValues() throws Exception {
         for (Class<?> context : List.of(EntityCreateContext.class, EntityDestroyContext.class)) {
             assertTrue(context.isInterface());
             assertEquals(0, context.getConstructors().length);
             assertEquals(context == EntityCreateContext.class ? 1 : 8, context.getDeclaredMethods().length);
             assertEquals(1, context.getMethod("getComponent", Class.class).getTypeParameters().length);
         }
+
         var fields = java.util.Map.of("getByte", byte.class, "getShort", short.class, "getInt", int.class,
             "getLong", long.class, "getFloat", float.class, "getDouble", double.class, "getBool", boolean.class);
         for (var field : fields.entrySet()) {
-            assertEquals(field.getValue(), EntityDestroyContext.class.getMethod(field.getKey(), Class.class, String[].class).getReturnType());
+            assertEquals(field.getValue(),
+                EntityDestroyContext.class.getMethod(field.getKey(), Class.class, String[].class).getReturnType());
         }
     }
 
     @Test
-    void callbacks_typedAccessValidatesArgumentsAndExpiresAfterReturn() {
+    void callbacksTypedAccessValidatesArgumentsAndExpiresAfterReturn() {
         EntityManager entities = entities();
         Position payload = position(5);
         EntityCreateContext[] creating = new EntityCreateContext[1];
@@ -283,7 +290,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void callbacks_failureClearsCreateAndDestroyContexts() {
+    void callbacksFailureClearsCreateAndDestroyContexts() {
         EntityManager creatingEntities = entities();
         EntityCreateContext[] creating = new EntityCreateContext[1];
         RuntimeException createFailure = new IllegalStateException("create failed");
@@ -331,10 +338,12 @@ class EntityPublicAccessTest {
     }
 
     public static class Position implements CleanComponent {
+
         public int value;
     }
 
     public static class Extra implements CleanComponent {
+
         public int value;
     }
 }

@@ -6,11 +6,14 @@ import com.cleanroommc.kirino.ecs.api.EntityCommands;
 import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,28 +31,28 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class QueryCacheTest {
+
     @TempDir
     static Path home;
 
     @BeforeAll
     static void initializeEnvironment() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var field = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        field.setAccessible(true);
-        Object previous = field.get(null);
+        var field = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previous = (File) field.get();
         File previousLaunch = Launch.minecraftHome;
         try {
-            field.set(null, home.toFile());
+            field.set(home.toFile());
             Launch.minecraftHome = home.toFile();
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            field.set(null, previous);
+            field.set(previous);
             Launch.minecraftHome = previousLaunch;
         }
     }
 
     @Test
-    void equivalentConditions_ignoreOrderAndDuplicatesAndSnapshotMutableBuilder() {
+    void equivalentConditionsIgnoreOrderAndDuplicatesAndSnapshotMutableBuilder() {
         Fixture fixture = fixture();
         EntityQuery original = EntityQuery.query().with(M0.class).with(M1.class).without(M2.class);
         ArchetypeDataPool[] first = fixture.manager.selectPools(original);
@@ -64,12 +67,13 @@ class QueryCacheTest {
             assertTrue(pool.components.contains(M1.class));
             assertFalse(pool.components.contains(M2.class));
         }
+
         assertEquals(16, fixture.manager.selectPools(
             EntityQuery.query().with(M0.class).with(M1.class).without(M2.class)).length);
     }
 
     @Test
-    void pendingCreate_doesNotPublishPoolAndCommitInvalidatesCachedEmptyResult() {
+    void pendingCreateDoesNotPublishPoolAndCommitInvalidatesCachedEmptyResult() {
         Fixture fixture = fixture();
         EntityQuery query = EntityQuery.query().with(NewMarker.class);
         ArchetypeDataPool[] before = fixture.manager.selectPools(query);
@@ -88,7 +92,7 @@ class QueryCacheTest {
     }
 
     @Test
-    void migrations_newPoolInvalidatesAndExistingPoolsStayLiveAfterDestroyAndReuse() {
+    void migrationsNewPoolInvalidatesAndExistingPoolsStayLiveAfterDestroyAndReuse() {
         Fixture fixture = fixture();
         CleanEntityHandle entity = fixture.handles[0];
         EntityQuery query = EntityQuery.query().with(NewMarker.class);
@@ -115,7 +119,7 @@ class QueryCacheTest {
     }
 
     @Test
-    void emptyAndContradictoryConditions_matchUncachedScanAcrossManyQueries() {
+    void emptyAndContradictoryConditionsMatchUncachedScanAcrossManyQueries() {
         Fixture fixture = fixture();
         for (int required = 0; required < 64; required++) {
             for (int excluded = 0; excluded < 8; excluded++) {
@@ -124,20 +128,23 @@ class QueryCacheTest {
                     if ((required & (1 << bit)) != 0) {
                         query.with(fixture.markers[bit + 1].getClass());
                     }
+
                     if ((excluded & (1 << bit)) != 0) {
                         query.without(fixture.markers[bit + 1].getClass());
                     }
                 }
+
                 assertSelection(fixture.manager, query);
                 assertSelection(fixture.manager, query);
             }
         }
+
         assertEquals(64, fixture.manager.selectPools(EntityQuery.query()).length);
         assertEquals(0, fixture.manager.selectPools(EntityQuery.query().with(M0.class).without(M0.class)).length);
     }
 
     @Test
-    void collidingEntries_verifyExactConditionsAndClearDropsAllEntries() {
+    void collidingEntriesVerifyExactConditionsAndClearDropsAllEntries() {
         QueryCache cache = new QueryCache();
         ReferenceSet<Class<? extends CleanComponent>> required = set(M0.class, M1.class);
         ReferenceSet<Class<? extends CleanComponent>> excluded = set(M2.class);
@@ -161,7 +168,7 @@ class QueryCacheTest {
     }
 
     @Test
-    void retentionLimits_bypassOversizedArraysAndConditionSets() throws Exception {
+    void retentionLimitsBypassOversizedArraysAndConditionSets() throws Exception {
         QueryCache cache = new QueryCache();
         ReferenceSet<Class<? extends CleanComponent>> required = set(M0.class);
         ReferenceSet<Class<? extends CleanComponent>> excluded = set();
@@ -176,8 +183,13 @@ class QueryCacheTest {
         try (var input = M0.class.getResourceAsStream("QueryCacheTest$M0.class")) {
             bytes = input.readAllBytes();
         }
+
         class Loader extends ClassLoader {
-            Loader() { super(M0.class.getClassLoader()); }
+
+            Loader() {
+                super(M0.class.getClassLoader());
+            }
+
             Class<? extends CleanComponent> copy() {
                 return defineClass(M0.class.getName(), bytes, 0, bytes.length).asSubclass(CleanComponent.class);
             }
@@ -185,27 +197,35 @@ class QueryCacheTest {
         for (int i = 0; i <= QueryCache.MAX_CONDITIONS; i++) {
             tooWide.add(new Loader().copy());
         }
+
         cache.store(3, tooWide, excluded, new ArchetypeDataPool[0]);
         assertNull(cache.find(3, tooWide, excluded));
         for (int i = 0; i < QueryCache.CAPACITY * 4; i++) {
             cache.store(i, required, excluded, new ArchetypeDataPool[0]);
         }
+
         for (int i = 0; i < QueryCache.CAPACITY * 3; i++) {
             assertNull(cache.find(i, required, excluded));
         }
+
         for (int i = QueryCache.CAPACITY * 3; i < QueryCache.CAPACITY * 4; i++) {
             assertNotNull(cache.find(i, required, excluded));
         }
     }
 
     @Test
-    void sameNameTypesFromDifferentLoaders_areDifferentConditionKeys() throws Exception {
+    void sameNameTypesFromDifferentLoadersAreDifferentConditionKeys() throws Exception {
         byte[] bytes;
         try (var input = M0.class.getResourceAsStream("QueryCacheTest$M0.class")) {
             bytes = input.readAllBytes();
         }
+
         class Loader extends ClassLoader {
-            Loader() { super(M0.class.getClassLoader()); }
+
+            Loader() {
+                super(M0.class.getClassLoader());
+            }
+
             Class<? extends CleanComponent> copy() {
                 return defineClass(M0.class.getName(), bytes, 0, bytes.length).asSubclass(CleanComponent.class);
             }
@@ -219,7 +239,7 @@ class QueryCacheTest {
     }
 
     @Test
-    void managerOwnership_andTwoCachedScopes_keepArraysAndGuardsIndependent() {
+    void managerOwnershipAndTwoCachedScopesKeepArraysAndGuardsIndependent() {
         Fixture first = fixture();
         Fixture second = fixture();
         EntityQuery query = EntityQuery.query().with(M0.class);
@@ -240,12 +260,13 @@ class QueryCacheTest {
             one.close();
             two.close();
         }
+
         first.manager.flush();
         second.manager.flush();
     }
 
     @Test
-    void jobQuery_isInvokedEachLaunchAndDynamicConditionsChangeSelectedPools() {
+    void jobQueryIsInvokedEachLaunchAndDynamicConditionsChangeSelectedPools() {
         Fixture fixture = fixture();
         JobRegistry registry = new JobRegistry(fixture.components);
         registry.registerParallelJob(DynamicJob.class);
@@ -260,11 +281,12 @@ class QueryCacheTest {
             assertEquals(i + 1, DynamicJob.queryCalls);
             assertEquals(32, result.totalThreadCount());
         }
+
         fixture.manager.flush();
     }
 
     @Test
-    void cachedSelection_afterCommitFailure_stillRejectsUnavailableManager() {
+    void cachedSelectionAfterCommitFailureStillRejectsUnavailableManager() {
         Fixture fixture = fixture();
         EntityQuery query = EntityQuery.query().with(M0.class);
         fixture.manager.selectPools(query);
@@ -279,7 +301,7 @@ class QueryCacheTest {
     }
 
     @Test
-    void concurrentSelectionsAndPendingArchetype_changesStayWithinManagerProtocol() throws Exception {
+    void concurrentSelectionsAndPendingArchetypeChangesStayWithinManagerProtocol() throws Exception {
         Fixture fixture = fixture();
         fixture.manager.selectPools(EntityQuery.query().with(M0.class));
         CountDownLatch start = new CountDownLatch(1);
@@ -291,6 +313,7 @@ class QueryCacheTest {
                         assertEquals(64, scope.pools().length);
                     }
                 }
+
                 return null;
             });
             var create = callers.submit(() -> {
@@ -325,6 +348,7 @@ class QueryCacheTest {
         for (int i = 0; i < markers.length; i++) {
             components.registerComponent("marker" + i, markers[i].getClass(), new MemberLayout());
         }
+
         components.registerComponent("new", NewMarker.class, new MemberLayout());
         components.lock();
         EntityManager manager = new EntityManager(components);
@@ -337,21 +361,29 @@ class QueryCacheTest {
                     values.add(markers[bit + 1]);
                 }
             }
+
             handles[mask] = manager.createEntity(values.toArray(CleanComponent[]::new));
         }
+
         manager.flush();
         return new Fixture(components, manager, handles, markers);
     }
 
-    private record Fixture(ComponentRegistry components, EntityManager manager,
-                           CleanEntityHandle[] handles, CleanComponent[] markers) {}
+    private record Fixture(
+        ComponentRegistry components,
+        EntityManager manager,
+        CleanEntityHandle[] handles,
+        CleanComponent[] markers) {
+    }
 
     public static class DynamicJob implements ParallelJob {
+
         static boolean include;
         static int queryCalls;
         static int visits;
 
-        public void query(EntityQuery query) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
             queryCalls++;
             if (include) {
                 query.with(M1.class);
@@ -359,19 +391,40 @@ class QueryCacheTest {
                 query.without(M1.class);
             }
         }
-        public int estimateWorkload(int row) { return 1; }
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+
+        @Override
+        public int estimateWorkload(int row) {
+            return 1;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             assertEquals(include, (entity & 1) != 0);
             visits++;
         }
     }
 
-    public static class M0 implements CleanComponent {}
-    public static class M1 implements CleanComponent {}
-    public static class M2 implements CleanComponent {}
-    public static class M3 implements CleanComponent {}
-    public static class M4 implements CleanComponent {}
-    public static class M5 implements CleanComponent {}
-    public static class M6 implements CleanComponent {}
-    public static class NewMarker implements CleanComponent {}
+    public static class M0 implements CleanComponent {
+    }
+
+    public static class M1 implements CleanComponent {
+    }
+
+    public static class M2 implements CleanComponent {
+    }
+
+    public static class M3 implements CleanComponent {
+    }
+
+    public static class M4 implements CleanComponent {
+    }
+
+    public static class M5 implements CleanComponent {
+    }
+
+    public static class M6 implements CleanComponent {
+    }
+
+    public static class NewMarker implements CleanComponent {
+    }
 }

@@ -19,7 +19,9 @@ enum ScalarType {
     VEC3(Vector3f.class, FlattenedScalarType.FLOAT, 3, "x", "y", "z"),
     VEC4(Vector4f.class, FlattenedScalarType.FLOAT, 4, "x", "y", "z", "w"),
     MAT3(Matrix3f.class, FlattenedScalarType.FLOAT, 9, "m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22"),
-    MAT4(Matrix4f.class, FlattenedScalarType.FLOAT, 16, "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13", "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
+    MAT4(Matrix4f.class, FlattenedScalarType.FLOAT, 16,
+        "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13",
+        "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
 
     public final Class<?> clazz;
     public final String[] fieldNames;
@@ -44,6 +46,7 @@ enum ScalarType {
         for (int i = 0; i < fields.length; i++) {
             ordinals[Arrays.binarySearch(sortedNames, fields[i])] = i;
         }
+
         fieldNames = fields.length == 0 ? null : sortedNames.clone();
     }
 
@@ -76,7 +79,7 @@ enum ScalarType {
 
     public Object[] flattenScalar(Object instance) {
         Preconditions.checkNotNull(instance);
-        Preconditions.checkArgument(boxedClass.isInstance(instance), "Expected type %s, got %s.", boxedClass, instance.getClass());
+        Preconditions.checkArgument(boxedClass.isInstance(instance), "Expected type \"%s\", got %s.", boxedClass, instance.getClass());
 
         Object[] result = new Object[unitCount];
         ScalarCodec.write(this, instance, new ArrayValues(result), 0, 0);

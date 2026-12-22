@@ -17,6 +17,7 @@ import java.util.Map;
  * Lock validates that each definition matches its Java class before component compilation.</p>
  */
 class FieldRegistry {
+
     public final StructRegistry structRegistry;
 
     public FieldRegistry(StructRegistry structRegistry) {
@@ -38,19 +39,15 @@ class FieldRegistry {
      * @throws IllegalArgumentException If the class is already registered.
      * @throws NullPointerException     If an argument is null.
      */
-    public void registerFieldType(
-        @NonNull String name,
-        @NonNull Class<?> clazz,
-        @NonNull FieldDef fieldDef) {
-
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+    public void registerFieldType(@NonNull String name, @NonNull Class<?> clazz, @NonNull FieldDef fieldDef) {
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!fieldData.containsKey(name),
             "Field \"%s\" is already registered.", name);
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(fieldDef);
         Preconditions.checkArgument(!fieldDataByClass.containsKey(clazz),
-            "Field class %s is already registered.", clazz.getName());
+            "Field class \"%s\" is already registered.", clazz.getName());
 
         Data data = new Data(name, clazz, fieldDef);
         fieldData.put(name, data);
@@ -66,15 +63,16 @@ class FieldRegistry {
      * @throws IllegalArgumentException If a definition resolves to an incompatible or unknown Java type.
      */
     public void lock() {
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         for (Data data : fieldData.values()) {
             FieldDef definition = data.definition;
             Class<?> expected = definition.fieldKind == FieldKind.SCALAR ? definition.scalarType.clazz
                 : structRegistry.getLayout(definition.structTypeName).javaClass();
             Preconditions.checkArgument(data.clazz == expected,
-                "Field type %s has an incompatible Java class.", data.name);
+                "Field type \"%s\" has an incompatible Java class.", data.name);
         }
+
         lockRegistry = true;
     }
 
@@ -83,10 +81,10 @@ class FieldRegistry {
     /**
      * Similar to {@link #fieldTypeExists(Class)} but accepts a class string instead to avoid class loading.
      */
-    public boolean fieldTypeExists_ClassName(@NonNull String className) {
+    public boolean fieldTypeExistsByClassName(@NonNull String className) {
         Preconditions.checkNotNull(className);
 
-        return getFieldTypeName_ClassName(className) != null;
+        return getFieldTypeNameByClassName(className) != null;
     }
 
     public boolean fieldTypeExists(@NonNull Class<?> clazz) {
@@ -105,7 +103,7 @@ class FieldRegistry {
      * Similar to {@link #getFieldTypeName(Class)} but accepts a class string instead to avoid class loading.
      */
     @Nullable
-    public String getFieldTypeName_ClassName(@NonNull String className) {
+    public String getFieldTypeNameByClassName(@NonNull String className) {
         Preconditions.checkNotNull(className);
 
         for (Data data : fieldDataByClass.values()) {
@@ -113,6 +111,7 @@ class FieldRegistry {
                 return data.name;
             }
         }
+
         return null;
     }
 
@@ -160,6 +159,7 @@ class FieldRegistry {
     public Object newField(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
+
         for (Object arg : args) {
             Preconditions.checkNotNull(arg);
         }
@@ -186,15 +186,13 @@ class FieldRegistry {
 
         Class<?> fieldClass = fieldInstance.getClass();
         if (PrimitiveTypeUtils.isWrappedPrimitive(fieldClass)) {
-            // force primitive types cuz we use primitive types by default
-            // see CleanECSRuntime's constructor
+            // use the primitive type registered during ECS bootstrap
             fieldClass = PrimitiveTypeUtils.toPrimitive(fieldInstance.getClass());
         }
 
         FieldDef fieldDef = getFieldDef(fieldClass);
-        if(fieldDef == null) {
-            throw new IllegalArgumentException("Field type " + fieldInstance.getClass() + " isn't registered.");
-        }
+        Preconditions.checkArgument(fieldDef != null,
+            "Field type \"%s\" isn't registered.", fieldInstance.getClass());
 
         if (fieldDef.fieldKind == FieldKind.SCALAR) {
             return fieldDef.scalarType.flattenScalar(fieldInstance);

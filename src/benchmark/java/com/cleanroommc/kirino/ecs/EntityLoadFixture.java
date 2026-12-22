@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Random;
 
 final class EntityLoadFixture {
+
     final ComponentRegistry registry;
     final Class<? extends CleanComponent> type;
     final CleanComponent[] payload;
@@ -23,6 +24,7 @@ final class EntityLoadFixture {
         for (ScalarType scalar : ScalarType.values()) {
             fields.registerFieldType(scalar.name().toLowerCase(Locale.ROOT), scalar.clazz, new FieldDef(scalar));
         }
+
         if (schema.equals("meshlet")) {
             StructScanningEvent event = new StructScanningEvent();
             event.register("com.cleanroommc.kirino.engine.render.usage.ecs.struct");
@@ -32,6 +34,7 @@ final class EntityLoadFixture {
                 fields.registerFieldType(plan.structName(), type, new FieldDef(plan.structName()));
             }
         }
+
         structs.lock();
         fields.lock();
         registry = new ComponentRegistry(fields);
@@ -45,6 +48,7 @@ final class EntityLoadFixture {
                 registry.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
                     plan.memberLayout(), plan.fieldTypeNames());
             }
+
             MeshletComponent meshlet = new MeshletComponent();
             meshlet.meshletId = 713;
             payload = new CleanComponent[]{meshlet};
@@ -60,16 +64,20 @@ final class EntityLoadFixture {
             type = Small.class;
             idField = "id";
         }
+
         registry.lock();
     }
 
-    EntityManager manager() { return new EntityManager(registry); }
+    EntityManager manager() {
+        return new EntityManager(registry);
+    }
 
     CleanEntityHandle[] populate(EntityManager manager, int rows) {
         CleanEntityHandle[] handles = new CleanEntityHandle[rows];
         for (int i = 0; i < rows; i++) {
             handles[i] = manager.createEntity(payload);
         }
+
         return handles;
     }
 
@@ -82,14 +90,16 @@ final class EntityLoadFixture {
                 if (rows.nextFree[row] == 0) {
                     int entity = pool.getEntityID(row);
                     if (!handles[entity].isAlive() || values.getInt(row) != 713) {
-                        throw new IllegalStateException("Bulk data or identity mismatch");
+                        throw new IllegalStateException("Bulk data or identity mismatch.");
                     }
+
                     live++;
                 }
             }
         }
+
         if (live != handles.length) {
-            throw new IllegalStateException("Incorrect live count: " + live);
+            throw new IllegalStateException("Incorrect live count: " + live + ".");
         }
     }
 
@@ -98,6 +108,7 @@ final class EntityLoadFixture {
         for (int i = 0; i < rows; i++) {
             ids[i] = order.equals("reverse") ? rows - i - 1 : i;
         }
+
         if (order.equals("shuffled")) {
             Random random = new Random(0x4b4952494e4fL);
             for (int i = rows - 1; i > 0; i--) {
@@ -107,10 +118,12 @@ final class EntityLoadFixture {
                 ids[other] = value;
             }
         }
+
         return ids;
     }
 
     public static class Small implements CleanComponent {
+
         public int id;
         public float mass;
         public long seed;

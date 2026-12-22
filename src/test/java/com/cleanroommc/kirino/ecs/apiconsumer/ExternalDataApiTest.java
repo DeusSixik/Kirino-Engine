@@ -8,6 +8,7 @@ import com.cleanroommc.kirino.ecs.api.job.JobDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -24,16 +25,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ExternalDataApiTest {
+
     private static final String AMOUNT = "example.amount";
     private static final String PROBE = "example.probe";
     private static final String TEXT = "example.text";
     @TempDir Path home;
 
     @AfterEach
-    void clearQueryHook() { NamedJob.beforeQuery = () -> {}; }
+    void clearQueryHook() {
+        NamedJob.beforeQuery = () -> {
+        };
+    }
 
     @Test
-    void explicitKeys_bindRenamedAndInheritedPrivateFieldsWithoutUsingJavaNames() throws Exception {
+    void explicitKeysBindRenamedAndInheritedPrivateFieldsWithoutUsingJavaNames() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
             var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
             runtime.entityManager.flush();
@@ -48,7 +53,7 @@ class ExternalDataApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"missing", "wrongType", "primitiveNull"})
-    void invalidInputs_failBeforeQuerySubmissionOrStorageAccessAndLeaveRuntimeUsable(String problem) throws Exception {
+    void invalidInputsFailBeforeQuerySubmissionOrStorageAccessAndLeaveRuntimeUsable(String problem) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
             var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
             runtime.entityManager.flush();
@@ -61,9 +66,11 @@ class ExternalDataApiTest {
             switch (problem) {
                 case "wrongType" -> inputs.put(AMOUNT, 7L);
                 case "primitiveNull" -> inputs.put(AMOUNT, null);
-                case "missing" -> {}
+                case "missing" -> {
+                }
                 default -> throw new AssertionError(problem);
             }
+
             IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs,
                     task -> submissions.incrementAndGet()));
@@ -77,7 +84,7 @@ class ExternalDataApiTest {
     }
 
     @Test
-    void nullableReference_isDifferentFromAMissingBinding() throws Exception {
+    void nullableReferenceIsDifferentFromAMissingBinding() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NullableJob.class)) {
             runtime.entityManager.createEntity(new RuntimeApiTest.Value());
             runtime.entityManager.flush();
@@ -98,7 +105,7 @@ class ExternalDataApiTest {
     }
 
     @Test
-    void captureBeforeQuery_andQueuedWorkersDoNotObserveReplacementMapEntries() throws Exception {
+    void captureBeforeQueryAndQueuedWorkersDoNotObserveReplacementMapEntries() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
             var first = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
@@ -123,6 +130,7 @@ class ExternalDataApiTest {
                     pending.removeFirst().run();
                 }
             }
+
             execution.future().join();
             assertEquals(2, captured.visits.get());
             assertEquals(0, replacement.visits.get());
@@ -132,7 +140,7 @@ class ExternalDataApiTest {
     }
 
     @Test
-    void explicitKeyDefinitions_surviveParentCloseAndSessionReset() throws Exception {
+    void explicitKeyDefinitionsSurviveParentCloseAndSessionReset() throws Exception {
         CleanECSRuntime parent = RuntimeApiTest.runtime(home, NamedJob.class);
         try (CleanECSRuntime session = parent.newSession()) {
             parent.close();
@@ -150,7 +158,7 @@ class ExternalDataApiTest {
     }
 
     @Test
-    void primitiveBindings_acceptExactlyTheirBoxedTypesIncludingChar() throws Exception {
+    void primitiveBindingsAcceptExactlyTheirBoxedTypesIncludingChar() throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
             runtime.entityManager.createEntity(new RuntimeApiTest.Value());
             runtime.entityManager.flush();
@@ -164,7 +172,7 @@ class ExternalDataApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"b", "s", "i", "l", "f", "d", "flag", "c"})
-    void primitiveBindings_rejectNullBeforeQueryEvenWhenThereAreNoEntities(String key) throws Exception {
+    void primitiveBindingsRejectNullBeforeQueryEvenWhenThereAreNoEntities(String key) throws Exception {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
             Map<String, Object> inputs = primitiveInputs();
             inputs.put(PROBE, new Probe());
@@ -181,6 +189,7 @@ class ExternalDataApiTest {
     }
 
     public static class Probe {
+
         final AtomicInteger visits = new AtomicInteger();
         int inheritedAmount;
         int workload = 1;
@@ -188,12 +197,22 @@ class ExternalDataApiTest {
     }
 
     public static class BaseJob implements ParallelJob {
+
         @JobExternalDataQuery(AMOUNT) private int renamedAmount;
         @JobExternalDataQuery(PROBE) private Probe renamedProbe;
         @JobDataQuery(componentClass = RuntimeApiTest.Value.class, fieldAccessChain = "value") private PrimitiveArray values;
-        public void query(EntityQuery query) { query.with(RuntimeApiTest.Value.class); }
-        public int estimateWorkload(int index) { return renamedProbe.workload; }
-        public void execute(EntityCommands commands, int row, int entity, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(RuntimeApiTest.Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return renamedProbe.workload;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int ordinal) {
             values.setInt(row, values.getInt(row) + renamedAmount);
             renamedProbe.inheritedAmount = renamedAmount;
             renamedProbe.visits.incrementAndGet();
@@ -201,27 +220,46 @@ class ExternalDataApiTest {
     }
 
     public static class NamedJob extends BaseJob {
-        static Runnable beforeQuery = () -> {};
+
+        static Runnable beforeQuery = () -> {
+        };
         @JobExternalDataQuery(PROBE) private Probe alias;
-        public void query(EntityQuery query) { beforeQuery.run(); super.query(query); }
-        public void execute(EntityCommands commands, int row, int entity, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            beforeQuery.run();
+            super.query(query);
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int ordinal) {
             assertSame(((BaseJob) this).renamedProbe, alias);
             super.execute(commands, row, entity, ordinal);
         }
     }
 
     public static class NullableJob implements ParallelJob {
+
         @JobExternalDataQuery(TEXT) private String renamedText;
         @JobExternalDataQuery(PROBE) private Probe probe;
-        public void query(EntityQuery query) { query.with(RuntimeApiTest.Value.class); }
-        public int estimateWorkload(int index) { return 1; }
-        public void execute(EntityCommands commands, int row, int entity, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(RuntimeApiTest.Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return 1;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int ordinal) {
             probe.text = renamedText;
             probe.visits.incrementAndGet();
         }
     }
 
     public static class PrimitiveJob implements ParallelJob {
+
         @JobExternalDataQuery private byte b;
         @JobExternalDataQuery private short s;
         @JobExternalDataQuery private int i;
@@ -231,9 +269,18 @@ class ExternalDataApiTest {
         @JobExternalDataQuery private boolean flag;
         @JobExternalDataQuery private char c;
         @JobExternalDataQuery(PROBE) private Probe probe;
-        public void query(EntityQuery query) { query.with(RuntimeApiTest.Value.class); }
-        public int estimateWorkload(int index) { return 1; }
-        public void execute(EntityCommands commands, int row, int entity, int ordinal) {
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(RuntimeApiTest.Value.class);
+        }
+
+        @Override
+        public int estimateWorkload(int index) {
+            return 1;
+        }
+
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int ordinal) {
             assertEquals(Byte.MIN_VALUE, b);
             assertEquals(Short.MAX_VALUE, s);
             assertEquals(Integer.MAX_VALUE, i);

@@ -1,7 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.component.scan.event.StructScanningEvent;
 import com.cleanroommc.kirino.ecs.api.component.scan.CleanStructSignature;
+import com.cleanroommc.kirino.ecs.api.component.scan.event.StructScanningEvent;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import io.github.classgraph.ClassInfo;
@@ -20,16 +20,21 @@ import java.util.*;
  * @see com.cleanroommc.kirino.ecs.api.CleanECSRuntime
  */
 final class StructScanningHelper {
+
     private StructScanningHelper() {
         super();
     }
 
-    private static List<FieldInfo> getValidFields(Map<String, ClassInfo> allClassInfos, ClassInfo structClassInfo, FieldRegistry fieldRegistry) {
+    private static List<FieldInfo> getValidFields(
+        Map<String, ClassInfo> allClassInfos,
+        ClassInfo structClassInfo,
+        FieldRegistry fieldRegistry) {
+
         List<FieldInfo> fields = new ArrayList<>();
 
         for (FieldInfo field : structClassInfo.getFieldInfo()) {
             String fieldClassName = field.getTypeDescriptor().toString();
-            if (allClassInfos.containsKey(fieldClassName) || fieldRegistry.fieldTypeExists_ClassName(fieldClassName)) {
+            if (allClassInfos.containsKey(fieldClassName) || fieldRegistry.fieldTypeExistsByClassName(fieldClassName)) {
                 fields.add(field);
             }
         }
@@ -39,7 +44,10 @@ final class StructScanningHelper {
         return fields;
     }
 
-    private static List<StructRegisterPlan> generatePlans(Map<String, List<FieldInfo>> structs, FieldRegistry fieldRegistry) {
+    private static List<StructRegisterPlan> generatePlans(
+        Map<String, List<FieldInfo>> structs,
+        FieldRegistry fieldRegistry) {
+
         List<StructRegisterPlan> plans = new ArrayList<>();
 
         Object2IntOpenHashMap<String> structNameDuplicates = new Object2IntOpenHashMap<>();
@@ -54,9 +62,11 @@ final class StructScanningHelper {
             } else {
                 structNameDuplicates.put(structName, 1);
             }
+
             if (duplicate > 0) {
                 structName = structName + "$" + duplicate;
             }
+
             structNames.put(entry.getKey(), structName);
         }
 
@@ -70,9 +80,10 @@ final class StructScanningHelper {
                 if (structNames.containsKey(fieldClassName)) {
                     fieldDefs.add(new FieldDef(structNames.get(fieldClassName)));
                 } else {
-                    fieldDefs.add(fieldRegistry.getFieldDef(fieldRegistry.getFieldTypeName_ClassName(fieldClassName)));
+                    fieldDefs.add(fieldRegistry.getFieldDef(fieldRegistry.getFieldTypeNameByClassName(fieldClassName)));
                 }
             }
+
             StructDef structDef = new StructDef(fieldDefs);
 
             plans.add(new StructRegisterPlan(structName, structClass, memberLayout, structDef));
@@ -110,6 +121,7 @@ final class StructScanningHelper {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {

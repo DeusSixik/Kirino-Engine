@@ -68,6 +68,7 @@ public class ShutdownManager {
                 return;
             }
         }
+
         List<Runnable> reversed = new ArrayList<>(mainThreadHooks);
         Collections.reverse(reversed);
 

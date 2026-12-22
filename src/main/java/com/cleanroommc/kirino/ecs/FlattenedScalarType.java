@@ -3,8 +3,13 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 
 enum FlattenedScalarType {
-    BYTE(Byte.class), SHORT(Short.class), INT(Integer.class), LONG(Long.class),
-    FLOAT(Float.class), DOUBLE(Double.class), BOOL(Boolean.class);
+    BYTE(Byte.class),
+    SHORT(Short.class),
+    INT(Integer.class),
+    LONG(Long.class),
+    FLOAT(Float.class),
+    DOUBLE(Double.class),
+    BOOL(Boolean.class);
 
     public final Class<?> boxedClass;
 

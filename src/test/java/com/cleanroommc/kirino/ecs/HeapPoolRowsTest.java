@@ -12,17 +12,24 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeapPoolRowsTest {
+
     @Test
-    void borrowedRows_growthAndTrim_keepDescriptorAndRetainedColumnIdentity() {
+    void borrowedRowsGrowthAndTrimKeepDescriptorAndRetainedColumnIdentity() {
         HeapPool pool = pool();
         PoolRows rows = pool.getRows();
         PrimitiveArray values = pool.getArray(Value.class, "value");
-        for (int i = 0; i < 256; i++) pool.addEntity(i, payload(i));
+        for (int i = 0; i < 256; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
         assertSame(rows, pool.getRows());
         assertEquals(256, rows.limit);
         assertEquals(pool.getCurrentSize(), rows.nextFree.length);
         assertEquals(pool.getCurrentSize(), rows.previousFree.length);
-        for (int i = 0; i < 255; i++) pool.removeEntity(i);
+        for (int i = 0; i < 255; i++) {
+            pool.removeEntity(i);
+        }
+
         assertTrue(rows.isOccupied(255));
         assertFalse(rows.isOccupied(0));
         pool.removeEntity(255);
@@ -44,7 +51,7 @@ class HeapPoolRowsTest {
     }
 
     @Test
-    void randomChangesAndMaintenance_preserveMappingsAndPayloadsAcrossResize() {
+    void randomChangesAndMaintenancePreserveMappingsAndPayloadsAcrossResize() {
         HeapPool pool = pool();
         Map<Integer, Integer> expected = new HashMap<>();
         Random random = new Random(0x6b6972696e6fL);
@@ -57,11 +64,21 @@ class HeapPoolRowsTest {
                 pool.addEntity(id, payload(step));
                 expected.put(id, step);
             }
-            if (step % 31 == 0) pool.trimCapacity();
-            if (step % 47 == 0) verify(pool, expected);
+
+            if (step % 31 == 0) {
+                pool.trimCapacity();
+            }
+
+            if (step % 47 == 0) {
+                verify(pool, expected);
+            }
         }
+
         verify(pool, expected);
-        for (int id : expected.keySet()) pool.removeEntity(id);
+        for (int id : expected.keySet()) {
+            pool.removeEntity(id);
+        }
+
         assertEquals(0, pool.getRows().limit);
         pool.trimCapacity();
         assertEquals(0, pool.getCurrentSize());
@@ -70,9 +87,12 @@ class HeapPoolRowsTest {
     }
 
     @Test
-    void invalidInsertionAndActiveGuards_doNotConsumeOrChangeFreeRows() {
+    void invalidInsertionAndActiveGuardsDoNotConsumeOrChangeFreeRows() {
         HeapPool pool = pool();
-        for (int i = 0; i < 8; i++) pool.addEntity(i, payload(i));
+        for (int i = 0; i < 8; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
         pool.removeEntity(3);
         PoolRows rows = pool.getRows();
         assertEquals(3, rows.nextRow());
@@ -105,8 +125,11 @@ class HeapPoolRowsTest {
                 visited++;
             }
         }
+
         assertEquals(expected.size(), visited);
-        for (int id = 0; id < 127; id++) assertEquals(expected.containsKey(id), pool.containsEntity(id));
+        for (int id = 0; id < 127; id++) {
+            assertEquals(expected.containsKey(id), pool.containsEntity(id));
+        }
     }
 
     private static HeapPool pool() {
@@ -126,6 +149,7 @@ class HeapPoolRowsTest {
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 }

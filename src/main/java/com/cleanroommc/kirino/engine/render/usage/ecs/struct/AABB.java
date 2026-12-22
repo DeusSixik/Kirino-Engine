@@ -4,6 +4,7 @@ import com.cleanroommc.kirino.ecs.api.component.scan.CleanStructSignature;
 
 @CleanStructSignature
 public class AABB {
+
     public float xMin;
     public float yMin;
     public float zMin;

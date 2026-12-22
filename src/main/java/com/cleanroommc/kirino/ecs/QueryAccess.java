@@ -11,6 +11,7 @@ import java.lang.invoke.MethodHandle;
 import java.util.concurrent.CompletionException;
 
 final class QueryAccess {
+
     private QueryAccess() {
     }
 
@@ -23,6 +24,7 @@ final class QueryAccess {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE = new Delegate(
             Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustHave", ReferenceSet.class)),
             Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(EntityQuery.class, "mustNotHave", ReferenceSet.class)));

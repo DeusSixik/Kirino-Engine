@@ -13,10 +13,12 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class RowTraversalBenchmark {
+
     @Param({"65536"})
     public int rowCount;
     @Param({"0", "50", "90"})
     public int removedPercent;
+
     private HeapPool candidate;
     private LegacyRowsHeapPool legacy;
     private long expected;
@@ -31,6 +33,7 @@ public class RowTraversalBenchmark {
             candidate.addEntity(entityID(row), empty);
             legacy.addEntity(entityID(row), empty);
         }
+
         for (int row = 0; row < rowCount; row++) {
             if (removed(row)) {
                 candidate.removeEntity(entityID(row));
@@ -39,21 +42,30 @@ public class RowTraversalBenchmark {
                 expected += entityID(row);
             }
         }
+
         verify();
     }
 
     @Benchmark
-    public Object legacyPrepare() { return legacy.getArrayRange(); }
+    public Object legacyPrepare() {
+        return legacy.getArrayRange();
+    }
+
     @Benchmark
-    public Object candidatePrepare() { return candidate.getRows(); }
+    public Object candidatePrepare() {
+        return candidate.getRows();
+    }
 
     @Benchmark
     public long legacyPrepareAndTraverse() {
         ArrayRange range = legacy.getArrayRange();
         long checksum = 0;
         for (int row = range.start; row < range.end; row++) {
-            if (!range.deprecatedIndexes.contains(row)) checksum += legacy.getEntityID(row);
+            if (!range.deprecatedIndexes.contains(row)) {
+                checksum += legacy.getEntityID(row);
+            }
         }
+
         return checksum;
     }
 
@@ -62,8 +74,11 @@ public class RowTraversalBenchmark {
         PoolRows range = candidate.getRows();
         long checksum = 0;
         for (int row = 0; row < range.limit; row++) {
-            if (range.nextFree[row] == 0) checksum += candidate.getEntityID(row);
+            if (range.nextFree[row] == 0) {
+                checksum += candidate.getEntityID(row);
+            }
         }
+
         return checksum;
     }
 
@@ -74,7 +89,9 @@ public class RowTraversalBenchmark {
         }
     }
 
-    private boolean removed(int row) { return row % 10 < removedPercent / 10; }
+    private boolean removed(int row) {
+        return row % 10 < removedPercent / 10;
+    }
 
     private static int entityID(int row) {
         return switch (row) {

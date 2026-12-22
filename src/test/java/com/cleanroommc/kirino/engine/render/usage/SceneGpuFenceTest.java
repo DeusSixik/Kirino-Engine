@@ -10,9 +10,10 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SceneGpuFenceTest {
+
     @ParameterizedTest
     @ValueSource(ints = {GL32C.GL_ALREADY_SIGNALED, GL32C.GL_CONDITION_SATISFIED})
-    void poll_waitsWithoutFinishingAndDeletesSignaledFenceOnce(int success) {
+    void pollWaitsWithoutFinishingAndDeletesSignaledFenceOnce(int success) {
         Driver driver = new Driver();
         SceneGpuFence fence = new SceneGpuFence(driver);
         assertTrue(fence.ready());
@@ -32,7 +33,7 @@ class SceneGpuFenceTest {
     }
 
     @Test
-    void failedWait_neverCountsAsReadyAndShutdownCanFinishPendingCommands() {
+    void failedWaitNeverCountsAsReadyAndShutdownCanFinishPendingCommands() {
         Driver driver = new Driver();
         SceneGpuFence fence = new SceneGpuFence(driver);
         fence.begin();
@@ -45,7 +46,7 @@ class SceneGpuFenceTest {
     }
 
     @Test
-    void failedCreation_requiresSuccessfulShutdownFinishBeforeResourcesCanBeReleased() {
+    void failedCreationRequiresSuccessfulShutdownFinishBeforeResourcesCanBeReleased() {
         Driver driver = new Driver();
         driver.handle = 0;
         SceneGpuFence fence = new SceneGpuFence(driver);
@@ -60,7 +61,7 @@ class SceneGpuFenceTest {
     }
 
     @Test
-    void shutdown_waitsAndDoesNotOverwriteAnOutstandingFence() {
+    void shutdownWaitsAndDoesNotOverwriteAnOutstandingFence() {
         Driver driver = new Driver();
         SceneGpuFence fence = new SceneGpuFence(driver);
         fence.begin();
@@ -72,7 +73,7 @@ class SceneGpuFenceTest {
     }
 
     @Test
-    void foreignThread_cannotPollOrReleaseTheOwningContextsFence() {
+    void foreignThreadCannotPollOrReleaseTheOwningContextsFence() {
         Driver driver = new Driver();
         SceneGpuFence fence = new SceneGpuFence(driver);
         fence.begin();
@@ -88,14 +89,31 @@ class SceneGpuFenceTest {
     }
 
     private static final class Driver implements SceneGpuFence.Driver {
+
         long handle = 7;
         int status = GL32C.GL_TIMEOUT_EXPIRED;
         int deleted;
         int finishes;
         RuntimeException finishFailure;
-        public long insert() { return handle; }
-        public int poll(long value) { assertEquals(handle, value); return status; }
-        public void delete(long value) { assertEquals(handle, value); deleted++; }
+
+        @Override
+        public long insert() {
+            return handle;
+        }
+
+        @Override
+        public int poll(long value) {
+            assertEquals(handle, value);
+            return status;
+        }
+
+        @Override
+        public void delete(long value) {
+            assertEquals(handle, value);
+            deleted++;
+        }
+
+        @Override
         public void finish() {
             finishes++;
             if (finishFailure != null) {

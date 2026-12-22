@@ -9,8 +9,8 @@ import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.NonNull;
 
 import java.lang.invoke.MethodHandle;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * Owns one ECS session and coordinates its entity manager and job scheduler.
@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
  * before cleaning up on the calling thread.</p>
  */
 public final class CleanECSRuntime implements AutoCloseable {
+
     /**
      * Describes admission and cleanup state for this runtime.
      */
@@ -46,6 +47,7 @@ public final class CleanECSRuntime implements AutoCloseable {
      * Public entity facade belonging to this runtime.
      */
     public final @NonNull EntityManager entityManager;
+
     /**
      * Public job facade belonging to this runtime.
      */
@@ -138,17 +140,24 @@ public final class CleanECSRuntime implements AutoCloseable {
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE;
 
         static {
             try {
                 Class<?> bootstrap = Class.forName("com.cleanroommc.kirino.ecs.RuntimeBootstrap");
                 DELEGATE = new Delegate(
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(bootstrap, "create", CleanECSRuntime.class, EventBus.class, Logger.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(bootstrap, "state", State.class, EntityManager.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(bootstrap, "quiesce", CompletableFuture.class, EntityManager.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(bootstrap, "finish", void.class, EntityManager.class, boolean.class)),
-                    Preconditions.checkNotNull(ReflectionUtils.getMethod(bootstrap, "newSession", CleanECSRuntime.class, EntityManager.class, JobScheduler.class)));
+                    Preconditions.checkNotNull(
+                        ReflectionUtils.getMethod(bootstrap, "create", CleanECSRuntime.class, EventBus.class, Logger.class)),
+                    Preconditions.checkNotNull(
+                        ReflectionUtils.getMethod(bootstrap, "state", State.class, EntityManager.class)),
+                    Preconditions.checkNotNull(
+                        ReflectionUtils.getMethod(bootstrap, "quiesce", CompletableFuture.class, EntityManager.class)),
+                    Preconditions.checkNotNull(
+                        ReflectionUtils.getMethod(bootstrap, "finish", void.class, EntityManager.class, boolean.class)),
+                    Preconditions.checkNotNull(
+                        ReflectionUtils.getMethod(bootstrap, "newSession", CleanECSRuntime.class,
+                            EntityManager.class, JobScheduler.class)));
             } catch (ClassNotFoundException failure) {
                 throw new ExceptionInInitializerError(failure);
             }
@@ -200,8 +209,12 @@ public final class CleanECSRuntime implements AutoCloseable {
             }
         }
 
-        private record Delegate(MethodHandle create, MethodHandle state, MethodHandle quiesce, MethodHandle finish,
-                                MethodHandle newSession) {
+        private record Delegate(
+            MethodHandle create,
+            MethodHandle state,
+            MethodHandle quiesce,
+            MethodHandle finish,
+            MethodHandle newSession) {
         }
     }
 }

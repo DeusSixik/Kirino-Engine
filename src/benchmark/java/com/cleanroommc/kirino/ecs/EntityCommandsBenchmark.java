@@ -1,9 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.kirino.ecs.api.EntityQuery;
-
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
-
+import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import org.openjdk.jmh.annotations.*;
 
@@ -16,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class EntityCommandsBenchmark {
+
     @Param({"128", "1024"})
     public int batchSize;
 
@@ -40,10 +39,12 @@ public class EntityCommandsBenchmark {
         for (int i = 0; i < batchSize; i++) {
             handles[i] = entities.createEntity(value);
         }
+
         entities.flush();
         if (directManagerCommands() != batchSize || scopedCommands() != batchSize) {
             throw new IllegalStateException("A component command was rejected.");
         }
+
         verify();
     }
 
@@ -57,6 +58,7 @@ public class EntityCommandsBenchmark {
                 }
             }
         }
+
         entities.flush();
         return accepted;
     }
@@ -72,6 +74,7 @@ public class EntityCommandsBenchmark {
                 }
             }
         }
+
         entities.flush();
         return accepted;
     }
@@ -86,6 +89,7 @@ public class EntityCommandsBenchmark {
     }
 
     public static class Value implements CleanComponent {
+
         public int value;
     }
 }

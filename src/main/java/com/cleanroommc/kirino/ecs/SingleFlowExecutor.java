@@ -1,12 +1,12 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.anone.value.CanIgnoreReturnValue;
+import com.cleanroommc.kirino.ecs.api.EntityManager;
+import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
-import com.cleanroommc.kirino.ecs.api.EntityManager;
-import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
@@ -27,6 +27,7 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
 
     //<editor-fold desc="builder">
     private static final class BuilderImpl<TSys extends CleanSystem> implements Builder<SingleFlow<TSys>> {
+
         private final EntityManager entityManager;
         private final JobScheduler jobScheduler;
         private final Function<CleanSystem, Object> executionState;
@@ -38,8 +39,12 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
         private @Nullable Runnable finishCallback;
         private @Nullable Consumer<Throwable> failureCallback;
 
-        BuilderImpl(EntityManager entityManager, JobScheduler jobScheduler, Class<TSys> clazz,
-                    Function<CleanSystem, Object> executionState) {
+        BuilderImpl(
+            EntityManager entityManager,
+            JobScheduler jobScheduler,
+            Class<TSys> clazz,
+            Function<CleanSystem, Object> executionState) {
+
             this.entityManager = entityManager;
             this.jobScheduler = jobScheduler;
             this.executionState = executionState;
@@ -63,12 +68,16 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
             } else {
                 existing.callback = callback;
             }
+
             return this;
         }
 
         @CanIgnoreReturnValue
         @Override
-        public @NonNull Builder<SingleFlow<TSys>> addDummyTransition(@NonNull String fromNodeID, @NonNull String toNodeID) {
+        public @NonNull Builder<SingleFlow<TSys>> addDummyTransition(
+            @NonNull String fromNodeID,
+            @NonNull String toNodeID) {
+
             Preconditions.checkNotNull(fromNodeID);
             Preconditions.checkNotNull(toNodeID);
 
@@ -78,14 +87,18 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
         @CanIgnoreReturnValue
         @SuppressWarnings("unchecked")
         @Override
-        public @NonNull Builder<SingleFlow<TSys>> addTransition(@NonNull CleanSystem task, @NonNull String fromNodeID, @NonNull String toNodeID) {
+        public @NonNull Builder<SingleFlow<TSys>> addTransition(
+            @NonNull CleanSystem task,
+            @NonNull String fromNodeID,
+            @NonNull String toNodeID) {
+
             Preconditions.checkNotNull(task);
             Preconditions.checkNotNull(fromNodeID);
             Preconditions.checkNotNull(toNodeID);
             Preconditions.checkState(system == null,
                 "SingleFlow must only contain one ecs-system instance.");
             Preconditions.checkArgument(task.getClass() == clazz,
-                "The type of the argument \"task\" must match %s.", clazz.getName());
+                "The type of the argument \"task\" must match \"%s\".", clazz.getName());
 
             addTransitionInternal(task, fromNodeID, toNodeID);
             system = (TSys) task;
@@ -93,7 +106,11 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
         }
 
         @CanIgnoreReturnValue
-        private @NonNull Builder<SingleFlow<TSys>> addTransitionInternal(@Nullable CleanSystem task, String fromNodeID, String toNodeID) {
+        private @NonNull Builder<SingleFlow<TSys>> addTransitionInternal(
+            @Nullable CleanSystem task,
+            String fromNodeID,
+            String toNodeID) {
+
             BarrierNode from = nodes.get(fromNodeID);
             BarrierNode to = nodes.get(toNodeID);
             Preconditions.checkNotNull(from, "From node not found: \"%s\".", fromNodeID);
@@ -142,6 +159,7 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
                 node.outgoing.clear();
                 node.incoming.clear();
             }
+
             for (Transition edge : edges) {
                 edge.from.outgoing.add(edge);
                 edge.to.incoming.add(edge);
@@ -163,6 +181,7 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
                     queue.add(node);
                 }
             }
+
             while (!queue.isEmpty()) {
                 BarrierNode node = queue.poll();
                 topo.add(node);
@@ -201,10 +220,12 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
                 if (!reachable.add(node)) {
                     continue;
                 }
+
                 for (Transition edge : node.incoming) {
                     stack.push(edge.from);
                 }
             }
+
             Preconditions.checkState(reachable.size() == nodes.size(),
                 "Some nodes cannot reach the END node.");
 
@@ -214,19 +235,30 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
     }
     //</editor-fold>
 
-    private SingleFlowExecutor(EntityManager entityManager, JobScheduler jobScheduler, @NonNull List<@NonNull BarrierNode> topo,
-                               @Nullable Runnable finishCallback, @Nullable Consumer<Throwable> failureCallback) {
+    private SingleFlowExecutor(
+        EntityManager entityManager,
+        JobScheduler jobScheduler,
+        @NonNull List<@NonNull BarrierNode> topo,
+        @Nullable Runnable finishCallback,
+        @Nullable Consumer<Throwable> failureCallback) {
+
         super(entityManager, jobScheduler, topo, finishCallback, failureCallback);
     }
 
-    static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(EntityManager entityManager, JobScheduler jobScheduler,
-                                                                     Class<T> clazz, Function<CleanSystem, Object> executionState) {
+    static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(
+        EntityManager entityManager,
+        JobScheduler jobScheduler,
+        Class<T> clazz,
+        Function<CleanSystem, Object> executionState) {
+
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(executionState);
+
         return new BuilderImpl<>(entityManager, jobScheduler, clazz, executionState);
     }
 
     private static final class MethodHolder {
+
         private static final Delegate DELEGATE = new Delegate(Preconditions.checkNotNull(
             ReflectionUtils.getConstructor(SingleFlow.class, CleanSystem.class,
                 SystemExeFlowGraph.class)));

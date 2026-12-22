@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import java.util.Set;
 
 final class ArrayRange {
+
     public final int start;
     public final int end;
     public final Set<Integer> deprecatedIndexes;

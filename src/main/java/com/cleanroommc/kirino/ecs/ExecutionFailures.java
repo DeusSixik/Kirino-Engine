@@ -2,14 +2,15 @@ package com.cleanroommc.kirino.ecs;
 
 import com.google.common.base.Throwables;
 
-import java.util.concurrent.CompletionException;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
+import java.util.concurrent.CompletionException;
 
 /**
  * Combines failures from preparation, workers, callbacks, and cleanup without cause cycles.
  */
 final class ExecutionFailures {
+
     private ExecutionFailures() {
     }
 
@@ -25,15 +26,19 @@ final class ExecutionFailures {
         if (primary == null) {
             return secondary;
         }
+
         if (secondary == null || primary == secondary) {
             return primary;
         }
+
         if (contains(primary, secondary)) {
             return primary;
         }
+
         if (contains(secondary, primary)) {
             return primary;
         }
+
         primary.addSuppressed(secondary);
         return primary;
     }
@@ -50,6 +55,7 @@ final class ExecutionFailures {
         if (primary != null && secondary != null && contains(secondary, primary)) {
             return secondary;
         }
+
         return merge(primary, secondary);
     }
 
@@ -62,16 +68,20 @@ final class ExecutionFailures {
             if (next == target) {
                 return true;
             }
+
             if (visited.put(next, Boolean.TRUE) != null) {
                 continue;
             }
+
             if (next.getCause() != null) {
                 pending.add(next.getCause());
             }
+
             for (Throwable suppressed : next.getSuppressed()) {
                 pending.add(suppressed);
             }
         }
+
         return false;
     }
 
@@ -85,6 +95,7 @@ final class ExecutionFailures {
         while (failure instanceof CompletionException && failure.getCause() != null) {
             failure = failure.getCause();
         }
+
         return failure;
     }
 

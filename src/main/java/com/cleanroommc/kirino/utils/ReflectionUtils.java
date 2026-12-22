@@ -64,6 +64,7 @@ public final class ReflectionUtils {
      * Only needed when looking up an obfuscated member name to prevent unnecessary class loading.
      */
     private static final class Obfuscation {
+
         private static final boolean DEOBFUSCATED = FMLLaunchHandler.isDeobfuscatedEnvironment();
     }
 

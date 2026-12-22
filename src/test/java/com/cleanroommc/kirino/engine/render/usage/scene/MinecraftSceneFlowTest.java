@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MinecraftSceneFlowTest {
+
     private static final MethodHandle FLUSH = ReflectionUtils.getMethod(MinecraftScene.class, "condFlushECS", void.class);
 
     @TempDir
@@ -28,7 +29,7 @@ class MinecraftSceneFlowTest {
     @ParameterizedTest
     @ValueSource(strings = {"chunkPrioritizationSystem", "chunkMeshletGenSystem", "meshletDestroySystem",
         "meshletDebugSystem", "meshletBufferWriteSystem"})
-    void flowFailure_preventsFlushWorldChangesAndPublishingRenderOutput(String field) throws Throwable {
+    void flowFailurePreventsFlushWorldChangesAndPublishingRenderOutput(String field) throws Throwable {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger flushes = new AtomicInteger();
             MinecraftScene scene = scene(flushes, runtime.jobScheduler);
@@ -50,7 +51,7 @@ class MinecraftSceneFlowTest {
     }
 
     @Test
-    void healthyScene_withoutWorldCanRemainIdleAndFlushNormally() throws Throwable {
+    void healthySceneWithoutWorldCanRemainIdleAndFlushNormally() throws Throwable {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger flushes = new AtomicInteger();
             MinecraftScene scene = scene(flushes, runtime.jobScheduler);
@@ -70,7 +71,8 @@ class MinecraftSceneFlowTest {
                     flushes.incrementAndGet();
                     return null;
                 }
-                throw new AssertionError("Unexpected manager operation: " + method.getName());
+
+                throw new AssertionError("Unexpected manager operation: " + method.getName() + ".");
             });
         return new MinecraftScene(null, entities, scheduler, null, null, null, null, null, Runnable::run, Runnable::run);
     }

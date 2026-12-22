@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.engine.resource;
 
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -22,28 +23,29 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class ResourceStorageBenchmark {
+
     private ResourceStorage storage;
     private ResourceSlot<Object> slot;
     private Int2ObjectMap<?> values;
 
     @Setup
-    public void setup() throws ReflectiveOperationException {
-        var constructor = ResourceStorage.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        storage = constructor.newInstance();
+    public void setup() throws Throwable {
+        var constructor = Preconditions.checkNotNull(ReflectionUtils.getConstructor(ResourceStorage.class));
+        storage = (ResourceStorage) constructor.invokeExact();
         slot = new ResourceSlot<>(5, Object.class, "meshlet registry");
         storage.put(slot, new Object());
 
-        var field = ResourceStorage.class.getDeclaredField("storage");
-        field.setAccessible(true);
+        var field = Preconditions.checkNotNull(ReflectionUtils.getField(ResourceStorage.class, "storage", Int2ObjectMap.class));
         values = (Int2ObjectMap<?>) field.get(storage);
     }
 
     @Benchmark
     public Object eagerMessage() {
         Preconditions.checkNotNull(slot);
+
         Object result = values.get(slot.id());
         Preconditions.checkNotNull(result, "Can't resolve the resource \"%s\".", slot.toString());
+
         return result;
     }
 
@@ -55,6 +57,7 @@ public class ResourceStorageBenchmark {
     @Benchmark
     public Object manualNullCheck() {
         Preconditions.checkNotNull(slot);
+
         return getResource(slot);
     }
 
@@ -62,6 +65,7 @@ public class ResourceStorageBenchmark {
     public Object guavaSlotCheck() {
         ResourceSlot<Object> key = slot;
         Preconditions.checkNotNull(key);
+
         return getResource(key);
     }
 
@@ -71,6 +75,7 @@ public class ResourceStorageBenchmark {
         if (key == null) {
             throw new NullPointerException();
         }
+
         return getResource(key);
     }
 
@@ -79,6 +84,7 @@ public class ResourceStorageBenchmark {
         if (result == null) {
             throw new NullPointerException("Can't resolve the resource \"" + key + "\".");
         }
+
         return result;
     }
 }

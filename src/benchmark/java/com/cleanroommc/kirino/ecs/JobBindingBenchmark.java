@@ -10,9 +10,12 @@ import com.cleanroommc.kirino.ecs.api.job.JobExternalDataQuery;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.openjdk.jmh.annotations.*;
 
 import java.io.File;
@@ -29,6 +32,7 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class JobBindingBenchmark {
+
     @Param({"1", "16"})
     public int dataFields;
 
@@ -47,19 +51,19 @@ public class JobBindingBenchmark {
     @Setup
     public void setup() throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
-        var homeField = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        homeField.setAccessible(true);
-        Object previousHome = homeField.get(null);
+        var homeField = Preconditions.checkNotNull(ReflectionUtils.getField(FMLInjectionData.class, "minecraftHome", File.class));
+        File previousHome = (File) homeField.get();
         File previousLaunch = Launch.minecraftHome;
         try {
             File home = Files.createTempDirectory("kirino-job-binding-jmh").toFile();
-            homeField.set(null, home);
+            homeField.set(home);
             Launch.minecraftHome = home;
             Class.forName(KirinoConfig.class.getName(), true, KirinoConfig.class.getClassLoader());
         } finally {
-            homeField.set(null, previousHome);
+            homeField.set(previousHome);
             Launch.minecraftHome = previousLaunch;
         }
+
         FieldRegistry fields = new FieldRegistry(new StructRegistry());
         fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
         fields.lock();
@@ -70,6 +74,7 @@ public class JobBindingBenchmark {
         for (int i = 0; i < names.length; i++) {
             names[i] = "f" + i;
         }
+
         components.registerComponent("values", Values.class, new MemberLayout(names), types);
         components.lock();
         entities = new EntityManager(components);
@@ -77,6 +82,7 @@ public class JobBindingBenchmark {
         for (int i = 1; i < ENTITY_COUNT; i++) {
             entities.createEntity(new Values());
         }
+
         entities.flush();
         jobType = dataFields == 1 ? SingleFieldJob.class : WideJob.class;
         JobRegistry registry = new JobRegistry(components);
@@ -113,9 +119,11 @@ public class JobBindingBenchmark {
         if (first.readComponent(Values.class).orElseThrow().f0 != (dataFields == 1 ? 7 : 127)) {
             throw new IllegalStateException("Invalid bound job result.");
         }
+
         if (handle.totalThreadCount() < 1 || (partitions == 1 && handle.async())) {
             throw new IllegalStateException("Invalid execution partitioning.");
         }
+
         entities.flush();
     }
 
@@ -128,6 +136,7 @@ public class JobBindingBenchmark {
     }
 
     public static class Values implements CleanComponent {
+
         public int f0 = 0;
         public int f1 = 1;
         public int f2 = 2;
@@ -147,6 +156,7 @@ public class JobBindingBenchmark {
     }
 
     public static class SingleFieldJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Values.class, fieldAccessChain = "f0")
         private PrimitiveArray f0;
         @JobExternalDataQuery
@@ -154,15 +164,24 @@ public class JobBindingBenchmark {
         @JobExternalDataQuery
         private int workload;
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
             f0.setInt(row, salt);
         }
 
-        public void query(EntityQuery query) { query.with(Values.class); }
-        public int estimateWorkload(int row) { return workload; }
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(Values.class);
+        }
+
+        @Override
+        public int estimateWorkload(int row) {
+            return workload;
+        }
     }
 
     public static class WideJob implements ParallelJob {
+
         @JobDataQuery(componentClass = Values.class, fieldAccessChain = "f0")
         private PrimitiveArray f0;
         @JobDataQuery(componentClass = Values.class, fieldAccessChain = "f1")
@@ -200,11 +219,22 @@ public class JobBindingBenchmark {
         @JobExternalDataQuery
         private int workload;
 
-        public void execute(EntityCommands commands, int row, int entity, int partition) {
-            f0.setInt(row, f1.getInt(row) + f2.getInt(row) + f3.getInt(row) + f4.getInt(row) + f5.getInt(row) + f6.getInt(row) + f7.getInt(row) + f8.getInt(row) + f9.getInt(row) + f10.getInt(row) + f11.getInt(row) + f12.getInt(row) + f13.getInt(row) + f14.getInt(row) + f15.getInt(row) + salt);
+        @Override
+        public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
+            f0.setInt(row, f1.getInt(row) + f2.getInt(row) + f3.getInt(row) + f4.getInt(row)
+                + f5.getInt(row) + f6.getInt(row) + f7.getInt(row) + f8.getInt(row)
+                + f9.getInt(row) + f10.getInt(row) + f11.getInt(row) + f12.getInt(row)
+                + f13.getInt(row) + f14.getInt(row) + f15.getInt(row) + salt);
         }
 
-        public void query(EntityQuery query) { query.with(Values.class); }
-        public int estimateWorkload(int row) { return workload; }
+        @Override
+        public void query(@NonNull EntityQuery query) {
+            query.with(Values.class);
+        }
+
+        @Override
+        public int estimateWorkload(int row) {
+            return workload;
+        }
     }
 }

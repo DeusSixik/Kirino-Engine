@@ -39,7 +39,7 @@ class StructRegistry {
         @NonNull MemberLayout memberLayout,
         @NonNull StructDef structDef) {
 
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!structData.containsKey(name),
             "Struct \"%s\" is already registered.", name);
@@ -47,7 +47,7 @@ class StructRegistry {
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkNotNull(structDef);
         Preconditions.checkArgument(!structDataByClass.containsKey(clazz),
-            "Struct class %s is already registered.", clazz.getName());
+            "Struct class \"%s\" is already registered.", clazz.getName());
 
         final Data registryData = new Data(name, clazz, structDef, memberLayout, -1);
 
@@ -62,12 +62,14 @@ class StructRegistry {
      * @throws IllegalArgumentException If a definition is invalid, cyclic, or references an unknown struct.
      */
     public synchronized void lock() {
-        Preconditions.checkState(!lockRegistry, "The registry is already locked!");
+        Preconditions.checkState(!lockRegistry, "The registry is already locked.");
+
         Map<Data, ObjectCodec> prepared = new Reference2ObjectOpenHashMap<>();
         ObjectCodec.Factory factory = new ObjectCodec.Factory();
         for (Data data : structData.values()) {
             prepared.put(data, factory.prepare(getLayout(data.name)));
         }
+
         prepared.forEach((data, codec) -> {
             data.codec = codec;
             data.unit = data.layout.unitCount();
@@ -136,9 +138,10 @@ class StructRegistry {
     @SuppressWarnings("DataFlowIssue")
     public int flattenedUnitCount(@NonNull String name) {
         Preconditions.checkNotNull(name);
+
         final Data registryData = structData.get(name);
         Preconditions.checkArgument(registryData != null,
-            "Struct type %s doesn't exist.", name);
+            "Struct type \"%s\" doesn't exist.", name);
 
         return flattenedUnitCount(registryData);
     }
@@ -149,12 +152,14 @@ class StructRegistry {
             count = getLayout(registryData.name).unitCount();
             registryData.unit = count;
         }
+
         return count;
     }
 
     public SchemaLayout getLayout(String name) {
         Data data = structData.get(Preconditions.checkNotNull(name));
-        Preconditions.checkArgument(data != null, "Struct type %s doesn't exist.", name);
+        Preconditions.checkArgument(data != null, "Struct type \"%s\" doesn't exist.", name);
+
         SchemaLayout layout = data.layout;
         return layout == null ? prepareLayout(name) : layout;
     }
@@ -172,16 +177,20 @@ class StructRegistry {
 
     private SchemaLayout compileLayout(String name, Map<String, SchemaLayout> compiled, Set<String> visiting) {
         Data data = structData.get(name);
-        Preconditions.checkArgument(data != null, "Struct type %s doesn't exist.", name);
+        Preconditions.checkArgument(data != null, "Struct type \"%s\" doesn't exist.", name);
+
         if (data.layout != null) {
             return data.layout;
         }
+
         if (compiled.containsKey(name)) {
             return compiled.get(name);
         }
+
         if (!visiting.add(name)) {
             throw new IllegalArgumentException("Cyclic struct definition: " + String.join(" -> ", visiting) + " -> " + name + ".");
         }
+
         SchemaLayout layout = SchemaCompiler.compile(name, data.structClass, data.structDef.fields, data.memberLayout,
             nested -> compileLayout(nested, compiled, visiting));
         visiting.remove(name);
@@ -198,6 +207,7 @@ class StructRegistry {
         if (data.codec == null) {
             data.codec = new ObjectCodec(getLayout(data.name));
         }
+
         return data.codec;
     }
 
@@ -233,12 +243,13 @@ class StructRegistry {
     public @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
         Class<?> structClass = Preconditions.checkNotNull(structInstance).getClass();
         Data data = structDataByClass.get(structClass);
-        Preconditions.checkArgument(data != null, "Struct type %s isn't registered.", structClass);
+        Preconditions.checkArgument(data != null, "Struct type \"%s\" isn't registered.", structClass);
 
         return codec(data).flatten(structInstance);
     }
 
     public static class Data {
+
         private final String name;
         private final Class<?> structClass;
         private final StructDef structDef;

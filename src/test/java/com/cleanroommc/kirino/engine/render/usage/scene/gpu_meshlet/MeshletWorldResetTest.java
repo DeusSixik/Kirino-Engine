@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet;
 import com.cleanroommc.kirino.engine.render.core.debug.data.DebugDataHandle;
 import com.cleanroommc.kirino.engine.render.usage.ecs.component.MeshletComponent;
 import com.cleanroommc.kirino.engine.render.usage.scene.scheduler.RendererTestSupport;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,16 +15,23 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshletWorldResetTest {
+
     @TempDir Path home;
     private DebugDataHandle<?> previous;
-    @BeforeEach void setup() throws Throwable {
+
+    @BeforeEach
+    void setup() throws Throwable {
         RendererTestSupport.initializeConfig(home);
         previous = RendererTestSupport.installInactiveTimeline();
     }
-    @AfterEach void restore() throws Throwable { RendererTestSupport.setTimeline(previous); }
+
+    @AfterEach
+    void restore() throws Throwable {
+        RendererTestSupport.setTimeline(previous);
+    }
 
     @Test
-    void registryReset_discardsPartialWritingIdsAndDirtySlotsWithoutReplacingBuffers() throws Exception {
+    void registryResetDiscardsPartialWritingIdsAndDirtySlotsWithoutReplacingBuffers() throws Exception {
         MeshletGpuRegistry registry = new MeshletGpuRegistry();
         MeshletComponent first = new MeshletComponent();
         MeshletComponent next = new MeshletComponent();
@@ -53,7 +61,7 @@ class MeshletWorldResetTest {
     }
 
     @Test
-    void computeReset_discardsOldCountsAndFailedDispatchStateBeforeReuse() throws Exception {
+    void computeResetDiscardsOldCountsAndFailedDispatchStateBeforeReuse() throws Exception {
         MeshletComputeSystem compute = new MeshletComputeSystem(null, null);
         set(compute, "shaderRunning", true);
         set(compute, "vertexCount", 100);
@@ -66,8 +74,7 @@ class MeshletWorldResetTest {
     }
 
     private static void set(Object target, String name, Object value) throws Exception {
-        var field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        var field = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(target.getClass(), name);
         field.set(target, value);
     }
 }
