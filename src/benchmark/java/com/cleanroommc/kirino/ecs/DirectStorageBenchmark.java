@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 @Fork(1)
 public class DirectStorageBenchmark {
 
-    private HeapPool direct;
+    private HeapArrayArchetypePool direct;
     private BoxedHeapPool boxed;
     private Value value;
     private PrimitiveArray directID;
@@ -41,7 +41,7 @@ public class DirectStorageBenchmark {
         registry.registerComponent("value", Value.class, new MemberLayout("id", "mass", "position", "child", "matrix"),
                 "INT", "FLOAT", "VEC3", "child", "MAT4");
         registry.lock();
-        direct = new HeapPool(registry, List.of(Value.class), 16);
+        direct = new HeapArrayArchetypePool(registry, List.of(Value.class), 16);
         boxed = new BoxedHeapPool(registry, List.of(Value.class), 16, 16, 16);
         value = new Value();
         value.id = 1000;

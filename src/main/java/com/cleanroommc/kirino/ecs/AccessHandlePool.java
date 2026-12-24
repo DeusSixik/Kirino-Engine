@@ -4,6 +4,7 @@ import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;
@@ -56,6 +57,10 @@ class AccessHandlePool {
             for (int i = 0; i < fieldNames.length; i++) {
                 String name = fieldNames[i];
                 Field javaField = findField(clazz, name);
+                if (javaField == null) {
+                    throw new NoSuchFieldException("Cannot find field " + clazz.getName() + "." + name + ".");
+                }
+
                 VarHandle field = ReflectionUtils.getField(javaField.getDeclaringClass(), name, javaField.getType());
                 Preconditions.checkArgument(field != null, "Cannot access field \"%s.%s\".", clazz.getName(), name);
                 Preconditions.checkArgument(field.coordinateTypes().size() == 1 && field.isAccessModeSupported(VarHandle.AccessMode.SET),
@@ -79,7 +84,8 @@ class AccessHandlePool {
         }
     }
 
-    private static Field findField(Class<?> clazz, String name) throws NoSuchFieldException {
+    @Nullable
+    static Field findField(Class<?> clazz, String name) {
         for (Class<?> current = clazz; current != null; current = current.getSuperclass()) {
             Field field = ReflectionUtils.findDeclaredField(current, name);
             if (field != null) {
@@ -87,7 +93,7 @@ class AccessHandlePool {
             }
         }
 
-        throw new NoSuchFieldException("Cannot find field " + clazz.getName() + "." + name + ".");
+        return null;
     }
 
     boolean classRegistered(Class<?> clazz) {

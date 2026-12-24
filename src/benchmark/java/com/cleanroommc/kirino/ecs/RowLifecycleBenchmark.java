@@ -20,7 +20,7 @@ public class RowLifecycleBenchmark {
     @Param({"forward", "reverse", "shuffled"})
     public String order;
 
-    private HeapPool candidate;
+    private HeapArrayArchetypePool candidate;
     private LegacyRowsHeapPool legacy;
     private int[] removalOrder;
     private final CleanComponent[] empty = new CleanComponent[0];
@@ -28,7 +28,7 @@ public class RowLifecycleBenchmark {
     @Setup
     public void setup() {
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
-        candidate = new HeapPool(registry, List.of(), rowCount);
+        candidate = new HeapArrayArchetypePool(registry, List.of(), rowCount);
         legacy = new LegacyRowsHeapPool(registry, List.of(), rowCount);
         removalOrder = new int[rowCount];
         for (int row = 0; row < rowCount; row++) {

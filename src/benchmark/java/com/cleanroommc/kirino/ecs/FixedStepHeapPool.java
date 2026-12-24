@@ -22,7 +22,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     private final int shrinkStep;
     private final Map<Class<?>, ColumnBinding> byClass = new Reference2ObjectOpenHashMap<>();
     private final ColumnBinding[] bindings;
-    private final HeapPrimitiveArray[] columns;
+    private final RowStorage[] storage;
     private final CleanComponent[] insertionValues;
     private final Int2IntOpenHashMap entityRows = new Int2IntOpenHashMap();
     private final Int2IntOpenHashMap rowEntities = new Int2IntOpenHashMap();
@@ -47,7 +47,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
         entityRows.defaultReturnValue(-1);
         bindings = new ColumnBinding[components.size()];
         insertionValues = new CleanComponent[components.size()];
-        List<HeapPrimitiveArray> allColumns = new ArrayList<>();
+        List<RowStorage> allocations = new ArrayList<>();
         for (int i = 0; i < components.size(); i++) {
             Class<? extends CleanComponent> type = components.get(i);
             ColumnBinding binding = new ColumnBinding(registry.getLayout(type), registry.getCodec(type), initSize, i);
@@ -56,10 +56,10 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
             }
 
             bindings[i] = binding;
-            allColumns.addAll(Arrays.asList(binding.columns));
+            allocations.addAll(Arrays.asList(binding.storage));
         }
 
-        columns = allColumns.toArray(HeapPrimitiveArray[]::new);
+        storage = allocations.toArray(RowStorage[]::new);
     }
 
     @Override
@@ -169,14 +169,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     private void resize(int size) {
-        Object[] replacements = new Object[columns.length];
-        for (int i = 0; i < columns.length; i++) {
-            replacements[i] = columns[i].resizedArray(size);
-        }
-
-        for (int i = 0; i < columns.length; i++) {
-            columns[i].replaceArray(replacements[i], size);
-        }
+        RowStorage.resizeAll(storage, size);
 
         currentSize = size;
     }
@@ -227,6 +220,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
+    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }
@@ -258,32 +252,6 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
 
     @Override
     String getSnapshot() {
-        StringBuilder output = new StringBuilder("\n=====HeapPool Snapshot=====\n");
-        for (ColumnBinding binding : bindings) {
-            output.append("Component: ").append(binding.layout.name()).append('\n');
-            for (SchemaLayout.Column column : binding.layout.columns().elements()) {
-                output.append(String.join(".", column.path())).append(": [");
-                PrimitiveArray array = binding.columns[column.ordinal()];
-                for (int row = 0; row < Math.min(currentSize, 10); row++) {
-                    if (row != 0) {
-                        output.append(", ");
-                    }
-
-                    switch (column.type()) {
-                        case BYTE -> output.append(array.getByte(row));
-                        case SHORT -> output.append(array.getShort(row));
-                        case INT -> output.append(array.getInt(row));
-                        case LONG -> output.append(array.getLong(row));
-                        case FLOAT -> output.append(array.getFloat(row));
-                        case DOUBLE -> output.append(array.getDouble(row));
-                        case BOOL -> output.append(array.getBool(row));
-                    }
-                }
-
-                output.append("]\n");
-            }
-        }
-
-        return output.toString();
+        return PoolSnapshot.format(getClass().getSimpleName(), bindings, currentSize);
     }
 }

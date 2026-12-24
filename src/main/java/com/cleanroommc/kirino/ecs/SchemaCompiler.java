@@ -1,11 +1,13 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.kirino.ecs.api.component.Packed;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
+import java.lang.reflect.Field;
 import java.util.*;
 import java.util.function.Function;
 
@@ -53,6 +55,12 @@ final class SchemaCompiler {
 
             FieldDef definition = definitions.get(i);
             SchemaLayout nested = definition.fieldKind == FieldKind.STRUCT ? structs.apply(definition.structTypeName) : null;
+            Field javaField = AccessHandlePool.findField(javaClass, fieldName);
+            Packed packed = javaField == null ? null : javaField.getAnnotation(Packed.class);
+            int group = packed == null ? PackedLayout.UNPACKED : packed.group();
+            Preconditions.checkArgument(packed == null || group >= 0,
+                    "Negative packed group for field \"%s.%s\".", name, fieldName);
+
             int first = columns.size();
             if (nested != null) {
                 for (SchemaLayout.Column column : nested.columns().elements()) {
@@ -60,14 +68,14 @@ final class SchemaCompiler {
                     String[] path = new String[nestedPath.length + 1];
                     path[0] = fieldName;
                     System.arraycopy(nestedPath, 0, path, 1, nestedPath.length);
-                    addColumn(ObjectArrayView.copyOf(path),
-                            column.type(), columns, counts, paths);
+                    int leafGroup = packed == null ? column.packedGroup() : group;
+                    addColumn(ObjectArrayView.copyOf(path), column.type(), leafGroup, columns, counts, paths);
                 }
             } else if (definition.fieldKind == FieldKind.SCALAR) {
                 ScalarType scalar = definition.scalarType;
                 FlattenedScalarType[] types = scalar.flattenedTypes.elements();
                 if (scalar.isSingular()) {
-                    addColumn(ObjectArrayView.of(fieldName), types[0], columns, counts, paths);
+                    addColumn(ObjectArrayView.of(fieldName), types[0], group, columns, counts, paths);
                 } else {
                     String[] fieldsByOrdinal = new String[types.length];
                     for (String field : scalar.fieldNames) {
@@ -75,7 +83,8 @@ final class SchemaCompiler {
                     }
 
                     for (int j = 0; j < fieldsByOrdinal.length; j++) {
-                        addColumn(ObjectArrayView.of(fieldName, fieldsByOrdinal[j]), types[j], columns, counts, paths);
+                        addColumn(ObjectArrayView.of(fieldName, fieldsByOrdinal[j]),
+                                types[j], group, columns, counts, paths);
                     }
                 }
             } else {
@@ -91,11 +100,12 @@ final class SchemaCompiler {
     private static void addColumn(
             ObjectArrayView<String> path,
             FlattenedScalarType type,
+            int group,
             List<SchemaLayout.Column> columns,
             int[] counts,
             Map<String, MutableNode> paths) {
 
-        SchemaLayout.Column column = new SchemaLayout.Column(path, type, columns.size(), counts[type.ordinal()]++);
+        SchemaLayout.Column column = new SchemaLayout.Column(path, type, columns.size(), counts[type.ordinal()]++, group);
         columns.add(column);
         MutableNode node = null;
         Map<String, MutableNode> children = paths;

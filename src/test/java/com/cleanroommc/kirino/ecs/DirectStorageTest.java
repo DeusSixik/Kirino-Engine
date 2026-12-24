@@ -14,7 +14,7 @@ class DirectStorageTest {
     @Test
     void retainedColumnsGrowthShrinkAndReuseKeepIdentityAndCurrentBackingArrays() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(All.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 1);
         PrimitiveArray[] columns = registry.getLayout(All.class).columns().stream()
                 .map(column -> pool.getArray(All.class, column)).toArray(PrimitiveArray[]::new);
         Object[] first = values(1);
@@ -58,7 +58,7 @@ class DirectStorageTest {
     @Test
     void directTransferAllScalarTypesAndNonzeroRowsMatchesBoundaryRepresentation() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(All.class), 2);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 2);
         for (int i = 0; i < 2; i++) {
             Object[] input = values(i + 1);
             CleanComponent value = registry.newComponent("all", input);
@@ -97,7 +97,7 @@ class DirectStorageTest {
         registry.registerComponent("pair", Pair.class, new MemberLayout("a", "b"), "child", "child");
         registry.registerComponent("other", Other.class, new MemberLayout("value"), "float");
         registry.lock();
-        HeapPool pool = new HeapPool(registry, List.of(Pair.class, Other.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Pair.class, Other.class), 1);
         Pair pair = (Pair) registry.newComponent("pair", 1000, 1f, 2f, 3f, 2000, 4f, 5f, 6f);
         Other other = new Other();
         other.value = 99;
@@ -123,7 +123,7 @@ class DirectStorageTest {
     @Test
     void rowLifecycleHolesAndTrailingRemovalsPreserveAllLiveRows() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(All.class), 0);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 0);
         for (int i = 0; i < 6; i++) {
             pool.addEntity(i, new CleanComponent[]{registry.newComponent("all", values(i))});
         }
@@ -153,7 +153,7 @@ class DirectStorageTest {
     @Test
     void invalidInsertionPreservesEntityAndRowState() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(All.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 1);
         assertThrows(IllegalArgumentException.class, () -> pool.addEntity(1, new CleanComponent[0]));
         assertThrows(IllegalArgumentException.class, () -> pool.addEntity(1, new CleanComponent[]{new Other()}));
         assertFalse(pool.containsEntity(1));
@@ -164,7 +164,7 @@ class DirectStorageTest {
     @Test
     void arrayInsertionReusedPayloadDoesNotRetainOrModifyInput() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(All.class), 2);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 2);
         All first = (All) registry.newComponent("all", values(1));
         All second = (All) registry.newComponent("all", values(2));
         CleanComponent[] payload = {first};
@@ -190,7 +190,7 @@ class DirectStorageTest {
         registry.registerComponent("other", Other.class, new MemberLayout("value"), "float");
         registry.registerComponent("boxed", Boxed.class, new MemberLayout("value"), "int");
         registry.lock();
-        HeapPool pool = new HeapPool(registry, List.of(Other.class, Boxed.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Other.class, Boxed.class), 1);
         Other other = new Other();
         other.value = 7;
         Boxed boxed = new Boxed();
@@ -215,7 +215,7 @@ class DirectStorageTest {
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("boxed", Boxed.class, new MemberLayout("value"), "int");
         registry.lock();
-        HeapPool pool = new HeapPool(registry, List.of(Boxed.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Boxed.class), 1);
         Boxed boxed = new Boxed();
         boxed.value = 1000;
         pool.addEntity(1, new CleanComponent[]{boxed});

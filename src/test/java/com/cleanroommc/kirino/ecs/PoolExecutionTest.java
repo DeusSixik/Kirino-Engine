@@ -40,7 +40,7 @@ class PoolExecutionTest {
 
         fixture();
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(Value.class), 0);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
         EntityManager entities = new EntityManager(registry, components -> pool);
         CleanEntityHandle[] handles = new CleanEntityHandle[64];
         for (int i = 0; i < handles.length; i++) {
@@ -259,9 +259,9 @@ class PoolExecutionTest {
         }
 
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(Value.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 1);
         EntityManager entities = new EntityManager(registry, components ->
-                components.equals(List.of(Value.class)) ? pool : new HeapPool(registry, components, 100));
+                components.equals(List.of(Value.class)) ? pool : new HeapArrayArchetypePool(registry, components, 100));
         CleanEntityHandle temporary = entities.createEntity();
         assertEquals(1, entities.createEntity(new Value()).index);
         assertEquals(2, entities.createEntity(new Value()).index);
@@ -354,7 +354,7 @@ class PoolExecutionTest {
         }
     }
 
-    private record Fixture(HeapPool pool, EntityManager entities, JobScheduler scheduler, PrimitiveArray column) {
+    private record Fixture(HeapArrayArchetypePool pool, EntityManager entities, JobScheduler scheduler, PrimitiveArray column) {
     }
 
     public static class Value implements CleanComponent {

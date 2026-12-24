@@ -148,6 +148,7 @@ abstract class ArchetypeDataPool {
      * @param column Column belonging to that component's registered layout
      * @return The live column, with the same lifetime as the path-based lookup
      */
+    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return getArray(component, column.path().elements());
     }

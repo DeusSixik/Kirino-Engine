@@ -25,25 +25,6 @@ final class StructScanningHelper {
         super();
     }
 
-    private static List<FieldInfo> getValidFields(
-            Map<String, ClassInfo> allClassInfos,
-            ClassInfo structClassInfo,
-            FieldRegistry fieldRegistry) {
-
-        List<FieldInfo> fields = new ArrayList<>();
-
-        for (FieldInfo field : structClassInfo.getFieldInfo()) {
-            String fieldClassName = field.getTypeDescriptor().toString();
-            if (allClassInfos.containsKey(fieldClassName) || fieldRegistry.fieldTypeExistsByClassName(fieldClassName)) {
-                fields.add(field);
-            }
-        }
-
-        fields.sort(Comparator.comparing(FieldInfo::getName));
-
-        return fields;
-    }
-
     private static List<StructRegisterPlan> generatePlans(
             Map<String, List<FieldInfo>> structs,
             FieldRegistry fieldRegistry) {
@@ -108,16 +89,14 @@ final class StructScanningHelper {
         Preconditions.checkNotNull(fieldRegistry);
 
         List<String> scanPackageNames = MethodHolder.getScanPackageNames(event);
-        Map<String, ClassInfo> allClassInfos = ClassScanUtils.scan(
-                scanPackageNames,
-                CleanStructSignature.class.getName());
+        return ClassScanUtils.scan(scanPackageNames, CleanStructSignature.class.getName(), classes -> {
+            Map<String, List<FieldInfo>> structs = new TreeMap<>();
+            for (ClassInfo owner : classes.values()) {
+                structs.put(owner.getName(), ClassScanUtils.getValidFields(owner, fieldRegistry, classes.keySet()));
+            }
 
-        Map<String, List<FieldInfo>> structs = new TreeMap<>();
-        for (Map.Entry<String, ClassInfo> entry : allClassInfos.entrySet()) {
-            structs.put(entry.getKey(), getValidFields(allClassInfos, entry.getValue(), fieldRegistry));
-        }
-
-        return generatePlans(structs, fieldRegistry);
+            return generatePlans(structs, fieldRegistry);
+        });
     }
 
     private static final class MethodHolder {

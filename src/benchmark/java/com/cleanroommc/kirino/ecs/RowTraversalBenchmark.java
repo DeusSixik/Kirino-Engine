@@ -19,14 +19,14 @@ public class RowTraversalBenchmark {
     @Param({"0", "50", "90"})
     public int removedPercent;
 
-    private HeapPool candidate;
+    private HeapArrayArchetypePool candidate;
     private LegacyRowsHeapPool legacy;
     private long expected;
 
     @Setup
     public void setup() {
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
-        candidate = new HeapPool(registry, List.of(), rowCount);
+        candidate = new HeapArrayArchetypePool(registry, List.of(), rowCount);
         legacy = new LegacyRowsHeapPool(registry, List.of(), rowCount);
         CleanComponent[] empty = new CleanComponent[0];
         for (int row = 0; row < rowCount; row++) {

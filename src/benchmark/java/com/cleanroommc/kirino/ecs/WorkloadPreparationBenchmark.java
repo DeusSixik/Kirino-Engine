@@ -39,7 +39,7 @@ public class WorkloadPreparationBenchmark {
     public int estimateRounds;
 
     private EntityManager entities;
-    private HeapPool pool;
+    private HeapArrayArchetypePool pool;
     private JobExecutor prepared;
     private RepeatedWorkloadJobExecutor repeated;
     private FreshWorkloadJobExecutor fresh;
@@ -72,7 +72,7 @@ public class WorkloadPreparationBenchmark {
         boolean sparse = scenario.equals("sparse");
         int base = scenario.equals("sync") ? 1 : Math.toIntExact(Math.ceilDiv(
                 (long) KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread * 8, sparse ? rowCount / 8 : rowCount));
-        pool = new HeapPool(components, List.of(Value.class), rowCount);
+        pool = new HeapArrayArchetypePool(components, List.of(Value.class), rowCount);
         entities = new EntityManager(components, types -> pool);
         CleanEntityHandle[] handles = new CleanEntityHandle[rowCount];
         for (int row = 0; row < rowCount; row++) {

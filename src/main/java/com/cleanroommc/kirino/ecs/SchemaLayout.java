@@ -28,6 +28,7 @@ final class SchemaLayout {
      * Primitive columns indexed by their global ordinal in this layout.
      */
     private final ObjectArrayView<Column> columns;
+    private final ObjectArrayView<PackedLayout> packedLayouts;
 
     /**
      * Path trie keyed by field names. Each resolved leaf refers to a column in the layout.
@@ -45,6 +46,7 @@ final class SchemaLayout {
         this.javaClass = javaClass;
         this.members = ObjectArrayView.copyOf(members, Member[]::new);
         this.columns = ObjectArrayView.copyOf(columns, Column[]::new);
+        packedLayouts = PackedLayout.compile(columns);
         this.paths = ImmutableMap.copyOf(paths);
     }
 
@@ -72,6 +74,10 @@ final class SchemaLayout {
      */
     ObjectArrayView<Column> columns() {
         return columns;
+    }
+
+    ObjectArrayView<PackedLayout> packedLayouts() {
+        return packedLayouts;
     }
 
     /**
@@ -136,8 +142,14 @@ final class SchemaLayout {
      * @param type Exact primitive storage type
      * @param ordinal Zero-based position among all primitive columns
      * @param typeIndex Zero-based position among columns of the same primitive type
+     * @param packedGroup Component-local group ID or {@link PackedLayout#UNPACKED}
      */
-    record Column(ObjectArrayView<String> path, FlattenedScalarType type, int ordinal, int typeIndex) {
+    record Column(
+            ObjectArrayView<String> path,
+            FlattenedScalarType type,
+            int ordinal,
+            int typeIndex,
+            int packedGroup) {
 
         Column {
             Preconditions.checkNotNull(path);

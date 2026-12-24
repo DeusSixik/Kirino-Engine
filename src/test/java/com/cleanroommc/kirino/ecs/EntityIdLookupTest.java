@@ -11,7 +11,7 @@ class EntityIdLookupTest {
 
     @Test
     void getEntityIDAllIntValuesPreservesZeroAndExtremeIds() {
-        HeapPool pool = pool();
+        HeapArrayArchetypePool pool = pool();
         int[] ids = {0, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, 1000};
         for (int i = 0; i < ids.length; i++) {
             pool.addEntity(ids[i], new CleanComponent[0]);
@@ -25,7 +25,7 @@ class EntityIdLookupTest {
 
     @Test
     void getEntityIDRemovedAndReusedRowsPreservesAbsenceAndNewId() {
-        HeapPool pool = pool();
+        HeapArrayArchetypePool pool = pool();
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
         pool.addEntity(1000, new CleanComponent[0]);
         pool.addEntity(2000, new CleanComponent[0]);
@@ -38,7 +38,7 @@ class EntityIdLookupTest {
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(1));
     }
 
-    private static HeapPool pool() {
-        return new HeapPool(new ComponentRegistry(new FieldRegistry(new StructRegistry())), List.of(), 8);
+    private static HeapArrayArchetypePool pool() {
+        return new HeapArrayArchetypePool(new ComponentRegistry(new FieldRegistry(new StructRegistry())), List.of(), 8);
     }
 }

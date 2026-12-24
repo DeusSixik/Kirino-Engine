@@ -1,33 +1,58 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
-import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.NonNull;
 
 /**
- * Owns a component layout's live columns within one pool.
+ * Logical column ordinals are independent of the physical units copied and resized by the pool.
  */
 final class ColumnBinding implements PrimitiveValues {
 
     final SchemaLayout layout;
     final ObjectCodec codec;
 
-    /**
-     * Column wrappers in layout ordinal order. Their backing arrays may change on resize.
-     */
-    final HeapPrimitiveArray[] columns;
+    private final PrimitiveArray[] columns;
+    final RowStorage[] storage;
     final int componentIndex;
 
     ColumnBinding(SchemaLayout layout, ObjectCodec codec, int length, int componentIndex) {
         this.layout = layout;
         this.codec = codec;
         this.componentIndex = componentIndex;
-        columns = new HeapPrimitiveArray[layout.unitCount()];
 
-        SchemaLayout.Column[] elements = layout.columns().elements();
-        for (int i = 0; i < columns.length; i++) {
-            PrimitiveArrayType type = PrimitiveArrayType.valueOf(elements[i].type().name());
-            columns[i] = new HeapPrimitiveArray(type, length);
+        PackedLayout[] groups = layout.packedLayouts().elements();
+        if (groups.length == 0) {
+            HeapArrayColumn[] arrayColumns = new HeapArrayColumn[layout.unitCount()];
+            for (SchemaLayout.Column column : layout.columns().elements()) {
+                arrayColumns[column.ordinal()] = new HeapArrayColumn(column, length);
+            }
+
+            columns = arrayColumns;
+            storage = arrayColumns;
+            return;
+        }
+
+        int count = layout.unitCount();
+        for (PackedLayout group : groups) {
+            count -= group.fields().size() - 1;
+        }
+
+        columns = new PrimitiveArray[layout.unitCount()];
+        storage = new RowStorage[count];
+        int next = 0;
+        for (PackedLayout group : groups) {
+            PackedDataPool pool = new HeapByteBufferPackedPool(group, length);
+            pool.bindColumns(columns);
+            storage[next++] = pool;
+        }
+
+        for (SchemaLayout.Column column : layout.columns().elements()) {
+            if (column.packedGroup() == PackedLayout.UNPACKED) {
+                HeapArrayColumn arrayColumn = new HeapArrayColumn(column, length);
+                columns[column.ordinal()] = arrayColumn;
+                storage[next++] = arrayColumn;
+            }
         }
     }
 
@@ -38,6 +63,7 @@ final class ColumnBinding implements PrimitiveValues {
      * @return The live wrapper for the ordinal
      * @throws IllegalArgumentException If the descriptor does not belong to the layout
      */
+    @NonNull
     PrimitiveArray column(SchemaLayout.Column column) {
         Preconditions.checkNotNull(column);
         Preconditions.checkArgument(

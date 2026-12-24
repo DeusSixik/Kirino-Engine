@@ -204,7 +204,7 @@ class EntityManagerTest {
                 throw new IllegalStateException("destination failed");
             }
 
-            return new HeapPool(registry, components, 100);
+            return new HeapArrayArchetypePool(registry, components, 100);
         });
         CleanEntityHandle handle = entities.createEntity(position(19));
         entities.flush();

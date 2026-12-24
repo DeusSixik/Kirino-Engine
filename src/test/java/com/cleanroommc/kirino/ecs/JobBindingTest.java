@@ -247,7 +247,7 @@ class JobBindingTest {
         input.put("number", 99);
         input.put("shared", "replacement");
         ExternalJob job = (ExternalJob) definition.instantiate(
-                definition.resolveColumns(new HeapPool(components, List.of(), 0)), values);
+                definition.resolveColumns(new HeapArrayArchetypePool(components, List.of(), 0)), values);
 
         assertEquals(42, job.number);
         assertNull(job.nullable);
@@ -316,14 +316,14 @@ class JobBindingTest {
 
     private static final class CountingPool extends ArchetypeDataPool {
 
-        private final HeapPool delegate;
+        private final HeapArrayArchetypePool delegate;
         int columnResolutions;
         Runnable beforeResolve = () -> {
         };
 
         CountingPool(ComponentRegistry components, List<Class<? extends CleanComponent>> types) {
             super(components, types, 1);
-            delegate = new HeapPool(components, types, 1);
+            delegate = new HeapArrayArchetypePool(components, types, 1);
         }
 
         @Override
@@ -387,6 +387,7 @@ class JobBindingTest {
         }
 
         @Override
+        @NonNull
         PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
             beforeResolve.run();
             columnResolutions++;

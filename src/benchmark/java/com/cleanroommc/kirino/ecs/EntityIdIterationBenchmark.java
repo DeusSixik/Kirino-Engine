@@ -39,7 +39,7 @@ public class EntityIdIterationBenchmark {
     @Setup
     public void setup() {
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
-        pool = new HeapPool(registry, List.of(), rowCount);
+        pool = new HeapArrayArchetypePool(registry, List.of(), rowCount);
         rows = new Int2IntOpenHashMap();
         output = new int[rowCount];
         EntityManager entityManager = new EntityManager(registry);

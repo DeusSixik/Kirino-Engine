@@ -11,11 +11,11 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class HeapPoolRowsTest {
+class HeapArrayArchetypePoolRowsTest {
 
     @Test
     void borrowedRowsGrowthAndTrimKeepDescriptorAndRetainedColumnIdentity() {
-        HeapPool pool = pool();
+        HeapArrayArchetypePool pool = pool();
         PoolRows rows = pool.getRows();
         PrimitiveArray values = pool.getArray(Value.class, "value");
         for (int i = 0; i < 256; i++) {
@@ -52,7 +52,7 @@ class HeapPoolRowsTest {
 
     @Test
     void randomChangesAndMaintenancePreserveMappingsAndPayloadsAcrossResize() {
-        HeapPool pool = pool();
+        HeapArrayArchetypePool pool = pool();
         Map<Integer, Integer> expected = new HashMap<>();
         Random random = new Random(0x6b6972696e6fL);
         for (int step = 0; step < 10000; step++) {
@@ -88,7 +88,7 @@ class HeapPoolRowsTest {
 
     @Test
     void invalidInsertionAndActiveGuardsDoNotConsumeOrChangeFreeRows() {
-        HeapPool pool = pool();
+        HeapArrayArchetypePool pool = pool();
         for (int i = 0; i < 8; i++) {
             pool.addEntity(i, payload(i));
         }
@@ -110,7 +110,7 @@ class HeapPoolRowsTest {
         assertEquals(9, pool.getEntityID(3));
     }
 
-    private static void verify(HeapPool pool, Map<Integer, Integer> expected) {
+    private static void verify(HeapArrayArchetypePool pool, Map<Integer, Integer> expected) {
         PoolRows rows = pool.getRows();
         int visited = 0;
         PrimitiveArray values = pool.getArray(Value.class, "value");
@@ -132,14 +132,14 @@ class HeapPoolRowsTest {
         }
     }
 
-    private static HeapPool pool() {
+    private static HeapArrayArchetypePool pool() {
         FieldRegistry fields = new FieldRegistry(new StructRegistry());
         fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
         fields.lock();
         ComponentRegistry components = new ComponentRegistry(fields);
         components.registerComponent("value", Value.class, new MemberLayout("value"), "int");
         components.lock();
-        return new HeapPool(components, List.of(Value.class), 0);
+        return new HeapArrayArchetypePool(components, List.of(Value.class), 0);
     }
 
     private static CleanComponent[] payload(int value) {

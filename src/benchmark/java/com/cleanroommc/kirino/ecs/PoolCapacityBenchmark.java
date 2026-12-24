@@ -27,7 +27,7 @@ public class PoolCapacityBenchmark {
     private ComponentRegistry registry;
     private List<Class<? extends CleanComponent>> types;
     private CleanComponent[] payload;
-    private HeapPool candidate;
+    private HeapArrayArchetypePool candidate;
     private FixedStepHeapPool fixed;
     private PrimitiveArray candidateIDs;
     private PrimitiveArray fixedIDs;
@@ -87,7 +87,7 @@ public class PoolCapacityBenchmark {
     @Benchmark
     @SuppressWarnings("ClassEscapesDefinedScope")
     public ArchetypeDataPool candidateGrowth() {
-        HeapPool pool = newCandidate();
+        HeapArrayArchetypePool pool = newCandidate();
         fill(pool, 0, rows);
         return pool;
     }
@@ -149,8 +149,8 @@ public class PoolCapacityBenchmark {
         }
     }
 
-    private HeapPool newCandidate() {
-        return new HeapPool(registry, types, 100);
+    private HeapArrayArchetypePool newCandidate() {
+        return new HeapArrayArchetypePool(registry, types, 100);
     }
 
     private FixedStepHeapPool newFixed() {

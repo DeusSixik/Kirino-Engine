@@ -11,17 +11,15 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 /**
- * Stores an archetype in primitive heap columns with stable row indices while guarded.
+ * Row indices remain stable while guarded, including across all packed groups.
  */
-final class HeapPool extends ArchetypeDataPool {
+final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
     private final Map<Class<?>, ColumnBinding> byClass = new Reference2ObjectOpenHashMap<>();
     private final ColumnBinding[] bindings;
 
-    /**
-     * Column wrappers retained across resize. Each wrapper owns its current array.
-     */
-    private final HeapPrimitiveArray[] columns;
+    private final RowStorage[] storage;
+    private final int maxCapacity;
 
     /**
      * Scratch indexed by component binding. Clear it before leaving insertion.
@@ -30,16 +28,26 @@ final class HeapPool extends ArchetypeDataPool {
     private final Int2IntOpenHashMap entityRows = new Int2IntOpenHashMap();
     private final Int2IntOpenHashMap rowEntities = new Int2IntOpenHashMap();
     private final PoolRows rows;
-    private final Map<HeapPool, TransferPlan> transfers = new Reference2ObjectOpenHashMap<>();
+    private final Map<HeapArrayArchetypePool, TransferPlan> transfers = new Reference2ObjectOpenHashMap<>();
     private int executions;
 
-    HeapPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components, int initSize) {
+    HeapArrayArchetypePool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components, int initSize) {
         super(registry, components, initSize);
+        int maximum = PoolCapacity.MAX_CAPACITY;
+        for (Class<? extends CleanComponent> type : components) {
+            for (PackedLayout group : registry.getLayout(type).packedLayouts().elements()) {
+                maximum = Math.min(maximum, PoolCapacity.maxPackedRows(group.stride()));
+            }
+        }
+
+        maxCapacity = maximum;
+        Preconditions.checkArgument(initSize <= maxCapacity, "Initial capacity exceeds the packed row limit.");
+
         entityRows.defaultReturnValue(-1);
         rows = new PoolRows(initSize);
         bindings = new ColumnBinding[components.size()];
         insertionValues = new CleanComponent[components.size()];
-        List<HeapPrimitiveArray> allColumns = new ArrayList<>();
+        List<RowStorage> allocations = new ArrayList<>();
         for (int i = 0; i < components.size(); i++) {
             Class<? extends CleanComponent> type = components.get(i);
             ColumnBinding binding = new ColumnBinding(registry.getLayout(type), registry.getCodec(type), initSize, i);
@@ -47,10 +55,10 @@ final class HeapPool extends ArchetypeDataPool {
                     "Duplicate component type \"%s\" in archetype.", type);
 
             bindings[i] = binding;
-            allColumns.addAll(Arrays.asList(binding.columns));
+            allocations.addAll(Arrays.asList(binding.storage));
         }
 
-        columns = allColumns.toArray(HeapPrimitiveArray[]::new);
+        storage = allocations.toArray(RowStorage[]::new);
     }
 
     @Override
@@ -118,7 +126,7 @@ final class HeapPool extends ArchetypeDataPool {
     synchronized void addEntityFrom(int entityID, ArchetypeDataPool source, @Nullable CleanComponent addition) {
         requireStructuralAccess();
 
-        if (!(source instanceof HeapPool sourcePool) || sourcePool.componentRegistry != componentRegistry) {
+        if (!(source instanceof HeapArrayArchetypePool sourcePool) || sourcePool.componentRegistry != componentRegistry) {
             throw new IllegalArgumentException("Transfer requires heap pools from the same component registry.");
         }
 
@@ -148,8 +156,8 @@ final class HeapPool extends ArchetypeDataPool {
             plan.addition.codec.write(addition, plan.addition, targetRow);
         }
 
-        for (int column = 0; column < plan.sources.length; column++) {
-            plan.sources[column].copyTo(sourceRow, plan.targets[column], targetRow);
+        for (int i = 0; i < plan.sources.length; i++) {
+            plan.sources[i].copyTo(sourceRow, plan.targets[i], targetRow);
         }
 
         publishEntity(entityID, targetRow);
@@ -158,7 +166,11 @@ final class HeapPool extends ArchetypeDataPool {
     private int nextInsertionRow() {
         int row = rows.nextRow();
         if (row >= currentSize) {
-            resize(PoolCapacity.grow(currentSize, Math.incrementExact(row)));
+            if (row >= maxCapacity) {
+                throw new OutOfMemoryError("Required pool capacity exceeds the supported row limit.");
+            }
+
+            resize(Math.min(maxCapacity, PoolCapacity.grow(currentSize, row + 1)));
         }
 
         return row;
@@ -171,15 +183,15 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     /**
-     * Pairs shared columns by layout identity and records the one added component, if any.
+     * Shared layouts have the same physical storage order. Each group is copied once per row.
      */
     private static final class TransferPlan {
 
-        private final HeapPrimitiveArray[] sources;
-        private final HeapPrimitiveArray[] targets;
+        private final RowStorage[] sources;
+        private final RowStorage[] targets;
         private final ColumnBinding addition;
 
-        private TransferPlan(HeapPool source, HeapPool target) {
+        private TransferPlan(HeapArrayArchetypePool source, HeapArrayArchetypePool target) {
             ColumnBinding missing = null;
             int count = 0;
             for (ColumnBinding destination : target.bindings) {
@@ -192,7 +204,7 @@ final class HeapPool extends ArchetypeDataPool {
                     Preconditions.checkArgument(origin.layout == destination.layout,
                             "Shared component layouts don't match.");
 
-                    count = Math.addExact(count, origin.columns.length);
+                    count = Math.addExact(count, origin.storage.length);
                 }
             }
 
@@ -201,21 +213,15 @@ final class HeapPool extends ArchetypeDataPool {
                     "Transfer must add or remove exactly one component.");
 
             addition = missing;
-            sources = new HeapPrimitiveArray[count];
-            targets = new HeapPrimitiveArray[count];
+            sources = new RowStorage[count];
+            targets = new RowStorage[count];
             int offset = 0;
             for (ColumnBinding destination : target.bindings) {
                 ColumnBinding origin = source.byClass.get(destination.layout.javaClass());
                 if (origin != null) {
-                    for (int column = 0; column < origin.columns.length; column++) {
-                        Preconditions.checkArgument(
-                                origin.columns[column].type() == destination.columns[column].type(),
-                                "Shared column types don't match.");
-
-                        sources[offset] = origin.columns[column];
-                        targets[offset] = destination.columns[column];
-                        offset++;
-                    }
+                    System.arraycopy(origin.storage, 0, sources, offset, origin.storage.length);
+                    System.arraycopy(destination.storage, 0, targets, offset, destination.storage.length);
+                    offset += origin.storage.length;
                 }
             }
         }
@@ -246,31 +252,21 @@ final class HeapPool extends ArchetypeDataPool {
         requireStructuralAccess();
 
         PoolCapacity.validateRequested(capacity);
+        Preconditions.checkArgument(capacity <= maxCapacity, "Requested capacity exceeds the packed row limit.");
+
         if (capacity > currentSize) {
             resize(capacity);
         }
     }
 
     /**
-     * Prepares all replacement arrays before publishing any of them.
-     *
-     * <p>The caller must hold the pool monitor and have structural access. Allocation
-     * failure during preparation leaves the existing arrays and capacity intact. Consumers
-     * that hold a column wrapper see the new backing array after publication.</p>
-     *
-     * @param size Target capacity in rows, at least the live row limit
+     * Structural access excludes workers. All retained views see the new capacity
+     * only after every allocation has succeeded.
      */
     private void resize(int size) {
         int[] nextFree = Arrays.copyOf(rows.nextFree, size);
         int[] previousFree = Arrays.copyOf(rows.previousFree, size);
-        Object[] replacements = new Object[columns.length];
-        for (int i = 0; i < columns.length; i++) {
-            replacements[i] = columns[i].resizedArray(size);
-        }
-
-        for (int i = 0; i < columns.length; i++) {
-            columns[i].replaceArray(replacements[i], size);
-        }
+        RowStorage.resizeAll(storage, size);
 
         rows.nextFree = nextFree;
         rows.previousFree = previousFree;
@@ -316,6 +312,7 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
+    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }
@@ -335,32 +332,6 @@ final class HeapPool extends ArchetypeDataPool {
 
     @Override
     String getSnapshot() {
-        StringBuilder output = new StringBuilder("\n=====HeapPool Snapshot=====\n");
-        for (ColumnBinding binding : bindings) {
-            output.append("Component: ").append(binding.layout.name()).append('\n');
-            for (SchemaLayout.Column column : binding.layout.columns().elements()) {
-                output.append(String.join(".", column.path())).append(": [");
-                PrimitiveArray array = binding.columns[column.ordinal()];
-                for (int row = 0; row < Math.min(currentSize, 10); row++) {
-                    if (row != 0) {
-                        output.append(", ");
-                    }
-
-                    switch (column.type()) {
-                        case BYTE -> output.append(array.getByte(row));
-                        case SHORT -> output.append(array.getShort(row));
-                        case INT -> output.append(array.getInt(row));
-                        case LONG -> output.append(array.getLong(row));
-                        case FLOAT -> output.append(array.getFloat(row));
-                        case DOUBLE -> output.append(array.getDouble(row));
-                        case BOOL -> output.append(array.getBool(row));
-                    }
-                }
-
-                output.append("]\n");
-            }
-        }
-
-        return output.toString();
+        return PoolSnapshot.format(getClass().getSimpleName(), bindings, currentSize);
     }
 }

@@ -116,7 +116,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     private Throwable failure;
 
     EntityManager(ComponentRegistry componentRegistry) {
-        this(componentRegistry, components -> new HeapPool(componentRegistry, components, 100));
+        this(componentRegistry, components -> new HeapArrayArchetypePool(componentRegistry, components, 100));
     }
 
     synchronized EntityManager newSessionManager() {

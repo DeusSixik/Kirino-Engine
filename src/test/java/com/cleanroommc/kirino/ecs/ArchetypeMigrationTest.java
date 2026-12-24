@@ -15,8 +15,8 @@ class ArchetypeMigrationTest {
     @Test
     void transferAllTypesAndNestedLayoutsPreservesValuesAndRawFloatingBitsAtDifferentRows() {
         ComponentRegistry registry = registry();
-        HeapPool source = new HeapPool(registry, List.of(Value.class, Marker.class), 0);
-        HeapPool target = new HeapPool(registry, List.of(Added.class, Marker.class, Value.class), 0);
+        HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class, Marker.class), 0);
+        HeapArrayArchetypePool target = new HeapArrayArchetypePool(registry, List.of(Added.class, Marker.class, Value.class), 0);
         source.addEntity(0, new CleanComponent[]{value(1), new Marker()});
         source.addEntity(Integer.MIN_VALUE, new CleanComponent[]{value(2), new Marker()});
         target.addEntity(100, new CleanComponent[]{added(100), new Marker(), value(100)});
@@ -50,8 +50,8 @@ class ArchetypeMigrationTest {
     @Test
     void cachedTransferAfterBothPoolsGrowTrimAndRegrowUsesCurrentBackingArrays() {
         ComponentRegistry registry = registry();
-        HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
-        HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
+        HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
+        HeapArrayArchetypePool target = new HeapArrayArchetypePool(registry, List.of(Added.class, Value.class), 0);
         PrimitiveArray retainedSource = source.getArray(Value.class, "i");
         PrimitiveArray retainedTarget = target.getArray(Value.class, "i");
         for (int cycle = 0; cycle < 3; cycle++) {
@@ -90,8 +90,8 @@ class ArchetypeMigrationTest {
     @Test
     void invalidTransferBeforeRowPublicationPreservesSourceDestinationAndFreeRow() {
         ComponentRegistry registry = registry();
-        HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
-        HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
+        HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
+        HeapArrayArchetypePool target = new HeapArrayArchetypePool(registry, List.of(Added.class, Value.class), 0);
         source.addEntity(1, new CleanComponent[]{value(1)});
         target.addEntity(2, new CleanComponent[]{value(2), added(2)});
         target.addEntity(3, new CleanComponent[]{value(3), added(3)});
@@ -105,10 +105,10 @@ class ArchetypeMigrationTest {
         assertThrows(IllegalArgumentException.class, () -> target.addEntityFrom(1, source, new Marker()));
         assertThrows(IllegalArgumentException.class, () -> target.addEntityFrom(3, source, added(1)));
         assertThrows(IllegalArgumentException.class, () -> target.addEntityFrom(99, source, added(1)));
-        HeapPool differentRegistry = new HeapPool(registry(), List.of(Value.class), 0);
+        HeapArrayArchetypePool differentRegistry = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         differentRegistry.addEntity(1, new CleanComponent[]{value(1)});
         assertThrows(IllegalArgumentException.class, () -> target.addEntityFrom(1, differentRegistry, added(1)));
-        HeapPool incompatible = new HeapPool(registry, List.of(Value.class, Added.class, Marker.class), 0);
+        HeapArrayArchetypePool incompatible = new HeapArrayArchetypePool(registry, List.of(Value.class, Added.class, Marker.class), 0);
         assertThrows(IllegalArgumentException.class, () -> incompatible.addEntityFrom(1, source, added(1)));
         assertEquals(0, incompatible.getRows().limit);
         assertEquals(capacity, target.getCurrentSize());
@@ -124,8 +124,8 @@ class ArchetypeMigrationTest {
     @Test
     void transferActiveSourceOrDestinationRejectsWithoutPublishingRows() {
         ComponentRegistry registry = registry();
-        HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
-        HeapPool target = new HeapPool(registry, List.of(Added.class, Value.class), 0);
+        HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
+        HeapArrayArchetypePool target = new HeapArrayArchetypePool(registry, List.of(Added.class, Value.class), 0);
         source.addEntity(1, new CleanComponent[]{value(1)});
         source.beginExecution();
         assertThrows(IllegalStateException.class, () -> target.addEntityFrom(1, source, added(1)));

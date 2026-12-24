@@ -378,13 +378,14 @@ final class BoxedHeapPool extends ArchetypeDataPool{
         }
     }
 
-    @NonNull
     @Override
+    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, String... fieldAccessChain) {
         return getArray(component, componentRegistry.getLayout(component).resolve(fieldAccessChain));
     }
 
     @Override
+    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         SchemaLayout layout = componentRegistry.getLayout(component);
         if (column.ordinal() >= layout.unitCount() || layout.columns().get(column.ordinal()) != column) {
@@ -398,13 +399,13 @@ final class BoxedHeapPool extends ArchetypeDataPool{
 
         int index = column.typeIndex();
         return switch (column.type()) {
-            case BYTE -> new HeapPrimitiveArray(bytePool.get(location.byteArrFrom + index));
-            case SHORT -> new HeapPrimitiveArray(shortPool.get(location.shortArrFrom + index));
-            case INT -> new HeapPrimitiveArray(intPool.get(location.intArrFrom + index));
-            case LONG -> new HeapPrimitiveArray(longPool.get(location.longArrFrom + index));
-            case FLOAT -> new HeapPrimitiveArray(floatPool.get(location.floatArrFrom + index));
-            case DOUBLE -> new HeapPrimitiveArray(doublePool.get(location.doubleArrFrom + index));
-            case BOOL -> new HeapPrimitiveArray(booleanPool.get(location.booleanArrFrom + index));
+            case BYTE -> new HeapArrayColumn(bytePool.get(location.byteArrFrom + index));
+            case SHORT -> new HeapArrayColumn(shortPool.get(location.shortArrFrom + index));
+            case INT -> new HeapArrayColumn(intPool.get(location.intArrFrom + index));
+            case LONG -> new HeapArrayColumn(longPool.get(location.longArrFrom + index));
+            case FLOAT -> new HeapArrayColumn(floatPool.get(location.floatArrFrom + index));
+            case DOUBLE -> new HeapArrayColumn(doublePool.get(location.doubleArrFrom + index));
+            case BOOL -> new HeapArrayColumn(booleanPool.get(location.booleanArrFrom + index));
         };
     }
 
@@ -439,7 +440,7 @@ final class BoxedHeapPool extends ArchetypeDataPool{
         int snapshotLength = Math.min(currentSize, 10);
 
         StringBuilder builder = new StringBuilder();
-        builder.append("\n=====BoxedHeapPool Snapshot=====\n");
+        builder.append("\n=====").append(getClass().getSimpleName()).append(" Snapshot=====\n");
         int i = 0;
         for (Class<? extends CleanComponent> clazz : components) {
             ComDataLocation location = componentDataLocations.get(clazz);

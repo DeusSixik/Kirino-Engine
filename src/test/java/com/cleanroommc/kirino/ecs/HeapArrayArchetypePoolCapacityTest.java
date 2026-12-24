@@ -8,11 +8,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class HeapPoolCapacityTest {
+class HeapArrayArchetypePoolCapacityTest {
 
     @Test
     void growthZeroInitialCapacityPreservesRowsWithLogarithmicResizeCount() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
         int resizes = 0;
         int previous = 0;
@@ -36,7 +36,7 @@ class HeapPoolCapacityTest {
 
     @Test
     void removalAndCompactionOnlyExplicitMaintenanceShrinksAndKeepsHeadroom() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 8);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 8);
         for (int i = 0; i < 128; i++) {
             pool.addEntity(i, payload(i));
         }
@@ -68,7 +68,7 @@ class HeapPoolCapacityTest {
 
     @Test
     void compactionFragmentedRowsPreservesHighestLiveRowAndReusesHoles() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
         for (int i = 0; i < 128; i++) {
             pool.addEntity(i, payload(i));
@@ -96,7 +96,7 @@ class HeapPoolCapacityTest {
 
     @Test
     void compactionActiveExecutionRejectsUntilAllGuardsAreReleased() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 0);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         for (int i = 0; i < 32; i++) {
             pool.addEntity(i, payload(i));
         }
@@ -120,7 +120,7 @@ class HeapPoolCapacityTest {
     @Test
     void managerDeleteAndRefillInOneFlushTrimsOnlyAfterFinalRowCount() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(Value.class), 8);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 8);
         EntityManager entities = new EntityManager(registry, components -> pool);
         CleanEntityHandle[] handles = new CleanEntityHandle[128];
         for (int i = 0; i < handles.length; i++) {
@@ -158,9 +158,9 @@ class HeapPoolCapacityTest {
     @Test
     void managerMigrationOutOfPoolShrinksSourceAfterAllTransfers() {
         ComponentRegistry registry = registry();
-        HeapPool source = new HeapPool(registry, List.of(Value.class), 0);
+        HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
         EntityManager entities = new EntityManager(registry, components ->
-                components.equals(List.of(Value.class)) ? source : new HeapPool(registry, components, 0));
+                components.equals(List.of(Value.class)) ? source : new HeapArrayArchetypePool(registry, components, 0));
         CleanEntityHandle[] handles = new CleanEntityHandle[64];
         for (int i = 0; i < handles.length; i++) {
             handles[i] = entities.createEntity(payload(i));
@@ -191,9 +191,9 @@ class HeapPoolCapacityTest {
     @Test
     void constructorInvalidCapacityRejectsWithoutAllocatingColumns() {
         ComponentRegistry registry = registry();
-        assertThrows(IllegalArgumentException.class, () -> new HeapPool(registry, List.of(Value.class), -1));
+        assertThrows(IllegalArgumentException.class, () -> new HeapArrayArchetypePool(registry, List.of(Value.class), -1));
         assertThrows(IllegalArgumentException.class,
-                () -> new HeapPool(registry, List.of(), PoolCapacity.MAX_CAPACITY + 1));
+                () -> new HeapArrayArchetypePool(registry, List.of(), PoolCapacity.MAX_CAPACITY + 1));
     }
 
     private static CleanComponent[] payload(int value) {

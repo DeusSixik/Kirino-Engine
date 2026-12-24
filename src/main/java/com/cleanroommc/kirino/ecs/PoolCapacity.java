@@ -3,7 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.google.common.base.Preconditions;
 
 /**
- * Calculates geometric growth and optional shrinkage for primitive pool arrays.
+ * Pool capacities count rows, including unused slots.
  */
 final class PoolCapacity {
 
@@ -13,6 +13,10 @@ final class PoolCapacity {
     static final int MAX_CAPACITY = Integer.MAX_VALUE - 8;
 
     private PoolCapacity() {
+    }
+
+    static int maxPackedRows(int stride) {
+        return MAX_CAPACITY / stride;
     }
 
     /**

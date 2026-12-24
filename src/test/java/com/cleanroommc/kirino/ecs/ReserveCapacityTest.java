@@ -14,7 +14,7 @@ class ReserveCapacityTest {
     @Test
     void poolReservationExpandsColumnsWithoutPublishingRowsOrChangingReferences() {
         ComponentRegistry registry = registry();
-        HeapPool pool = new HeapPool(registry, List.of(Value.class), 4);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 4);
         PrimitiveArray values = pool.getArray(Value.class, "value");
         pool.reserveCapacity(1024);
         assertEquals(1024, pool.getCurrentSize());
@@ -30,7 +30,7 @@ class ReserveCapacityTest {
 
     @Test
     void reservationIsMonotonicAndDoesNotShrinkExistingCapacity() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 4);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
         pool.reserveCapacity(1024);
         pool.reserveCapacity(16);
         assertEquals(1024, pool.getCurrentSize());
@@ -40,7 +40,7 @@ class ReserveCapacityTest {
 
     @Test
     void reservationRejectsInvalidCapacityAndActiveExecutions() {
-        HeapPool pool = new HeapPool(registry(), List.of(Value.class), 4);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
         assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(-1));
         assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(PoolCapacity.MAX_CAPACITY + 1));
         pool.beginExecution();

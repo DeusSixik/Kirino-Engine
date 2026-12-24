@@ -306,7 +306,7 @@ class PreparedSchemaTest {
     @Test
     void heapPoolPreparedColumnsMatchPathsAcrossGrowthAndMultipleComponents() {
         ComponentRegistry components = components();
-        HeapPool pool = new HeapPool(components, List.of(OtherComponent.class, TestComponent.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(components, List.of(OtherComponent.class, TestComponent.class), 1);
         TestComponent test = component(7);
         OtherComponent other = new OtherComponent();
         other.value = 30f;
@@ -339,7 +339,7 @@ class PreparedSchemaTest {
         assertEquals(1, definition.dataBindings.length);
         SchemaLayout.Column column = definition.dataBindings[0].column;
         assertSame(components.getLayout(TestComponent.class).resolve("leaf", "count"), column);
-        HeapPool pool = new HeapPool(components, List.of(TestComponent.class), 1);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(components, List.of(TestComponent.class), 1);
         pool.addEntity(4, new CleanComponent[]{component(7)});
         TestJob job = (TestJob) definition.instantiate(definition.resolveColumns(pool), definition.resolveExternalData(null));
         assertEquals(17, job.counts.getInt(0));

@@ -27,24 +27,6 @@ final class ComponentScanningHelper {
     private ComponentScanningHelper() {
     }
 
-    private static ObjectArrayList<FieldInfo> getValidFields(
-            ClassInfo componentClassInfo,
-            FieldRegistry fieldRegistry) {
-
-        ObjectArrayList<FieldInfo> fields = new ObjectArrayList<>();
-
-        for (FieldInfo field : componentClassInfo.getFieldInfo()) {
-            String fieldClassName = field.getTypeDescriptor().toString();
-            if (fieldRegistry.fieldTypeExistsByClassName(fieldClassName)) {
-                fields.add(field);
-            }
-        }
-
-        fields.sort(Comparator.comparing(FieldInfo::getName));
-
-        return fields;
-    }
-
     private static List<ComponentRegisterPlan> generatePlans(
             Map<String, ObjectArrayList<FieldInfo>> components,
             FieldRegistry fieldRegistry) {
@@ -103,23 +85,17 @@ final class ComponentScanningHelper {
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);
 
-        // use the class literal so a package rename fails at compile time
-        String componentSignatureName = CleanComponentSignature.class.getName();
-        String cleanComponentName = CleanComponent.class.getName();
-
         List<String> scanPackageNames = MethodHolder.getScanPackageNames(event);
-        Map<String, ClassInfo> allClassInfos = ClassScanUtils.scan(scanPackageNames, componentSignatureName);
-
-        Map<String, ObjectArrayList<FieldInfo>> components = new Object2ObjectAVLTreeMap<>();
-        for (Map.Entry<String, ClassInfo> entry : allClassInfos.entrySet()) {
-            if (!entry.getValue().implementsInterface(cleanComponentName)) {
-                continue;
+        return ClassScanUtils.scan(scanPackageNames, CleanComponentSignature.class.getName(), classes -> {
+            Map<String, ObjectArrayList<FieldInfo>> components = new Object2ObjectAVLTreeMap<>();
+            for (ClassInfo owner : classes.values()) {
+                if (owner.implementsInterface(CleanComponent.class.getName())) {
+                    components.put(owner.getName(), ClassScanUtils.getValidFields(owner, fieldRegistry, Set.of()));
+                }
             }
 
-            components.put(entry.getKey(), getValidFields(entry.getValue(), fieldRegistry));
-        }
-
-        return generatePlans(components, fieldRegistry);
+            return generatePlans(components, fieldRegistry);
+        });
     }
 
     private static final class MethodHolder {

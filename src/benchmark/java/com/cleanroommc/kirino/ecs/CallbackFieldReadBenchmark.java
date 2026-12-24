@@ -78,7 +78,7 @@ public class CallbackFieldReadBenchmark {
             value = chunk;
         }
 
-        HeapPool pool = new HeapPool(registry, List.of(value.getClass()), 16);
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(value.getClass()), 16);
         pool.addEntity(713, new CleanComponent[]{value});
         context = MethodHolder.context(new EntityManager(registry), pool, 713);
         int expected = shape.equals("meshlet") ? 1000 : 1005;

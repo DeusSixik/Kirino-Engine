@@ -29,10 +29,10 @@ public class MigrationBenchmark {
     private Class<? extends CleanComponent> valueType;
     private CleanComponent value;
     private Added added;
-    private HeapPool rebuildingSource;
-    private HeapPool rebuildingTarget;
-    private HeapPool directSource;
-    private HeapPool directTarget;
+    private HeapArrayArchetypePool rebuildingSource;
+    private HeapArrayArchetypePool rebuildingTarget;
+    private HeapArrayArchetypePool directSource;
+    private HeapArrayArchetypePool directTarget;
     private EntityManager manager;
     private EntityManager rebuildingManager;
     private CleanEntityHandle[] rebuildingHandles;
@@ -74,10 +74,10 @@ public class MigrationBenchmark {
         added = new Added();
         added.value = 54321;
         expected = registry.flattenComponent(value);
-        rebuildingSource = new HeapPool(registry, List.of(valueType), batchSize);
-        rebuildingTarget = new HeapPool(registry, List.of(Added.class, valueType), batchSize);
-        directSource = new HeapPool(registry, List.of(valueType), batchSize);
-        directTarget = new HeapPool(registry, List.of(Added.class, valueType), batchSize);
+        rebuildingSource = new HeapArrayArchetypePool(registry, List.of(valueType), batchSize);
+        rebuildingTarget = new HeapArrayArchetypePool(registry, List.of(Added.class, valueType), batchSize);
+        directSource = new HeapArrayArchetypePool(registry, List.of(valueType), batchSize);
+        directTarget = new HeapArrayArchetypePool(registry, List.of(Added.class, valueType), batchSize);
         manager = new EntityManager(registry);
         rebuildingManager = new EntityManager(registry, types -> new RebuildingPool(registry, types));
         rebuildingHandles = new CleanEntityHandle[batchSize];
@@ -183,11 +183,11 @@ public class MigrationBenchmark {
 
     private static final class RebuildingPool extends ArchetypeDataPool {
 
-        private final HeapPool delegate;
+        private final HeapArrayArchetypePool delegate;
 
         RebuildingPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> types) {
             super(registry, types, 100);
-            delegate = new HeapPool(registry, types, 100);
+            delegate = new HeapArrayArchetypePool(registry, types, 100);
         }
 
         @Override
