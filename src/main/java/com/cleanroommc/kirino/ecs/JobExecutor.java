@@ -46,7 +46,7 @@ final class JobExecutor {
         return RuntimeBootstrap.newRuntime(session, new JobExecutor(jobRegistry, session));
     }
 
-    public ExecutionHandle executeParallelJob(
+    ExecutionHandle executeParallelJob(
             com.cleanroommc.kirino.ecs.api.EntityManager manager,
             Class<? extends ParallelJob> clazz,
             @Nullable Map<String, Object> externalData,
@@ -82,12 +82,12 @@ final class JobExecutor {
      * handles, and executor submission. Accepted tasks still drain before guards release,
      * even when the caller receives a synchronous failure.</p>
      *
-     * @param entityManager Manager admitted for this launch.
-     * @param clazz         Registered job class.
-     * @param externalData  Inputs for external bindings, or null when no bindings are required.
-     * @param executor      Executor that runs every accepted worker task.
-     * @param lease         Admission to retire after preparation and execution complete.
-     * @return Observer handle for the launch.
+     * @param entityManager Manager admitted for this launch
+     * @param clazz Registered job class
+     * @param externalData Inputs for external bindings, or null when no bindings are required
+     * @param executor Executor that runs every accepted worker task
+     * @param lease Admission to retire after preparation and execution complete
+     * @return Observer handle for the launch
      */
     private ExecutionHandle executeAccepted(
             EntityManager entityManager,
@@ -233,10 +233,10 @@ final class JobExecutor {
     /**
      * Drains accepted tasks and releases their structural guards.
      *
-     * @param futures        Internal futures for all accepted submissions.
-     * @param execution      Scope owned by this completion chain.
-     * @param initialFailure Synchronous failure to preserve as the primary cause, or null.
-     * @return Actual completion after guard release. Later failures are combined with the initial cause.
+     * @param futures Internal futures for all accepted submissions
+     * @param execution Scope owned by this completion chain
+     * @param initialFailure Synchronous failure to preserve as the primary cause, or null
+     * @return Completion after guard release, with later failures combined with the initial cause
      */
     private static CompletableFuture<Void> finishExecution(
             List<CompletableFuture<Void>> futures,

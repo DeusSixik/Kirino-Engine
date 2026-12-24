@@ -81,9 +81,9 @@ public class ArchetypeKeyBenchmark {
 
         private final ReferenceOpenHashSet<Class<? extends CleanComponent>> components;
         private final int hash;
-        public final String key;
+        private final String key;
 
-        LegacyKey(List<Class<? extends CleanComponent>> components) {
+        private LegacyKey(List<Class<? extends CleanComponent>> components) {
             Preconditions.checkNotNull(components);
 
             this.components = new ReferenceOpenHashSet<>();

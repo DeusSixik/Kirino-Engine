@@ -15,7 +15,7 @@ import java.util.function.IntFunction;
  * entries, and those changes are visible through the list. Factories copy references.
  * They share the objects stored at those references.</p>
  *
- * @param <TValue> Element type.
+ * @param <TValue> Element type
  */
 public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> implements RandomAccess, Cloneable {
 
@@ -33,8 +33,8 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Returns the shared empty view backed by an empty {@code Object[]}.
      *
-     * @param <TValue> Element type.
-     * @return An empty view.
+     * @param <TValue> Element type
+     * @return An empty view
      */
     @SuppressWarnings("unchecked")
     @NonNull
@@ -45,10 +45,10 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Copies the supplied array into a fixed-size view.
      *
-     * @param values Source array of non-null references.
-     * @param <TValue> Element type.
-     * @return A view backed by a shallow clone with the same runtime array type.
-     * @throws NullPointerException If the array or an element is null.
+     * @param values Source array of non-null references
+     * @param <TValue> Element type
+     * @return A view backed by a shallow clone with the same runtime array type
+     * @throws NullPointerException If the array or an element is null
      */
     @SafeVarargs
     @NonNull
@@ -59,10 +59,10 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Copies a collection in iteration order.
      *
-     * @param collection Source of non-null references.
-     * @param <TValue> Element type.
-     * @return A snapshot with an {@code Object[]} backing array.
-     * @throws NullPointerException If the collection or an element is null.
+     * @param collection Source of non-null references
+     * @param <TValue> Element type
+     * @return A snapshot with an {@code Object[]} backing array
+     * @throws NullPointerException If the collection or an element is null
      */
     @SuppressWarnings("unchecked")
     @NonNull
@@ -75,11 +75,11 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Copies a collection into an array whose runtime type is selected by the caller.
      *
-     * @param collection Source of non-null references.
-     * @param arrayFactory Factory supplying arrays of the desired element type.
-     * @param <TValue> Element type.
-     * @return A view backed by the typed array returned by the collection.
-     * @throws NullPointerException If an argument or element is null.
+     * @param collection Source of non-null references
+     * @param arrayFactory Factory supplying arrays of the desired element type
+     * @param <TValue> Element type
+     * @return A view backed by the typed array returned by the collection
+     * @throws NullPointerException If an argument or element is null
      */
     @NonNull
     public static <TValue> ObjectArrayView<TValue> copyOf(
@@ -95,10 +95,10 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Copies the input array while preserving its runtime element type.
      *
-     * @param values Source array of non-null references.
-     * @param <TValue> Element type.
-     * @return A view backed by a shallow clone.
-     * @throws NullPointerException If the array or an element is null.
+     * @param values Source array of non-null references
+     * @param <TValue> Element type
+     * @return A view backed by a shallow clone
+     * @throws NullPointerException If the array or an element is null
      */
     @SafeVarargs
     @NonNull
@@ -124,7 +124,7 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
      * an array input when a specific runtime array type is required. Coordinate mutations
      * and concurrent readers with the view's owner. Do not insert null elements.</p>
      *
-     * @return The actual mutable backing array.
+     * @return The actual mutable backing array
      */
     public TValue @NonNull [] elements() {
         return elements;
@@ -133,9 +133,9 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Reads the current element at an index.
      *
-     * @param index Zero-based index in the view.
-     * @return The current array element.
-     * @throws IndexOutOfBoundsException If the index is outside the view.
+     * @param index Zero-based index in the view
+     * @return The current array element
+     * @throws IndexOutOfBoundsException If the index is outside the view
      */
     @Override
     public TValue get(int index) {
@@ -145,7 +145,7 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Returns the fixed size of the view.
      *
-     * @return The number of array slots.
+     * @return The number of array slots
      */
     @Override
     public int size() {
@@ -155,8 +155,8 @@ public final class ObjectArrayView<TValue> extends AbstractObjectList<TValue> im
     /**
      * Copies the backing array and shares the referenced values.
      *
-     * @return A view with independent array storage.
-     * @throws NullPointerException If a backing array write introduced a null element.
+     * @return A view with independent array storage
+     * @throws NullPointerException If a backing array write introduced a null element
      */
     @Override
     @NonNull

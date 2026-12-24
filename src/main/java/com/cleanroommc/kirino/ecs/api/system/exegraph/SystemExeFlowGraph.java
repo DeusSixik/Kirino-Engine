@@ -35,8 +35,8 @@ public interface SystemExeFlowGraph {
      * started before reporting the failure. Writes and callback side effects can survive.</p>
      *
      * @throws IllegalStateException If this flow is busy, its system is already managed by another flow,
-     *     or its runtime epoch is unavailable.
-     * @throws RuntimeException      If a system, tracked task, or callback fails.
+     *     or its runtime epoch is unavailable
+     * @throws RuntimeException If a system, tracked task, or callback fails
      */
     void execute();
 
@@ -47,11 +47,11 @@ public interface SystemExeFlowGraph {
      * of the returned observer affects only observation. Keep the executor available until
      * accepted graph work finishes.</p>
      *
-     * @param executor Executor for this flow and its barrier visits.
-     * @return An observer that completes after tracked work and terminal callbacks finish.
-     * @throws NullPointerException       If the executor is null.
-     * @throws IllegalStateException      If the flow is busy or its runtime epoch is unavailable.
-     * @throws RejectedExecutionException If the initial submission is rejected.
+     * @param executor Executor for this flow and its barrier visits
+     * @return An observer that completes after tracked work and terminal callbacks finish
+     * @throws NullPointerException If the executor is null
+     * @throws IllegalStateException If the flow is busy or its runtime epoch is unavailable
+     * @throws RejectedExecutionException If the initial submission is rejected
      */
     @NonNull
     CompletableFuture<Void> executeAsync(@NonNull Executor executor);
@@ -59,7 +59,7 @@ public interface SystemExeFlowGraph {
     /**
      * Reports whether this flow still holds its execution admission.
      *
-     * @return Whether a run is in progress. Observe the execution result to determine success.
+     * @return Whether a run is in progress (check the execution result for success)
      */
     boolean isExecuting();
 
@@ -67,17 +67,17 @@ public interface SystemExeFlowGraph {
      * Configures a flow whose nodes are reachable from {@link SystemExeFlowGraph#START_NODE}
      * and can reach {@link SystemExeFlowGraph#END_NODE}.
      *
-     * @param <TFlowGraph> Type of flow constructed by this builder.
+     * @param <TFlowGraph> Type of flow constructed by this builder
      */
     interface Builder<TFlowGraph extends SystemExeFlowGraph> {
         /**
          * Adds a barrier or replaces the callback of an existing custom barrier.
          *
-         * @param nodeID   Non-null identifier distinct from the reserved start and end identifiers.
-         * @param callback Action invoked after incoming work succeeds, or null for no action.
-         * @return This builder.
-         * @throws IllegalArgumentException If the identifier is reserved.
-         * @throws NullPointerException     If the identifier is null.
+         * @param nodeID Non-null identifier distinct from the reserved start and end identifiers
+         * @param callback Action invoked after incoming work succeeds, or null for no action
+         * @return This builder
+         * @throws IllegalArgumentException If the identifier is reserved
+         * @throws NullPointerException If the identifier is null
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -86,10 +86,10 @@ public interface SystemExeFlowGraph {
         /**
          * Adds an ordering edge that launches no system.
          *
-         * @param fromNodeID Identifier of an existing source barrier.
-         * @param toNodeID   Identifier of an existing destination barrier.
-         * @return This builder.
-         * @throws NullPointerException If either identifier is null or unknown.
+         * @param fromNodeID Identifier of an existing source barrier
+         * @param toNodeID Identifier of an existing destination barrier
+         * @return This builder
+         * @throws NullPointerException If either identifier is null or unknown
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -98,13 +98,13 @@ public interface SystemExeFlowGraph {
         /**
          * Adds an edge that updates a system and tracks its work before the destination barrier.
          *
-         * @param task       System instance. A single-flow builder accepts one edge with the exact configured system type.
-         * @param fromNodeID Identifier of an existing source barrier.
-         * @param toNodeID   Identifier of an existing destination barrier.
-         * @return This builder.
-         * @throws NullPointerException     If the system is null or a barrier identifier is null or unknown.
-         * @throws IllegalArgumentException If the system has the wrong type for the builder.
-         * @throws IllegalStateException    If a single-flow builder already has a system transition.
+         * @param task System instance (a single-flow builder accepts one edge with the exact configured system type)
+         * @param fromNodeID Identifier of an existing source barrier
+         * @param toNodeID Identifier of an existing destination barrier
+         * @return This builder
+         * @throws NullPointerException If the system is null or a barrier identifier is null or unknown
+         * @throws IllegalArgumentException If the system has the wrong type for the builder
+         * @throws IllegalStateException If a single-flow builder already has a system transition
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -116,8 +116,8 @@ public interface SystemExeFlowGraph {
         /**
          * Sets the action that runs at the start barrier before outgoing transitions.
          *
-         * @param callback Start action, or null to clear it.
-         * @return This builder.
+         * @param callback Start action, or null to clear it
+         * @return This builder
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -126,8 +126,8 @@ public interface SystemExeFlowGraph {
         /**
          * Sets the action that runs at the end barrier after its dependencies succeed.
          *
-         * @param callback End action, or null to clear it.
-         * @return This builder.
+         * @param callback End action, or null to clear it
+         * @return This builder
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -136,8 +136,8 @@ public interface SystemExeFlowGraph {
         /**
          * Sets the terminal success action after the end barrier and tracked work succeed.
          *
-         * @param callback Success action, or null to clear it.
-         * @return This builder.
+         * @param callback Success action, or null to clear it
+         * @return This builder
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -149,8 +149,8 @@ public interface SystemExeFlowGraph {
          * <p>Failures thrown by the failure action are combined with the original failure.
          * A rejected initial submission is thrown at the call site.</p>
          *
-         * @param callback Consumer of the execution failure, or null to clear it.
-         * @return This builder.
+         * @param callback Consumer of the execution failure, or null to clear it
+         * @return This builder
          */
         @CanIgnoreReturnValue
         @NonNull
@@ -159,8 +159,8 @@ public interface SystemExeFlowGraph {
         /**
          * Validates and snapshots the graph and callback references.
          *
-         * @return A flow independent of subsequent builder edits.
-         * @throws IllegalStateException If the topology is invalid or the required system transition is missing.
+         * @return A flow independent of subsequent builder edits
+         * @throws IllegalStateException If the topology is invalid or the required system transition is missing
          */
         @NonNull
         TFlowGraph build();

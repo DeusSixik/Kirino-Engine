@@ -35,20 +35,20 @@ public abstract class CleanSystem {
      * Register other work through {@link #execution} before returning. The flow waits
      * for tracked work before visiting dependent barriers, including when update throws.</p>
      *
-     * @param entityManager Entity manager bound to the flow.
-     * @param jobScheduler  Job scheduler bound to the flow.
+     * @param entityManager Entity manager bound to the flow
+     * @param jobScheduler Job scheduler bound to the flow
      */
     public abstract void update(@NonNull EntityManager entityManager, @NonNull JobScheduler jobScheduler);
 
     /**
      * Creates a single-system flow builder using explicit ECS services.
      *
-     * @param entityManager Manager used during system updates.
-     * @param jobScheduler  Scheduler used during system updates. Pair it with the manager of the same runtime.
-     * @param type          Exact type of the system instance added to the builder.
-     * @param <T>           System type.
-     * @return A new mutable builder.
-     * @throws NullPointerException If any argument is null.
+     * @param entityManager Manager used during system updates
+     * @param jobScheduler Scheduler for system updates, paired with the manager from the same runtime
+     * @param type Exact type of the system instance added to the builder
+     * @param <T> System type
+     * @return A new mutable builder
+     * @throws NullPointerException If any argument is null
      */
     @NonNull
     public static <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(

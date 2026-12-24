@@ -23,12 +23,12 @@ enum ScalarType {
             "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13",
             "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
 
-    public final Class<?> clazz;
-    public final String[] fieldNames;
-    public final FlattenedScalarType primitiveType;
-    public final int unitCount;
-    public final ObjectArrayView<FlattenedScalarType> flattenedTypes;
-    private final Class<?> boxedClass;
+    final Class<?> clazz;
+    final String[] fieldNames;
+    final FlattenedScalarType primitiveType;
+    final int unitCount;
+    final ObjectArrayView<FlattenedScalarType> flattenedTypes;
+    final Class<?> boxedClass;
     private final String[] sortedNames;
     private final int[] ordinals;
 
@@ -50,18 +50,18 @@ enum ScalarType {
         fieldNames = fields.length == 0 ? null : sortedNames.clone();
     }
 
-    public boolean isSingular() {
+    boolean isSingular() {
         return ordinals.length == 0;
     }
 
-    public int ordinalOffsetOfField(String field) {
+    int ordinalOffsetOfField(String field) {
         Preconditions.checkNotNull(field);
 
         int index = Arrays.binarySearch(sortedNames, field);
         return index < 0 ? -1 : ordinals[index];
     }
 
-    public Object newScalar(Object... args) {
+    Object newScalar(Object... args) {
         Preconditions.checkNotNull(args);
 
         if (args.length != unitCount) {
@@ -77,7 +77,7 @@ enum ScalarType {
         return ScalarCodec.create(this, new ArrayValues(args), 0, 0);
     }
 
-    public Object[] flattenScalar(Object instance) {
+    Object[] flattenScalar(Object instance) {
         Preconditions.checkNotNull(instance);
         Preconditions.checkArgument(boxedClass.isInstance(instance), "Expected type \"%s\", got %s.", boxedClass, instance.getClass());
 

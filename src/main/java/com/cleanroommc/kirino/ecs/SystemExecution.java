@@ -123,8 +123,8 @@ final class SystemExecution {
     /**
      * Combines the actual futures registered by the completed update.
      *
-     * @return A future that drains every registered task and reports their combined failure.
-     * @throws IllegalStateException If registration is still in progress.
+     * @return A future that drains every registered task and reports their combined failure
+     * @throws IllegalStateException If registration is still in progress
      */
     synchronized CompletableFuture<Void> completion() {
         Preconditions.checkState(updateThread == null, "The system update has not finished registering work.");

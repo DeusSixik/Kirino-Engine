@@ -25,11 +25,11 @@ final class ArchetypeKey {
     /**
      * Creates a key for a composition.
      *
-     * @param componentTypes Component classes in any order, with no duplicates.
-     * @throws NullPointerException     If the list or an element is null.
-     * @throws IllegalArgumentException If a component class occurs more than once.
+     * @param componentTypes Component classes in any order, with no duplicates
+     * @throws NullPointerException If the list or an element is null
+     * @throws IllegalArgumentException If a component class occurs more than once
      */
-    public ArchetypeKey(List<Class<? extends CleanComponent>> componentTypes) {
+    ArchetypeKey(List<Class<? extends CleanComponent>> componentTypes) {
         Preconditions.checkNotNull(componentTypes);
 
         components = componentTypes.toArray(Class<?>[]::new);
@@ -89,7 +89,7 @@ final class ArchetypeKey {
         return "ArchetypeKey{" + String.join(",", names) + "}";
     }
 
-    public boolean contains(Class<? extends CleanComponent> component) {
+    boolean contains(Class<? extends CleanComponent> component) {
         return containsType(Preconditions.checkNotNull(component));
     }
 

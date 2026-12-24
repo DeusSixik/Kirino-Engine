@@ -15,7 +15,7 @@ public interface EntityCreateCallback {
     /**
      * Prepares values for the entity being created.
      *
-     * @param createContext Payload access valid on the callback thread until this invocation returns.
+     * @param createContext Payload access valid on the callback thread until this invocation returns
      */
     void beforeCreate(@NonNull EntityCreateContext createContext);
 }

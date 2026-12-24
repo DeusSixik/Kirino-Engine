@@ -19,10 +19,10 @@ public interface ParallelJob {
     /**
      * Processes one occupied row with the job's injected data.
      *
-     * @param commands      Deferred command writer for this launch.
-     * @param index         Storage row within the current archetype. Use it to index bound columns.
-     * @param entityID      Manager-local identifier for commands during this launch.
-     * @param threadOrdinal Zero-based partition ordinal within the launch.
+     * @param commands Deferred command writer for this launch
+     * @param index Storage row within the current archetype (use it to index bound columns)
+     * @param entityID Manager-local identifier for commands during this launch
+     * @param threadOrdinal Zero-based partition ordinal within the launch
      */
     void execute(@NonNull EntityCommands commands, int index, int entityID, int threadOrdinal);
 
@@ -32,7 +32,7 @@ public interface ParallelJob {
      * <p>Require every component referenced by {@link JobDataQuery} so each matching
      * archetype supplies the requested columns.</p>
      *
-     * @param entityQuery Mutable filter for this launch.
+     * @param entityQuery Mutable filter for this launch
      */
     void query(@NonNull EntityQuery entityQuery);
 
@@ -43,8 +43,8 @@ public interface ParallelJob {
      * its pool. A bound worker instance may differ from the estimator instance. Keep
      * estimation free of side effects that execution would need to observe.</p>
      *
-     * @param index Storage row within the current archetype.
-     * @return A positive workload weight. The units are relative to other rows.
+     * @param index Storage row within the current archetype
+     * @return A positive workload weight relative to the other rows
      */
     int estimateWorkload(int index);
 }

@@ -34,9 +34,9 @@ final class ColumnBinding implements PrimitiveValues {
     /**
      * Resolves a column descriptor against these live columns.
      *
-     * @param column Descriptor owned by this binding's exact layout.
-     * @return The live wrapper for the ordinal.
-     * @throws IllegalArgumentException If the descriptor does not belong to the layout.
+     * @param column Descriptor owned by this binding's exact layout
+     * @return The live wrapper for the ordinal
+     * @throws IllegalArgumentException If the descriptor does not belong to the layout
      */
     PrimitiveArray column(SchemaLayout.Column column) {
         Preconditions.checkNotNull(column);

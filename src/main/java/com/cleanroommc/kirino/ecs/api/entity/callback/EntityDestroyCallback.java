@@ -14,7 +14,7 @@ public interface EntityDestroyCallback {
     /**
      * Handles an entity while its committed data remains available.
      *
-     * @param destroyContext Committed-data access valid on the callback thread until this invocation returns.
+     * @param destroyContext Committed-data access valid on the callback thread until this invocation returns
      */
     void beforeDestroy(@NonNull EntityDestroyContext destroyContext);
 }

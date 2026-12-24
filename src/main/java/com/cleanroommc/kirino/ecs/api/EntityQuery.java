@@ -37,7 +37,7 @@ public final class EntityQuery {
     /**
      * Creates a query without composition restrictions.
      *
-     * @return An empty mutable query.
+     * @return An empty mutable query
      */
     @NonNull
     public static EntityQuery query() {
@@ -47,9 +47,9 @@ public final class EntityQuery {
     /**
      * Requires a component on matching entities.
      *
-     * @param component Exact component class to match.
-     * @return This query for chaining.
-     * @throws NullPointerException If the class is null.
+     * @param component Exact component class to match
+     * @return This query for chaining
+     * @throws NullPointerException If the class is null
      */
     @CanIgnoreReturnValue
     @NonNull
@@ -63,9 +63,9 @@ public final class EntityQuery {
     /**
      * Excludes entities with the specified component.
      *
-     * @param component Exact component class to match.
-     * @return This query for chaining.
-     * @throws NullPointerException If the class is null.
+     * @param component Exact component class to match
+     * @return This query for chaining
+     * @throws NullPointerException If the class is null
      */
     @CanIgnoreReturnValue
     @NonNull

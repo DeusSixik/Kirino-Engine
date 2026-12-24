@@ -24,7 +24,7 @@ final class LegacyRowsHeapPool {
     private int rowLimit;
     private int executions;
 
-    public LegacyRowsHeapPool(
+    LegacyRowsHeapPool(
             ComponentRegistry registry,
             List<Class<? extends CleanComponent>> components,
             int initSize) {
@@ -49,27 +49,27 @@ final class LegacyRowsHeapPool {
         columns = allColumns.toArray(HeapPrimitiveArray[]::new);
     }
 
-    public int getCurrentSize() {
+    int getCurrentSize() {
         return currentSize;
     }
 
-    public boolean containsEntity(int entityID) {
+    boolean containsEntity(int entityID) {
         return entityRows.containsKey(entityID);
     }
 
-    public CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
+    CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
         ColumnBinding binding = binding(component);
         return (CleanComponent) binding.codec.read(binding, row(entityID));
     }
 
-    public void setComponent(int entityID, CleanComponent component) {
+    void setComponent(int entityID, CleanComponent component) {
         Preconditions.checkNotNull(component);
 
         ColumnBinding binding = binding(component.getClass());
         binding.codec.write(component, binding, row(entityID));
     }
 
-    public synchronized void addEntity(int entityID, CleanComponent[] components) {
+    synchronized void addEntity(int entityID, CleanComponent[] components) {
         requireStructuralAccess();
         Preconditions.checkNotNull(components);
 
@@ -121,7 +121,7 @@ final class LegacyRowsHeapPool {
         }
     }
 
-    public synchronized void removeEntity(int entityID) {
+    synchronized void removeEntity(int entityID) {
         requireStructuralAccess();
 
         int row = row(entityID);
@@ -159,11 +159,11 @@ final class LegacyRowsHeapPool {
         currentSize = size;
     }
 
-    public synchronized void beginExecution() {
+    synchronized void beginExecution() {
         executions++;
     }
 
-    public synchronized void endExecution() {
+    synchronized void endExecution() {
         if (executions == 0) {
             throw new IllegalStateException("No active pool execution.");
         }
@@ -195,20 +195,20 @@ final class LegacyRowsHeapPool {
         return binding;
     }
 
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
     }
 
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }
 
-    public ArrayRange getArrayRange() {
+    ArrayRange getArrayRange() {
         return new ArrayRange(0, rowLimit, new IntOpenHashSet(freeRows));
     }
 
-    public int getEntityID(int index) {
+    int getEntityID(int index) {
         if (!rowEntities.containsKey(index)) {
             throw new IllegalStateException("No entity at \"index\"=" + index + ".");
         }
@@ -216,7 +216,7 @@ final class LegacyRowsHeapPool {
         return rowEntities.get(index);
     }
 
-    public String getSnapshot() {
+    String getSnapshot() {
         StringBuilder output = new StringBuilder("\n=====HeapPool Snapshot=====\n");
         for (ColumnBinding binding : bindings) {
             output.append("Component: ").append(binding.layout.name()).append('\n');

@@ -20,14 +20,14 @@ public @interface JobDataQuery {
     /**
      * Selects the component that owns the column.
      *
-     * @return The exact registered component class.
+     * @return The exact registered component class
      */
     @NonNull Class<?> componentClass();
 
     /**
      * Selects a column within the component.
      *
-     * @return Field names from the component to a primitive leaf, such as {@code {"position", "x"}}.
+     * @return Field names from the component to a primitive leaf, such as {@code {"position", "x"}}
      */
     @NonNull String @NonNull [] fieldAccessChain();
 }

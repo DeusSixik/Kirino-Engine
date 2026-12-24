@@ -327,7 +327,7 @@ class JobBindingTest {
         }
 
         @Override
-        public boolean containsEntity(int entity) {
+        boolean containsEntity(int entity) {
             return delegate.containsEntity(entity);
         }
 
@@ -338,23 +338,23 @@ class JobBindingTest {
 
         @Override
         @NonNull
-        public CleanComponent getComponent(int entity, Class<? extends CleanComponent> component) {
+        CleanComponent getComponent(int entity, Class<? extends CleanComponent> component) {
             return delegate.getComponent(entity, component);
         }
 
         @Override
-        public void setComponent(int entity, CleanComponent component) {
+        void setComponent(int entity, CleanComponent component) {
             delegate.setComponent(entity, component);
         }
 
         @Override
-        public void addEntity(int entity, CleanComponent[] components) {
+        void addEntity(int entity, CleanComponent[] components) {
             delegate.addEntity(entity, components);
             currentSize = delegate.getCurrentSize();
         }
 
         @Override
-        public void removeEntity(int entity) {
+        void removeEntity(int entity) {
             delegate.removeEntity(entity);
         }
 
@@ -371,23 +371,23 @@ class JobBindingTest {
         }
 
         @Override
-        public void beginExecution() {
+        void beginExecution() {
             delegate.beginExecution();
         }
 
         @Override
-        public void endExecution() {
+        void endExecution() {
             delegate.endExecution();
         }
 
         @Override
         @NonNull
-        public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
+        PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
             return delegate.getArray(component, path);
         }
 
         @Override
-        public PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+        PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
             beforeResolve.run();
             columnResolutions++;
             return delegate.getArray(component, column);
@@ -400,12 +400,12 @@ class JobBindingTest {
         }
 
         @Override
-        public int getEntityID(int row) {
+        int getEntityID(int row) {
             return delegate.getEntityID(row);
         }
 
         @Override
-        public String getSnapshot() {
+        String getSnapshot() {
             return delegate.getSnapshot();
         }
     }

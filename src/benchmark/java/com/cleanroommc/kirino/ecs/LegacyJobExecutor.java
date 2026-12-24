@@ -27,7 +27,7 @@ final class LegacyJobExecutor {
         this.jobRegistry = jobRegistry;
     }
 
-    public ExecutionHandle executeParallelJob(
+    ExecutionHandle executeParallelJob(
             com.cleanroommc.kirino.ecs.api.EntityManager manager,
             Class<? extends ParallelJob> clazz,
             @Nullable Map<String, Object> externalData,

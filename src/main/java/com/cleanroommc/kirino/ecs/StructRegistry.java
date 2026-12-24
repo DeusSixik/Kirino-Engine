@@ -25,15 +25,15 @@ class StructRegistry {
     /**
      * Registers a named struct and its Java member order for later layout resolution.
      *
-     * @param name         Unique struct registry name.
-     * @param clazz        Exact concrete Java class for the struct.
-     * @param memberLayout Field names ordered to match the struct definition.
-     * @param structDef    Registered field definitions in member order.
-     * @throws IllegalStateException    If registration is closed or the name is taken.
-     * @throws IllegalArgumentException If the class is already registered.
-     * @throws NullPointerException     If a required argument is null.
+     * @param name Unique struct registry name
+     * @param clazz Exact concrete Java class for the struct
+     * @param memberLayout Field names ordered to match the struct definition
+     * @param structDef Registered field definitions in member order
+     * @throws IllegalStateException If registration is closed or the name is taken
+     * @throws IllegalArgumentException If the class is already registered
+     * @throws NullPointerException If a required argument is null
      */
-    public synchronized void registerStructType(
+    synchronized void registerStructType(
             @NonNull String name,
             @NonNull Class<?> clazz,
             @NonNull MemberLayout memberLayout,
@@ -58,10 +58,10 @@ class StructRegistry {
     /**
      * Resolves struct layouts and prepares codecs before closing registration.
      *
-     * @throws IllegalStateException    If the registry is already locked.
-     * @throws IllegalArgumentException If a definition is invalid, cyclic, or references an unknown struct.
+     * @throws IllegalStateException If the registry is already locked
+     * @throws IllegalArgumentException If a definition is invalid, cyclic, or references an unknown struct
      */
-    public synchronized void lock() {
+    synchronized void lock() {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         Map<Data, ObjectCodec> prepared = new Reference2ObjectOpenHashMap<>();
@@ -78,24 +78,24 @@ class StructRegistry {
     }
 
     @NonNull
-    public ImmutableMap<String, Data> getStructDataMap() {
+    ImmutableMap<String, Data> getStructDataMap() {
         return ImmutableMap.copyOf(structData);
     }
 
-    public boolean structTypeExists(@NonNull Class<?> clazz) {
+    boolean structTypeExists(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return structDataByClass.containsKey(clazz);
     }
 
-    public boolean structTypeExists(@NonNull String name) {
+    boolean structTypeExists(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         return structData.containsKey(name);
     }
 
     @Nullable
-    public MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -107,7 +107,7 @@ class StructRegistry {
     }
 
     @Nullable
-    public String getStructTypeName(@NonNull Class<?> clazz) {
+    String getStructTypeName(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = structDataByClass.get(clazz);
@@ -115,7 +115,7 @@ class StructRegistry {
     }
 
     @Nullable
-    public Class<?> getStructClass(@NonNull String name) {
+    Class<?> getStructClass(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -123,7 +123,7 @@ class StructRegistry {
     }
 
     @Nullable
-    public StructDef getStructDef(@NonNull String name) {
+    StructDef getStructDef(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -135,7 +135,7 @@ class StructRegistry {
     }
     //</editor-fold>
 
-    public int flattenedUnitCount(@NonNull String name) {
+    int flattenedUnitCount(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         final Data registryData = structData.get(name);
@@ -155,7 +155,7 @@ class StructRegistry {
         return count;
     }
 
-    public SchemaLayout getLayout(String name) {
+    SchemaLayout getLayout(String name) {
         Data data = structData.get(Preconditions.checkNotNull(name));
         Preconditions.checkArgument(data != null, "Struct type \"%s\" doesn't exist.", name);
 
@@ -211,10 +211,10 @@ class StructRegistry {
     }
 
     /**
-     * @param name             Struct name must be valid
+     * @param name Struct name must be valid
      * @param fieldAccessChain The field access chain must be valid
      */
-    public int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
         return getLayout(name).resolve(fieldAccessChain).ordinal();
     }
 
@@ -225,7 +225,7 @@ class StructRegistry {
      * @param args Arguments must match the flattened struct one-by-one
      */
     @Nullable
-    public Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -239,7 +239,7 @@ class StructRegistry {
 
     // -----Struct Deconstruction-----
 
-    public @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
+    @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
         Class<?> structClass = Preconditions.checkNotNull(structInstance).getClass();
         Data data = structDataByClass.get(structClass);
         Preconditions.checkArgument(data != null, "Struct type \"%s\" isn't registered.", structClass);
@@ -247,7 +247,7 @@ class StructRegistry {
         return codec(data).flatten(structInstance);
     }
 
-    public static class Data {
+    static class Data {
 
         private final String name;
         private final Class<?> structClass;
@@ -265,15 +265,15 @@ class StructRegistry {
             this.unit = unit;
         }
 
-        public String getName() {
+        String getName() {
             return name;
         }
 
-        public Class<?> getStructClass() {
+        Class<?> getStructClass() {
             return structClass;
         }
 
-        public int getUnit() {
+        int getUnit() {
             return unit;
         }
 
@@ -293,7 +293,7 @@ class StructRegistry {
             return hash;
         }
 
-        public final Data copy() {
+        final Data copy() {
             return new Data(name, structClass, structDef, memberLayout, unit);
         }
     }

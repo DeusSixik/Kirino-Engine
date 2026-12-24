@@ -39,7 +39,7 @@ final class PoolRows {
     /**
      * Selects the next insertion row without publishing occupancy.
      *
-     * @return The first reusable hole or the current row limit.
+     * @return The first reusable hole or the current row limit
      */
     int nextRow() {
         return freeHead < 0 ? limit : freeHead;
@@ -52,7 +52,7 @@ final class PoolRows {
     /**
      * Publishes an insertion selected by {@link #nextRow()}.
      *
-     * @param row Hole to unlink or the row at the current limit.
+     * @param row Hole to unlink or the row at the current limit
      */
     void occupy(int row) {
         if (row == limit) {
@@ -65,7 +65,7 @@ final class PoolRows {
     /**
      * Reclaims an occupied row and collapses any trailing holes.
      *
-     * @param row Occupied row in the active range.
+     * @param row Occupied row in the active range
      */
     void release(int row) {
         if (row == limit - 1) {

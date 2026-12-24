@@ -18,9 +18,9 @@ import java.util.Map;
  */
 class FieldRegistry {
 
-    public final StructRegistry structRegistry;
+    final StructRegistry structRegistry;
 
-    public FieldRegistry(StructRegistry structRegistry) {
+    FieldRegistry(StructRegistry structRegistry) {
         this.structRegistry = structRegistry;
     }
 
@@ -32,14 +32,14 @@ class FieldRegistry {
     /**
      * Registers one field definition by name and exact class during bootstrap.
      *
-     * @param name     Unique registry name.
-     * @param clazz    Java class represented by the definition.
-     * @param fieldDef Scalar shape or named struct definition.
-     * @throws IllegalStateException    If registration is closed or the name is taken.
-     * @throws IllegalArgumentException If the class is already registered.
-     * @throws NullPointerException     If an argument is null.
+     * @param name Unique registry name
+     * @param clazz Java class represented by the definition
+     * @param fieldDef Scalar shape or named struct definition
+     * @throws IllegalStateException If registration is closed or the name is taken
+     * @throws IllegalArgumentException If the class is already registered
+     * @throws NullPointerException If an argument is null
      */
-    public void registerFieldType(@NonNull String name, @NonNull Class<?> clazz, @NonNull FieldDef fieldDef) {
+    void registerFieldType(@NonNull String name, @NonNull Class<?> clazz, @NonNull FieldDef fieldDef) {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!fieldData.containsKey(name),
@@ -59,10 +59,10 @@ class FieldRegistry {
     /**
      * Validates class bindings and closes registration.
      *
-     * @throws IllegalStateException    If the registry is already locked.
-     * @throws IllegalArgumentException If a definition resolves to an incompatible or unknown Java type.
+     * @throws IllegalStateException If the registry is already locked
+     * @throws IllegalArgumentException If a definition resolves to an incompatible or unknown Java type
      */
-    public void lock() {
+    void lock() {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         for (Data data : fieldData.values()) {
@@ -81,19 +81,19 @@ class FieldRegistry {
     /**
      * Similar to {@link #fieldTypeExists(Class)} but accepts a class string instead to avoid class loading.
      */
-    public boolean fieldTypeExistsByClassName(@NonNull String className) {
+    boolean fieldTypeExistsByClassName(@NonNull String className) {
         Preconditions.checkNotNull(className);
 
         return getFieldTypeNameByClassName(className) != null;
     }
 
-    public boolean fieldTypeExists(@NonNull Class<?> clazz) {
+    boolean fieldTypeExists(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return fieldDataByClass.containsKey(clazz);
     }
 
-    public boolean fieldTypeExists(@NonNull String name) {
+    boolean fieldTypeExists(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         return fieldData.containsKey(name);
@@ -103,7 +103,7 @@ class FieldRegistry {
      * Similar to {@link #getFieldTypeName(Class)} but accepts a class string instead to avoid class loading.
      */
     @Nullable
-    public String getFieldTypeNameByClassName(@NonNull String className) {
+    String getFieldTypeNameByClassName(@NonNull String className) {
         Preconditions.checkNotNull(className);
 
         for (Data data : fieldDataByClass.values()) {
@@ -116,7 +116,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    public String getFieldTypeName(@NonNull Class<?> clazz) {
+    String getFieldTypeName(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = fieldDataByClass.get(clazz);
@@ -124,7 +124,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    public Class<?> getFieldClass(@NonNull String name) {
+    Class<?> getFieldClass(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = fieldData.get(name);
@@ -132,7 +132,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    public FieldDef getFieldDef(@NonNull String name) {
+    FieldDef getFieldDef(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = fieldData.get(name);
@@ -140,7 +140,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    public FieldDef getFieldDef(@NonNull Class<?> clazz) {
+    FieldDef getFieldDef(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = fieldDataByClass.get(clazz);
@@ -156,7 +156,7 @@ class FieldRegistry {
      */
     @Nullable
     @SuppressWarnings("DataFlowIssue")
-    public Object newField(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newField(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -181,7 +181,7 @@ class FieldRegistry {
     // -----Field Deconstruction-----
 
     @SuppressWarnings("DataFlowIssue")
-    public @NonNull Object @NonNull [] flattenField(@NonNull Object fieldInstance) {
+    @NonNull Object @NonNull [] flattenField(@NonNull Object fieldInstance) {
         Preconditions.checkNotNull(fieldInstance);
 
         Class<?> fieldClass = fieldInstance.getClass();

@@ -33,19 +33,19 @@ public final class JobScheduler {
     /**
      * Reports the completion and partitioning of one accepted job launch.
      *
-     * @param future           Observer of execution and storage release for a scheduler-created handle.
-     * @param totalThreadCount Number of partitions, including inline partitions.
-     * @param async            Whether any partition was submitted to the executor.
+     * @param future Observer of execution and storage release for a scheduler-created handle
+     * @param totalThreadCount Number of partitions, including inline partitions
+     * @param async Whether any partition was submitted to the executor
      */
     public record ExecutionHandle(@NonNull CompletableFuture<Void> future, int totalThreadCount, boolean async) {
 
         /**
          * Creates a handle for an execution with a completion future.
          *
-         * @param future           Completion future.
-         * @param totalThreadCount Partition count.
-         * @param async            Whether execution used asynchronous submission.
-         * @throws NullPointerException If the future is null.
+         * @param future Completion future
+         * @param totalThreadCount Partition count
+         * @param async Whether execution used asynchronous submission
+         * @throws NullPointerException If the future is null
          */
         public ExecutionHandle {
             Preconditions.checkNotNull(future);
@@ -65,14 +65,14 @@ public final class JobScheduler {
      * the call and synchronize access to any shared mutable values. Cancellation of a returned
      * future does not stop accepted tasks or release their guards early.</p>
      *
-     * @param entityManager Manager belonging to this scheduler's session.
-     * @param job           Registered concrete job class.
-     * @param externalData  Values keyed by {@link JobExternalDataQuery}. May be null when the job has no external bindings.
-     * @param workers       Executor for parallel partitions. It must eventually run each accepted task.
-     * @return A handle that observes completion after accepted work releases its storage guards.
-     * @throws NullPointerException     If the manager, job class, or executor is null.
-     * @throws IllegalArgumentException If the manager is foreign or external bindings are missing or incompatible.
-     * @throws IllegalStateException    If the session cannot admit work or the job is unregistered.
+     * @param entityManager Manager belonging to this scheduler's session
+     * @param job Registered concrete job class
+     * @param externalData Values keyed by {@link JobExternalDataQuery}, or null if the job has no external bindings
+     * @param workers Executor for parallel partitions (must eventually run each accepted task)
+     * @return A handle that observes completion after accepted work releases its storage guards
+     * @throws NullPointerException If the manager, job class, or executor is null
+     * @throws IllegalArgumentException If the manager is foreign or external bindings are missing or incompatible
+     * @throws IllegalStateException If the session cannot admit work or the job is unregistered
      */
     @NonNull
     public ExecutionHandle executeParallelJob(

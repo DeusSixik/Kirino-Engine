@@ -14,15 +14,15 @@ class MemberLayout {
     /**
      * Ordered names for this layout. Treat the backing array as read-only.
      */
-    public final ObjectArrayView<String> fieldNames;
+    final ObjectArrayView<String> fieldNames;
 
     /**
      * Copies the ordered member names into typed array storage.
      *
-     * @param fieldNames Non-null names in field definition order.
-     * @throws NullPointerException If the list or a name is null.
+     * @param fieldNames Non-null names in field definition order
+     * @throws NullPointerException If the list or a name is null
      */
-    public MemberLayout(@NonNull List<@NonNull String> fieldNames) {
+    MemberLayout(@NonNull List<@NonNull String> fieldNames) {
         Preconditions.checkNotNull(fieldNames);
 
         for (String fieldName : fieldNames) {
@@ -35,10 +35,10 @@ class MemberLayout {
     /**
      * Copies a member name array in schema order.
      *
-     * @param fieldNames Non-null names in field definition order.
-     * @throws NullPointerException If the array or a name is null.
+     * @param fieldNames Non-null names in field definition order
+     * @throws NullPointerException If the array or a name is null
      */
-    public MemberLayout(@NonNull String @NonNull ... fieldNames) {
+    MemberLayout(@NonNull String @NonNull ... fieldNames) {
         Preconditions.checkNotNull(fieldNames);
 
         for (String fieldName : fieldNames) {

@@ -48,50 +48,50 @@ final class SchemaLayout {
         this.paths = ImmutableMap.copyOf(paths);
     }
 
-    public String name() {
+    String name() {
         return name;
     }
 
-    public Class<?> javaClass() {
+    Class<?> javaClass() {
         return javaClass;
     }
 
     /**
      * Returns the ordered member descriptors.
      *
-     * @return Layout-owned metadata. Treat the backing array as read-only.
+     * @return Layout-owned metadata (treat the backing array as read-only)
      */
-    public ObjectArrayView<Member> members() {
+    ObjectArrayView<Member> members() {
         return members;
     }
 
     /**
      * Returns the flattened column descriptors.
      *
-     * @return Layout-owned metadata in ordinal order. Treat the backing array as read-only.
+     * @return Layout-owned metadata in ordinal order (treat the backing array as read-only)
      */
-    public ObjectArrayView<Column> columns() {
+    ObjectArrayView<Column> columns() {
         return columns;
     }
 
     /**
      * Counts the primitive values required for one instance.
      *
-     * @return Number of primitive columns.
+     * @return Number of primitive columns
      */
-    public int unitCount() {
+    int unitCount() {
         return columns.size();
     }
 
     /**
      * Resolves a field path to its primitive leaf.
      *
-     * @param path Nonempty sequence of field names starting at the Java type.
-     * @return The layout-owned column for that path.
-     * @throws NullPointerException     If the path or a segment is null.
-     * @throws IllegalArgumentException If the path is empty, unknown, or ends at a composite field.
+     * @param path Nonempty sequence of field names starting at the Java type
+     * @return The layout-owned column for that path
+     * @throws NullPointerException If the path or a segment is null
+     * @throws IllegalArgumentException If the path is empty, unknown, or ends at a composite field
      */
-    public Column resolve(String... path) {
+    Column resolve(String... path) {
         Preconditions.checkNotNull(path);
         Preconditions.checkArgument(path.length != 0, "Field path must not be empty for \"%s\".", name);
 
@@ -120,26 +120,26 @@ final class SchemaLayout {
     /**
      * Describes one Java member and the contiguous range it occupies in this layout.
      *
-     * @param name         Java field name.
-     * @param definition   Registered field definition.
-     * @param firstOrdinal First column ordinal assigned to this field.
-     * @param unitCount    Number of flattened columns in the range.
-     * @param nested       Prepared layout for a struct, or null for a scalar.
+     * @param name Java field name
+     * @param definition Registered field definition
+     * @param firstOrdinal First column ordinal assigned to this field
+     * @param unitCount Number of flattened columns in the range
+     * @param nested Prepared layout for a struct, or null for a scalar
      */
-    public record Member(String name, FieldDef definition, int firstOrdinal, int unitCount, SchemaLayout nested) {
+    record Member(String name, FieldDef definition, int firstOrdinal, int unitCount, SchemaLayout nested) {
     }
 
     /**
      * Identifies the storage column for one primitive leaf.
      *
-     * @param path      Field names from the root. Treat the backing array as read-only.
-     * @param type      Exact primitive storage type.
-     * @param ordinal   Zero-based position among all primitive columns.
-     * @param typeIndex Zero-based position among columns of the same primitive type.
+     * @param path Field names from the root (treat the backing array as read-only)
+     * @param type Exact primitive storage type
+     * @param ordinal Zero-based position among all primitive columns
+     * @param typeIndex Zero-based position among columns of the same primitive type
      */
-    public record Column(ObjectArrayView<String> path, FlattenedScalarType type, int ordinal, int typeIndex) {
+    record Column(ObjectArrayView<String> path, FlattenedScalarType type, int ordinal, int typeIndex) {
 
-        public Column {
+        Column {
             Preconditions.checkNotNull(path);
             Preconditions.checkNotNull(type);
             Preconditions.checkArgument(!path.isEmpty() && ordinal >= 0 && typeIndex >= 0,
@@ -149,8 +149,8 @@ final class SchemaLayout {
 
     static final class PathNode {
 
-        final ImmutableMap<String, PathNode> children;
-        final Column column;
+        private final ImmutableMap<String, PathNode> children;
+        private final Column column;
 
         PathNode(Map<String, PathNode> children, Column column) {
             this.children = ImmutableMap.copyOf(children);

@@ -60,7 +60,7 @@ final class RuntimeLifecycle {
     /**
      * Checks that admission remains open. The caller must hold the manager monitor.
      *
-     * @throws IllegalStateException If the runtime is stopping or closed.
+     * @throws IllegalStateException If the runtime is stopping or closed
      */
     void requireRunning() {
         Preconditions.checkState(state == CleanECSRuntime.State.RUNNING, "The ECS runtime is not running.");
@@ -69,9 +69,9 @@ final class RuntimeLifecycle {
     /**
      * Admits work under the manager monitor before user preparation runs.
      *
-     * @param expectedEpoch Runtime epoch captured by the caller.
-     * @return The lease for the accepted work.
-     * @throws IllegalStateException If admission is closed or the epoch expired.
+     * @param expectedEpoch Runtime epoch captured by the caller
+     * @return The lease for the accepted work
+     * @throws IllegalStateException If admission is closed or the epoch expired
      */
     Lease acquire(long expectedEpoch) {
         synchronized (manager) {
@@ -122,9 +122,9 @@ final class RuntimeLifecycle {
     /**
      * Drains accepted work, then cleans up on the caller's thread.
      *
-     * @param reset Whether successful cleanup should reopen the runtime in a new epoch.
-     * @throws IllegalStateException If the caller would wait on its own execution or the runtime cannot transition.
-     * @throws RuntimeException      If draining or cleanup fails.
+     * @param reset Whether successful cleanup should reopen the runtime in a new epoch
+     * @throws IllegalStateException If the caller would wait on its own execution or the runtime cannot transition
+     * @throws RuntimeException If draining or cleanup fails
      */
     void finish(boolean reset) {
         Lease current = CURRENT.get();
@@ -214,7 +214,7 @@ final class RuntimeLifecycle {
         private boolean retired;
         private Throwable failure;
 
-        RuntimeLifecycle owner() {
+        private RuntimeLifecycle owner() {
             return RuntimeLifecycle.this;
         }
 
@@ -304,8 +304,8 @@ final class RuntimeLifecycle {
 
     private static final class Stop {
 
-        final CompletableFuture<Void> completion = new CompletableFuture<>();
-        Throwable failure;
-        boolean cleaned;
+        private final CompletableFuture<Void> completion = new CompletableFuture<>();
+        private Throwable failure;
+        private boolean cleaned;
     }
 }

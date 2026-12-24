@@ -17,7 +17,7 @@ final class JobWorkloadCache {
     /**
      * Acquires exclusive use of a preparation buffer.
      *
-     * @return A retained or newly allocated empty workload.
+     * @return A retained or newly allocated empty workload
      */
     JobWorkload acquire() {
         JobWorkload workload = available.getAndSet(null);
@@ -27,7 +27,7 @@ final class JobWorkloadCache {
     /**
      * Clears estimate state and attempts to retain the reusable buffer.
      *
-     * @param workload Buffer no longer used by its submitting launch.
+     * @param workload Buffer no longer used by its submitting launch
      */
     void release(JobWorkload workload) {
         workload.reset(MAX_RETAINED_ESTIMATES);

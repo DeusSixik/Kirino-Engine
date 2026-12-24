@@ -23,7 +23,7 @@ class AccessHandlePool {
 
     private final Map<Class<?>, Access> membersMap = new Reference2ObjectOpenHashMap<>();
 
-    public void register(Class<?> clazz, MemberLayout memberLayout) {
+    void register(Class<?> clazz, MemberLayout memberLayout) {
         Access access = prepare(clazz, memberLayout);
         membersMap.put(clazz, access);
     }
@@ -31,12 +31,12 @@ class AccessHandlePool {
     /**
      * Resolves the no-argument constructor and mutable instance fields for one layout.
      *
-     * @param clazz        Concrete schema class.
-     * @param memberLayout Field names in layout order.
-     * @return Prepared access handles for this class and field order.
-     * @throws IllegalArgumentException If the constructor or a requested mutable field cannot be bound.
+     * @param clazz Concrete schema class
+     * @param memberLayout Field names in layout order
+     * @return Prepared access handles for this class and field order
+     * @throws IllegalArgumentException If the constructor or a requested mutable field cannot be bound
      */
-    public static Access prepare(Class<?> clazz, MemberLayout memberLayout) {
+    static Access prepare(Class<?> clazz, MemberLayout memberLayout) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
         Preconditions.checkArgument(!Modifier.isAbstract(clazz.getModifiers()) && !clazz.isInterface(),
@@ -90,20 +90,20 @@ class AccessHandlePool {
         throw new NoSuchFieldException("Cannot find field " + clazz.getName() + "." + name + ".");
     }
 
-    public boolean classRegistered(Class<?> clazz) {
+    boolean classRegistered(Class<?> clazz) {
         return membersMap.containsKey(Preconditions.checkNotNull(clazz));
     }
 
-    public Object newClass(Class<?> clazz) {
+    Object newClass(Class<?> clazz) {
         Access access = membersMap.get(Preconditions.checkNotNull(clazz));
         return access == null ? null : access.newInstance();
     }
 
-    public void setFieldValue(Class<?> clazz, Object target, String fieldName, Object value) {
+    void setFieldValue(Class<?> clazz, Object target, String fieldName, Object value) {
         requireAccess(clazz).set(Preconditions.checkNotNull(target), Preconditions.checkNotNull(fieldName), value);
     }
 
-    public Object getFieldValue(Class<?> clazz, Object target, String fieldName) {
+    Object getFieldValue(Class<?> clazz, Object target, String fieldName) {
         return requireAccess(clazz).get(Preconditions.checkNotNull(target), Preconditions.checkNotNull(fieldName));
     }
 
@@ -114,7 +114,7 @@ class AccessHandlePool {
         return access;
     }
 
-    public static final class Access {
+    static final class Access {
 
         private final MethodHandle[] primitiveGetters;
         private final MethodHandle[] primitiveSetters;
@@ -145,11 +145,11 @@ class AccessHandlePool {
             this.indexes = indexes;
         }
 
-        public Class<?> fieldType(int index) {
+        Class<?> fieldType(int index) {
             return types[index];
         }
 
-        public Object newInstance() {
+        Object newInstance() {
             try {
                 return (Object) constructor.invokeExact();
             } catch (Throwable e) {
@@ -157,15 +157,15 @@ class AccessHandlePool {
             }
         }
 
-        public Object get(Object target, String name) {
+        Object get(Object target, String name) {
             return get(target, index(name));
         }
 
-        public void set(Object target, String name, Object value) {
+        void set(Object target, String name, Object value) {
             set(target, index(name), value);
         }
 
-        public Object get(Object target, int index) {
+        Object get(Object target, int index) {
             try {
                 return (Object) getters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -173,7 +173,7 @@ class AccessHandlePool {
             }
         }
 
-        public void set(Object target, int index, Object value) {
+        void set(Object target, int index, Object value) {
             try {
                 setters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -181,7 +181,7 @@ class AccessHandlePool {
             }
         }
 
-        public byte getByte(Object target, int index) {
+        byte getByte(Object target, int index) {
             try {
                 return (byte) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -189,7 +189,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setByte(Object target, int index, byte value) {
+        void setByte(Object target, int index, byte value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -197,7 +197,7 @@ class AccessHandlePool {
             }
         }
 
-        public short getShort(Object target, int index) {
+        short getShort(Object target, int index) {
             try {
                 return (short) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -205,7 +205,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setShort(Object target, int index, short value) {
+        void setShort(Object target, int index, short value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -213,7 +213,7 @@ class AccessHandlePool {
             }
         }
 
-        public int getInt(Object target, int index) {
+        int getInt(Object target, int index) {
             try {
                 return (int) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -221,7 +221,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setInt(Object target, int index, int value) {
+        void setInt(Object target, int index, int value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -229,7 +229,7 @@ class AccessHandlePool {
             }
         }
 
-        public long getLong(Object target, int index) {
+        long getLong(Object target, int index) {
             try {
                 return (long) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -237,7 +237,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setLong(Object target, int index, long value) {
+        void setLong(Object target, int index, long value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -245,7 +245,7 @@ class AccessHandlePool {
             }
         }
 
-        public float getFloat(Object target, int index) {
+        float getFloat(Object target, int index) {
             try {
                 return (float) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -253,7 +253,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setFloat(Object target, int index, float value) {
+        void setFloat(Object target, int index, float value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -261,7 +261,7 @@ class AccessHandlePool {
             }
         }
 
-        public double getDouble(Object target, int index) {
+        double getDouble(Object target, int index) {
             try {
                 return (double) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -269,7 +269,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setDouble(Object target, int index, double value) {
+        void setDouble(Object target, int index, double value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {
@@ -277,7 +277,7 @@ class AccessHandlePool {
             }
         }
 
-        public boolean getBool(Object target, int index) {
+        boolean getBool(Object target, int index) {
             try {
                 return (boolean) primitiveGetters[index].invokeExact(target);
             } catch (Throwable e) {
@@ -285,7 +285,7 @@ class AccessHandlePool {
             }
         }
 
-        public void setBool(Object target, int index, boolean value) {
+        void setBool(Object target, int index, boolean value) {
             try {
                 primitiveSetters[index].invokeExact(target, value);
             } catch (Throwable e) {

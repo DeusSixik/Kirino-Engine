@@ -7,7 +7,7 @@ final class ScalarCodec {
     private ScalarCodec() {
     }
 
-    public static Object create(ScalarType type, PrimitiveValues values, int start, int row) {
+    static Object create(ScalarType type, PrimitiveValues values, int start, int row) {
         return switch (type) {
             case BYTE -> values.getByte(start, row);
             case SHORT -> values.getShort(start, row);
@@ -37,7 +37,7 @@ final class ScalarCodec {
         };
     }
 
-    public static void write(ScalarType type, Object value, PrimitiveValues values, int start, int row) {
+    static void write(ScalarType type, Object value, PrimitiveValues values, int start, int row) {
         switch (type) {
             case BYTE -> values.setByte(start, row, (byte) value);
             case SHORT -> values.setShort(start, row, (short) value);

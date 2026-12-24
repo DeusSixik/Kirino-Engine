@@ -20,8 +20,8 @@ public final class ComponentScanningEvent extends Event {
     /**
      * Adds a package to this scan request during event dispatch.
      *
-     * @param packageName Java package name to scan recursively.
-     * @throws NullPointerException If the package name is null.
+     * @param packageName Java package name to scan recursively
+     * @throws NullPointerException If the package name is null
      */
     public void register(@NonNull String packageName) {
         Preconditions.checkNotNull(packageName);

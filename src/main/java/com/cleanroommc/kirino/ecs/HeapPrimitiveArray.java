@@ -81,9 +81,9 @@ final class HeapPrimitiveArray implements PrimitiveArray {
     /**
      * Copies a primitive value directly between same-type columns.
      *
-     * @param sourceRow Occupied source row within this column.
-     * @param target    Destination column of the same type, chosen by the transfer plan.
-     * @param targetRow Allocated destination row to fill before publication.
+     * @param sourceRow Occupied source row within this column
+     * @param target Destination column of the same type, chosen by the transfer plan
+     * @param targetRow Allocated destination row to fill before publication
      */
     void copyTo(int sourceRow, HeapPrimitiveArray target, int targetRow) {
         switch (type) {
@@ -100,8 +100,8 @@ final class HeapPrimitiveArray implements PrimitiveArray {
     /**
      * Allocates a replacement array and copies the retained range.
      *
-     * @param newLength Requested capacity in rows.
-     * @return The uninstalled primitive array with the same element type.
+     * @param newLength Requested capacity in rows
+     * @return The uninstalled primitive array with the same element type
      */
     Object resizedArray(int newLength) {
         return switch (type) {
@@ -118,8 +118,8 @@ final class HeapPrimitiveArray implements PrimitiveArray {
     /**
      * Installs a previously prepared backing array under structural access.
      *
-     * @param array     Replacement array of the column's primitive type.
-     * @param newLength Length of the replacement array in rows.
+     * @param array Replacement array of the column's primitive type
+     * @param newLength Length of the replacement array in rows
      */
     void replaceArray(Object array, int newLength) {
         switch (type) {

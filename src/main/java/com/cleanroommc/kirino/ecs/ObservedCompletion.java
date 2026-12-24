@@ -26,8 +26,8 @@ final class ObservedCompletion extends CompletableFuture<Void> {
     /**
      * Recovers the internal completion from an ECS observer.
      *
-     * @param future ECS observer or external future supplied to a system.
-     * @return The underlying completion, or the external future itself.
+     * @param future ECS observer or external future supplied to a system
+     * @return The underlying completion, or the external future itself
      */
     static CompletableFuture<Void> actual(CompletableFuture<Void> future) {
         return future instanceof ObservedCompletion observed ? observed.actual : future;

@@ -38,10 +38,10 @@ final class JobWorkload {
      * <p>The returned load is the sum of per-row weights. A long holds the sum of at most
      * an int-sized number of int weights without overflow.</p>
      *
-     * @param job  Bound estimator for this pool.
-     * @param rows Occupancy metadata held stable by the execution scope.
-     * @return Total relative workload, or zero if there are no occupied rows.
-     * @throws IllegalStateException If an estimator reports a nonpositive weight.
+     * @param job Bound estimator for this pool
+     * @param rows Occupancy metadata held stable by the execution scope
+     * @return Total relative workload, or zero if there are no occupied rows
+     * @throws IllegalStateException If an estimator reports a nonpositive weight
      */
     long prepare(ParallelJob job, PoolRows rows) {
         int liveCount = 0;

@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
-public class LegacyStructRegistry {
+class LegacyStructRegistry {
 
     private final Map<Class<?>, Data> structDataByClass = new Reference2ObjectOpenHashMap<>();
 
@@ -39,24 +39,24 @@ public class LegacyStructRegistry {
         structDataByClass.put(clazz, registryData);
     }
 
-    public void lock() {
+    void lock() {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         lockRegistry = true;
     }
 
     @NonNull
-    public ImmutableMap<String, Data> getStructDataMap() {
+    ImmutableMap<String, Data> getStructDataMap() {
         return ImmutableMap.copyOf(structData);
     }
 
-    public boolean structTypeExists(@NonNull Class<?> clazz) {
+    boolean structTypeExists(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return structDataByClass.containsKey(clazz);
     }
 
-    public boolean structTypeExists(@NonNull String name) {
+    boolean structTypeExists(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         return structData.containsKey(name);
@@ -75,7 +75,7 @@ public class LegacyStructRegistry {
     }
 
     @Nullable
-    public String getStructTypeName(@NonNull Class<?> clazz) {
+    String getStructTypeName(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = structDataByClass.get(clazz);
@@ -83,7 +83,7 @@ public class LegacyStructRegistry {
     }
 
     @Nullable
-    public Class<?> getStructClass(@NonNull String name) {
+    Class<?> getStructClass(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -102,7 +102,7 @@ public class LegacyStructRegistry {
         return data.structDef;
     }
 
-    public int flattenedUnitCount(@NonNull String name) {
+    int flattenedUnitCount(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         final Data registryData = structData.get(name);
@@ -139,7 +139,7 @@ public class LegacyStructRegistry {
     }
 
     @SuppressWarnings("DataFlowIssue")
-    public int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(fieldAccessChain);
 
@@ -253,7 +253,7 @@ public class LegacyStructRegistry {
 
     @Nullable
     @SuppressWarnings("DataFlowIssue")
-    public Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -304,7 +304,7 @@ public class LegacyStructRegistry {
     }
 
     @SuppressWarnings("DataFlowIssue")
-    public @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
+    @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
         Preconditions.checkNotNull(structInstance);
 
         Class<?> structClass = structInstance.getClass();
@@ -348,7 +348,7 @@ public class LegacyStructRegistry {
         return args;
     }
 
-    public static class Data {
+    static class Data {
 
         private final String name;
         private final Class<?> structClass;
@@ -364,15 +364,15 @@ public class LegacyStructRegistry {
             this.unit = unit;
         }
 
-        public String getName() {
+        String getName() {
             return name;
         }
 
-        public Class<?> getStructClass() {
+        Class<?> getStructClass() {
             return structClass;
         }
 
-        public int getUnit() {
+        int getUnit() {
             return unit;
         }
 
@@ -392,7 +392,7 @@ public class LegacyStructRegistry {
             return hash;
         }
 
-        public final Data copy() {
+        final Data copy() {
             return new Data(name, structClass, structDef, memberLayout, unit);
         }
     }

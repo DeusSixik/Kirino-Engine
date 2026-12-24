@@ -91,12 +91,12 @@ final class ComponentScanningHelper {
     /**
      * Retrieve a list of component register plans.
      *
-     * @param event         The component scanning event
+     * @param event The component scanning event
      * @param fieldRegistry The field registry
      * @return A list of component register plans
      */
     @NonNull
-    public static List<@NonNull ComponentRegisterPlan> scanComponentClasses(
+    static List<@NonNull ComponentRegisterPlan> scanComponentClasses(
             @NonNull ComponentScanningEvent event,
             @NonNull FieldRegistry fieldRegistry) {
 
@@ -133,7 +133,7 @@ final class ComponentScanningHelper {
         }
 
         @SuppressWarnings("unchecked")
-        static List<String> getScanPackageNames(ComponentScanningEvent event) {
+        private static List<String> getScanPackageNames(ComponentScanningEvent event) {
             try {
                 return (List<String>) DELEGATE.scanPackageNamesGetter.invokeExact(event);
             } catch (Throwable e) {
@@ -141,7 +141,7 @@ final class ComponentScanningHelper {
             }
         }
 
-        record Delegate(MethodHandle scanPackageNamesGetter) {
+        private record Delegate(MethodHandle scanPackageNamesGetter) {
         }
     }
 }

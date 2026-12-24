@@ -37,7 +37,7 @@ public final class ExecutionContainer {
     /**
      * Registers an empty set of tasks. During a managed update, it leaves already tracked work in place.
      *
-     * @throws IllegalStateException If called from outside the thread running the current managed update.
+     * @throws IllegalStateException If called from outside the thread running the current managed update
      */
     public void noExecutions() {
         updateExecutions(null, (JobScheduler.ExecutionHandle[]) null);
@@ -46,9 +46,9 @@ public final class ExecutionContainer {
     /**
      * Registers the actual completions represented by job handles.
      *
-     * @param handles Non-null handles to track.
-     * @throws NullPointerException  If the array or an element is null.
-     * @throws IllegalStateException If called from outside the thread running the current managed update.
+     * @param handles Non-null handles to track
+     * @throws NullPointerException If the array or an element is null
+     * @throws IllegalStateException If called from outside the thread running the current managed update
      */
     public void updateExecutions(JobScheduler.@NonNull ExecutionHandle @NonNull ... handles) {
         updateExecutions(null, Preconditions.checkNotNull(handles));
@@ -57,10 +57,10 @@ public final class ExecutionContainer {
     /**
      * Registers external futures and job handles.
      *
-     * @param futures External futures to track, or null for none. Each future must represent the full lifetime of its work.
-     * @param handles Job handles to track, or null for none.
-     * @throws NullPointerException  If either array contains a null element.
-     * @throws IllegalStateException If called from outside the thread running the current managed update.
+     * @param futures External futures to track, each covering the full lifetime of its work, or null for none
+     * @param handles Job handles to track, or null for none
+     * @throws NullPointerException If either array contains a null element
+     * @throws IllegalStateException If called from outside the thread running the current managed update
      */
     public void updateExecutions(
             @NonNull CompletableFuture<Void> @Nullable [] futures,

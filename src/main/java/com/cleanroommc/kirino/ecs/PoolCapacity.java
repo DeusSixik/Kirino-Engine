@@ -18,8 +18,8 @@ final class PoolCapacity {
     /**
      * Validates an explicitly requested pool capacity.
      *
-     * @param capacity Requested row count between zero and {@link #MAX_CAPACITY} inclusive.
-     * @throws IllegalArgumentException If the request lies outside the supported range.
+     * @param capacity Requested row count between zero and {@link #MAX_CAPACITY} inclusive
+     * @throws IllegalArgumentException If the request lies outside the supported range
      */
     static void validateRequested(int capacity) {
         Preconditions.checkArgument(capacity >= 0 && capacity <= MAX_CAPACITY,
@@ -33,10 +33,10 @@ final class PoolCapacity {
      * {@code min(MAX_CAPACITY, max(r, c + max(1, floor(c / 2))))}. The sum uses a long
      * to avoid overflow before the limit is applied.</p>
      *
-     * @param capacity Current nonnegative capacity in rows.
-     * @param required Required capacity in rows.
-     * @return The new capacity in rows.
-     * @throws OutOfMemoryError If the required count is outside the supported array range.
+     * @param capacity Current nonnegative capacity in rows
+     * @param required Required capacity in rows
+     * @return The new capacity in rows
+     * @throws OutOfMemoryError If the required count is outside the supported array range
      */
     static int grow(int capacity, int required) {
         if (required < 0 || required > MAX_CAPACITY) {
@@ -54,10 +54,10 @@ final class PoolCapacity {
      * minimum and the threshold is met. The threshold bounds the doubled count.
      * Using the highest live row as the bound preserves interior holes and live indices.</p>
      *
-     * @param capacity Current capacity in rows.
-     * @param rowLimit Upper exclusive bound containing all live rows.
-     * @param minimum  Lower bound for retained capacity.
-     * @return The retained capacity in rows.
+     * @param capacity Current capacity in rows
+     * @param rowLimit Upper exclusive bound containing all live rows
+     * @param minimum Lower bound for retained capacity
+     * @return The retained capacity in rows
      */
     static int shrink(int capacity, int rowLimit, int minimum) {
         if (capacity <= minimum || rowLimit > capacity / 4) {

@@ -11,7 +11,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.VarHandle;
 import java.util.Map;
 
-public class LegacyAccessHandlePool {
+class LegacyAccessHandlePool {
 
     private final Map<Class<?>, Element> membersMap = new Reference2ObjectOpenHashMap<>();
 
@@ -37,14 +37,14 @@ public class LegacyAccessHandlePool {
         }
     }
 
-    public boolean classRegistered(@NonNull Class<?> clazz) {
+    boolean classRegistered(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return membersMap.containsKey(clazz);
     }
 
     @Nullable
-    public Object newClass(@NonNull Class<?> clazz) {
+    Object newClass(@NonNull Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         final Element element = membersMap.get(clazz);
@@ -61,7 +61,7 @@ public class LegacyAccessHandlePool {
         }
     }
 
-    public void setFieldValue(
+    void setFieldValue(
             @NonNull Class<?> clazz,
             @NonNull Object target,
             @NonNull String fieldName,
@@ -89,7 +89,7 @@ public class LegacyAccessHandlePool {
     }
 
     @Nullable
-    public Object getFieldValue(@NonNull Class<?> clazz, @NonNull Object target, @NonNull String fieldName) {
+    Object getFieldValue(@NonNull Class<?> clazz, @NonNull Object target, @NonNull String fieldName) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(fieldName);
@@ -120,12 +120,12 @@ public class LegacyAccessHandlePool {
         private final Map<String, MethodHandle> setters;
         private final Map<String, MethodHandle> getters;
 
-        Element() {
+        private Element() {
             setters = new Object2ObjectOpenHashMap<>();
             getters = new Object2ObjectOpenHashMap<>();
         }
 
-        Element(
+        private Element(
                 MemberLayout memberLayout,
                 MethodHandle methodHandle,
                 Map<String, MethodHandle> setters,

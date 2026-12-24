@@ -61,11 +61,11 @@ public final class CleanECSRuntime implements AutoCloseable {
     /**
      * Creates a runtime and discovers its component, struct, and job definitions.
      *
-     * @param eventBus Forge event bus used to request registrations.
-     * @param logger   Logger used during bootstrap.
-     * @return A running runtime.
-     * @throws NullPointerException If either argument is null.
-     * @throws RuntimeException     If bootstrap fails.
+     * @param eventBus Forge event bus used to request registrations
+     * @param logger Logger used during bootstrap
+     * @return A running runtime
+     * @throws NullPointerException If either argument is null
+     * @throws RuntimeException If bootstrap fails
      */
     @NonNull
     public static CleanECSRuntime create(@NonNull EventBus eventBus, @NonNull Logger logger) {
@@ -75,7 +75,7 @@ public final class CleanECSRuntime implements AutoCloseable {
     /**
      * Returns the current lifecycle state.
      *
-     * @return The state observed during this call.
+     * @return The state observed during this call
      */
     @NonNull
     public State state() {
@@ -85,8 +85,8 @@ public final class CleanECSRuntime implements AutoCloseable {
     /**
      * Creates an empty session sharing the registered schemas and job definitions.
      *
-     * @return A running session with independent entities, scheduler, and lifecycle.
-     * @throws IllegalStateException If this manager is unavailable or the call reenters a lifecycle callback.
+     * @return A running session with independent entities, scheduler, and lifecycle
+     * @throws IllegalStateException If this manager is unavailable or the call reenters a lifecycle callback
      */
     @NonNull
     public CleanECSRuntime newSession() {
@@ -101,8 +101,8 @@ public final class CleanECSRuntime implements AutoCloseable {
      * A running flow may fail at its next barrier when it detects closed admission.
      * Pending commands remain queued until cleanup discards them.</p>
      *
-     * @return An observer that reports successful or exceptional completion of the drain.
-     * @throws IllegalStateException If called from a lifecycle callback on this manager.
+     * @return An observer that reports successful or exceptional completion of the drain
+     * @throws IllegalStateException If called from a lifecycle callback on this manager
      */
     @NonNull
     public CompletableFuture<Void> quiesce() {
@@ -117,8 +117,8 @@ public final class CleanECSRuntime implements AutoCloseable {
      * retained. A cleanup failure leaves the runtime closed. A failure from drained work can
      * be reported after successful cleanup has already reopened the runtime.</p>
      *
-     * @throws IllegalStateException If called from this runtime's execution or callback, or if the runtime cannot be reset.
-     * @throws RuntimeException      If accepted work or cleanup fails.
+     * @throws IllegalStateException If called from this runtime's execution or callback, or if the runtime cannot be reset
+     * @throws RuntimeException If accepted work or cleanup fails
      */
     public void reset() {
         MethodHolder.finish(entityManager, true);
@@ -131,8 +131,8 @@ public final class CleanECSRuntime implements AutoCloseable {
      * entities on the calling thread. Cleanup continues past individual callback failures
      * and reports their combined result.</p>
      *
-     * @throws IllegalStateException If called from this runtime's execution or callback.
-     * @throws RuntimeException      If accepted work or cleanup fails.
+     * @throws IllegalStateException If called from this runtime's execution or callback
+     * @throws RuntimeException If accepted work or cleanup fails
      */
     @Override
     public void close() {

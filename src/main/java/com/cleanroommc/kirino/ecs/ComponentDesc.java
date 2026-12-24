@@ -8,9 +8,9 @@ import java.util.List;
 
 final class ComponentDesc {
 
-    public final String name;
-    public final ObjectArrayView<FieldDef> fields;
-    public final ObjectArrayView<String> fieldTypeNames;
+    final String name;
+    final ObjectArrayView<FieldDef> fields;
+    final ObjectArrayView<String> fieldTypeNames;
 
     ComponentDesc(String name, List<FieldDef> fields, String... fieldTypeNames) {
         this.name = name;
@@ -24,7 +24,7 @@ final class ComponentDesc {
         this.fieldTypeNames = ObjectArrayView.copyOf(fieldTypeNames, String[]::new);
     }
 
-    public String toString(@NonNull StructRegistry structRegistry) {
+    String toString(@NonNull StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         StringBuilder builder = new StringBuilder();

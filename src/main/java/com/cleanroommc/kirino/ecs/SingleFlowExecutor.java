@@ -39,7 +39,7 @@ final class SingleFlowExecutor<TSys extends CleanSystem> extends AbstractFlow {
         private @Nullable Runnable finishCallback;
         private @Nullable Consumer<Throwable> failureCallback;
 
-        BuilderImpl(
+        private BuilderImpl(
                 EntityManager entityManager,
                 JobScheduler jobScheduler,
                 Class<TSys> clazz,

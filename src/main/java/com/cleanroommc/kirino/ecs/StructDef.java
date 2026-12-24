@@ -11,9 +11,9 @@ import java.util.List;
  */
 final class StructDef {
 
-    public final ObjectArrayView<FieldDef> fields;
+    final ObjectArrayView<FieldDef> fields;
 
-    public StructDef(@NonNull List<@NonNull FieldDef> fields) {
+    StructDef(@NonNull List<@NonNull FieldDef> fields) {
         Preconditions.checkNotNull(fields);
 
         for (FieldDef field : fields) {
@@ -23,7 +23,7 @@ final class StructDef {
         this.fields = ObjectArrayView.copyOf(fields, FieldDef[]::new);
     }
 
-    public StructDef(@NonNull FieldDef @NonNull ... fields) {
+    StructDef(@NonNull FieldDef @NonNull ... fields) {
         Preconditions.checkNotNull(fields);
 
         for (FieldDef field : fields) {
@@ -33,7 +33,7 @@ final class StructDef {
         this.fields = ObjectArrayView.copyOf(fields);
     }
 
-    public String toString(@NonNull StructRegistry structRegistry) {
+    String toString(@NonNull StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         StringBuilder builder = new StringBuilder();

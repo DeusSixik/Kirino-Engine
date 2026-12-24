@@ -13,12 +13,12 @@ public interface EntityCreateContext {
     /**
      * Finds the supplied payload object for an exact component class.
      *
-     * @param component Component class present in the creation payload.
-     * @param <T>       Component type.
-     * @return The pending payload object, including changes made by the callback.
-     * @throws IllegalStateException    If the context is inactive.
-     * @throws IllegalArgumentException If the class is absent.
-     * @throws NullPointerException     If the class is null.
+     * @param component Component class present in the creation payload
+     * @param <T> Component type
+     * @return The pending payload object, including changes made by the callback
+     * @throws IllegalStateException If the context is inactive
+     * @throws IllegalArgumentException If the class is absent
+     * @throws NullPointerException If the class is null
      */
     @NonNull
     <T extends CleanComponent> T getComponent(@NonNull Class<T> component);

@@ -52,30 +52,30 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         /**
          * Identity version of this slot. Slots retire at the maximum generation.
          */
-        int generation;
-        State state = State.FREE;
+        private int generation;
+        private State state = State.FREE;
 
         /**
          * Archetype storing the entity, or null before publication or after removal.
          */
-        Archetype committed;
+        private Archetype committed;
 
         /**
          * Composition after accepted commands, used to validate the next command.
          */
-        Archetype projected;
-        EntityCreateCallback createCallback;
-        EntityDestroyCallback destroyCallback;
+        private Archetype projected;
+        private EntityCreateCallback createCallback;
+        private EntityDestroyCallback destroyCallback;
     }
 
     private static final class Archetype {
 
-        final ArchetypeKey key;
-        final ObjectArrayView<Class<? extends CleanComponent>> components;
-        ArchetypeDataPool pool;
+        private final ArchetypeKey key;
+        private final ObjectArrayView<Class<? extends CleanComponent>> components;
+        private ArchetypeDataPool pool;
 
         @SuppressWarnings("unchecked")
-        Archetype(ArchetypeKey key, List<Class<? extends CleanComponent>> components) {
+        private Archetype(ArchetypeKey key, List<Class<? extends CleanComponent>> components) {
             this.key = key;
             this.components = ObjectArrayView.copyOf(components,
                     size -> (Class<? extends CleanComponent>[]) new Class<?>[size]);
@@ -243,9 +243,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      * <p>If acquisition fails, acquired guards are released in reverse order before
      * the cause is propagated.</p>
      *
-     * @param query Composition filter owned by the launch.
-     * @return Scope retaining the selected pools until all accepted work ends.
-     * @throws IllegalStateException If the manager cannot admit work.
+     * @param query Composition filter owned by the launch
+     * @return Scope retaining the selected pools until all accepted work ends
+     * @throws IllegalStateException If the manager cannot admit work
      */
     final synchronized ExecutionScope beginExecution(EntityQuery query) {
         requireAvailable();
@@ -287,9 +287,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      * <p>Attempts each remaining destroy callback once and clears the context on exit.
      * Reset advances reusable generations so previously returned handles stay stale.</p>
      *
-     * @param reset Whether to retain slot allocation for a new runtime epoch.
-     * @return The combined callback failure, or null if callbacks succeed.
-     * @throws IllegalStateException If an execution still protects storage.
+     * @param reset Whether to retain slot allocation for a new runtime epoch
+     * @return The combined callback failure, or null if callbacks succeed
+     * @throws IllegalStateException If an execution still protects storage
      */
     synchronized Throwable clearEntities(boolean reset) {
         Preconditions.checkState(executions == 0, "Cannot clear entities while jobs use their storage.");
@@ -371,7 +371,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         /**
          * Returns the pools selected at admission.
          *
-         * @return The scope-owned array. Read it while the scope is open.
+         * @return The scope-owned array, readable only while the scope is open
          */
         ArchetypeDataPool[] pools() {
             return pools;
@@ -380,7 +380,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         /**
          * Returns the writer bound to this execution.
          *
-         * @return The command writer valid while this scope is open.
+         * @return The command writer valid while this scope is open
          */
         EntityCommands commands() {
             return commandWriter;
@@ -570,8 +570,8 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     /**
      * Invokes the create callback before publication of the committed values.
      *
-     * @param slot    Reserved slot owned by this command.
-     * @param command CREATE command with validated component classes and borrowed payloads.
+     * @param slot Reserved slot owned by this command
+     * @param command CREATE command with validated component classes and borrowed payloads
      */
     private void create(Slot slot, EntityCommand command) {
         Archetype target = archetypes.get(command.target());
@@ -597,8 +597,8 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     /**
      * Invokes the remaining destroy callback once, removes the row, and advances the generation.
      *
-     * @param slot  Slot owning the committed row.
-     * @param index Entity ID in the slot table.
+     * @param slot Slot owning the committed row
+     * @param index Entity ID in the slot table
      */
     private void destroy(Slot slot, int index) {
         Archetype old = slot.committed;
@@ -633,8 +633,8 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     /**
      * Copies shared columns into the target archetype before removing the source row.
      *
-     * @param slot    Slot with a committed source archetype.
-     * @param command Accepted ADD or REMOVE specifying the target.
+     * @param slot Slot with a committed source archetype
+     * @param command Accepted ADD or REMOVE specifying the target
      */
     private void migrate(Slot slot, EntityCommand command) {
         Archetype old = slot.committed;
@@ -669,10 +669,10 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      *
      * <p>The caller has checked manager health and has normal admission or an open scope.</p>
      *
-     * @param destroyCallback Optional callback for removal of committed data.
-     * @param createCallback  Optional callback that prepares the payload during commit.
-     * @param components      Registered payload values with distinct component classes.
-     * @return A handle for the reserved generation.
+     * @param destroyCallback Optional callback for removal of committed data
+     * @param createCallback Optional callback that prepares the payload during commit
+     * @param components Registered payload values with distinct component classes
+     * @return A handle for the reserved generation
      */
     private CleanEntityHandle createEntityInternal(
             EntityDestroyCallback destroyCallback,

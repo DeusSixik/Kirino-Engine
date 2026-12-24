@@ -6,7 +6,7 @@ final class ArrayValues implements PrimitiveValues {
 
     private final Object[] values;
 
-    public ArrayValues(Object[] values) {
+    ArrayValues(Object[] values) {
         this.values = Preconditions.checkNotNull(values);
     }
 

@@ -22,7 +22,7 @@ final class ObjectCodec {
     private final ObjectCodec[] nested;
     private final boolean[] references;
 
-    public ObjectCodec(SchemaLayout layout) {
+    ObjectCodec(SchemaLayout layout) {
         this(layout, new Factory());
     }
 
@@ -53,7 +53,7 @@ final class ObjectCodec {
         }
     }
 
-    public static final class Factory {
+    static final class Factory {
 
         private final Map<SchemaLayout, ObjectCodec> codecs = new Reference2ObjectOpenHashMap<>();
 
@@ -71,12 +71,12 @@ final class ObjectCodec {
     /**
      * Reconstructs a Java value from boxed primitive input in column ordinal order.
      *
-     * @param values One compatible boxed value for each flattened column.
-     * @return A new Java value populated from the input.
-     * @throws IllegalArgumentException If the count or primitive types do not match the layout.
-     * @throws NullPointerException     If the array or a value is null.
+     * @param values One compatible boxed value for each flattened column
+     * @return A new Java value populated from the input
+     * @throws IllegalArgumentException If the count or primitive types do not match the layout
+     * @throws NullPointerException If the array or a value is null
      */
-    public Object create(Object... values) {
+    Object create(Object... values) {
         Preconditions.checkNotNull(values);
         if (values.length != layout.unitCount()) {
             throw new IllegalArgumentException("Expected " + layout.unitCount() + " values for \"" + layout.name()
@@ -95,13 +95,13 @@ final class ObjectCodec {
         return read(new ArrayValues(values), 0);
     }
 
-    public Object[] flatten(Object instance) {
+    Object[] flatten(Object instance) {
         Object[] values = new Object[layout.unitCount()];
         flattenInto(instance, values, 0);
         return values;
     }
 
-    public void flattenInto(Object instance, Object[] values, int offset) {
+    void flattenInto(Object instance, Object[] values, int offset) {
         Objects.checkFromIndexSize(offset, layout.unitCount(), values.length);
 
         validate(instance);
@@ -111,11 +111,11 @@ final class ObjectCodec {
     /**
      * Checks that a value can be traversed with this layout before a deferred command is accepted.
      *
-     * @param instance Component or struct object matching the layout.
-     * @throws NullPointerException     If the object is null.
-     * @throws IllegalArgumentException If its type is incompatible or a required reference field is null.
+     * @param instance Component or struct object matching the layout
+     * @throws NullPointerException If the object is null
+     * @throws IllegalArgumentException If its type is incompatible or a required reference field is null
      */
-    public void validate(Object instance) {
+    void validate(Object instance) {
         Preconditions.checkNotNull(instance);
         Preconditions.checkArgument(layout.javaClass().isInstance(instance),
                 "Expected type \"%s\".", layout.javaClass());
@@ -139,11 +139,11 @@ final class ObjectCodec {
     /**
      * Reconstructs an independent Java value using the schema's column order.
      *
-     * @param values Source matching this codec's layout.
-     * @param row    Occupied row to read.
-     * @return A reconstructed Java value.
+     * @param values Source matching this codec's layout
+     * @param row Occupied row to read
+     * @return A reconstructed Java value
      */
-    public Object read(PrimitiveValues values, int row) {
+    Object read(PrimitiveValues values, int row) {
         return readAt(values, 0, row);
     }
 
@@ -153,11 +153,11 @@ final class ObjectCodec {
      * <p>The caller must supply a valid layout and keep the source fields stable while
      * writing. Any row publication is the pool's responsibility.</p>
      *
-     * @param instance Java value matching this codec's layout.
-     * @param values   Primitive destination matching the layout.
-     * @param row      Allocated row to write.
+     * @param instance Java value matching this codec's layout
+     * @param values Primitive destination matching the layout
+     * @param row Allocated row to write
      */
-    public void write(Object instance, PrimitiveValues values, int row) {
+    void write(Object instance, PrimitiveValues values, int row) {
         validate(instance);
         writeAt(instance, values, 0, row);
     }

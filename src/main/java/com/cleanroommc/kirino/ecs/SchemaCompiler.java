@@ -20,15 +20,15 @@ final class SchemaCompiler {
     /**
      * Assigns column ordinals in member order and expands nested layouts into that order.
      *
-     * @param name         Diagnostic name of the registered schema.
-     * @param javaClass    Java class represented by the layout.
-     * @param definitions  Field definitions in the same order as the member names.
-     * @param memberLayout Ordered Java field names.
-     * @param structs      Resolver for previously prepared, acyclic struct definitions.
-     * @return The prepared layout with position and path metadata.
-     * @throws IllegalArgumentException If member metadata is inconsistent or a nested struct cannot be resolved.
+     * @param name Diagnostic name of the registered schema
+     * @param javaClass Java class represented by the layout
+     * @param definitions Field definitions in the same order as the member names
+     * @param memberLayout Ordered Java field names
+     * @param structs Resolver for previously prepared, acyclic struct definitions
+     * @return The prepared layout with position and path metadata
+     * @throws IllegalArgumentException If member metadata is inconsistent or a nested struct cannot be resolved
      */
-    public static SchemaLayout compile(
+    static SchemaLayout compile(
             String name,
             Class<?> javaClass,
             List<FieldDef> definitions,
@@ -116,7 +116,7 @@ final class SchemaCompiler {
 
     private static final class MutableNode {
 
-        final Map<String, MutableNode> children = new Object2ObjectLinkedOpenHashMap<>();
-        SchemaLayout.Column column;
+        private final Map<String, MutableNode> children = new Object2ObjectLinkedOpenHashMap<>();
+        private SchemaLayout.Column column;
     }
 }

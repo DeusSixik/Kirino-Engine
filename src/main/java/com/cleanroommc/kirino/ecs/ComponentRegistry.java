@@ -20,7 +20,7 @@ class ComponentRegistry {
 
     private final FieldRegistry fieldRegistry;
 
-    public ComponentRegistry(FieldRegistry fieldRegistry) {
+    ComponentRegistry(FieldRegistry fieldRegistry) {
         this.fieldRegistry = fieldRegistry;
     }
 
@@ -32,15 +32,15 @@ class ComponentRegistry {
     /**
      * Registers a component and compiles its flattened layout before publishing either index.
      *
-     * @param name           Unique component registry name.
-     * @param clazz          Exact concrete component class.
-     * @param memberLayout   Java fields in schema order.
-     * @param fieldTypeNames Registered field type name for each member in the same order.
-     * @throws IllegalStateException    If registration is closed or the name is taken.
-     * @throws IllegalArgumentException If the class is already registered or the schema is invalid.
-     * @throws NullPointerException     If a required argument or field type name is null.
+     * @param name Unique component registry name
+     * @param clazz Exact concrete component class
+     * @param memberLayout Java fields in schema order
+     * @param fieldTypeNames Registered field type name for each member in the same order
+     * @throws IllegalStateException If registration is closed or the name is taken
+     * @throws IllegalArgumentException If the class is already registered or the schema is invalid
+     * @throws NullPointerException If a required argument or field type name is null
      */
-    public synchronized void registerComponent(
+    synchronized void registerComponent(
             @NonNull String name,
             @NonNull Class<? extends CleanComponent> clazz,
             @NonNull MemberLayout memberLayout,
@@ -80,10 +80,10 @@ class ComponentRegistry {
     /**
      * Prepares codecs for every registered component and publishes them as one locked set.
      *
-     * @throws IllegalStateException    If the registry is already locked.
-     * @throws IllegalArgumentException If a layout cannot be bound to its Java class.
+     * @throws IllegalStateException If the registry is already locked
+     * @throws IllegalArgumentException If a layout cannot be bound to its Java class
      */
-    public synchronized void lock() {
+    synchronized void lock() {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         Map<Data, ObjectCodec> prepared = new IdentityHashMap<>();
@@ -98,24 +98,24 @@ class ComponentRegistry {
 
     //<editor-fold desc="getters & queries">
     @NonNull
-    public ImmutableMap<String, Data> getComponentDataMap() {
+    ImmutableMap<String, Data> getComponentDataMap() {
         return ImmutableMap.copyOf(componentData);
     }
 
-    public boolean componentExists(@NonNull Class<? extends CleanComponent> clazz) {
+    boolean componentExists(@NonNull Class<? extends CleanComponent> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return componentDataByClass.containsKey(clazz);
     }
 
-    public boolean componentExists(@NonNull String name) {
+    boolean componentExists(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         return componentData.containsKey(name);
     }
 
     @Nullable
-    public MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -127,7 +127,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    public String getComponentName(@NonNull Class<? extends CleanComponent> clazz) {
+    String getComponentName(@NonNull Class<? extends CleanComponent> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = componentDataByClass.get(clazz);
@@ -139,7 +139,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    public Class<? extends CleanComponent> getComponentClass(@NonNull String name) {
+    Class<? extends CleanComponent> getComponentClass(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -151,7 +151,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    public ComponentDesc getComponentDesc(@NonNull String name) {
+    ComponentDesc getComponentDesc(@NonNull String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -165,21 +165,21 @@ class ComponentRegistry {
     //</editor-fold>
 
     /**
-     * @param name             Component name must be valid
+     * @param name Component name must be valid
      * @param fieldAccessChain The field access chain must be valid
      */
-    public int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
         return getLayout(name).resolve(fieldAccessChain).ordinal();
     }
 
-    public SchemaLayout getLayout(String name) {
+    SchemaLayout getLayout(String name) {
         Data data = componentData.get(Preconditions.checkNotNull(name));
         Preconditions.checkArgument(data != null, "Component type \"%s\" doesn't exist.", name);
 
         return data.layout;
     }
 
-    public SchemaLayout getLayout(Class<? extends CleanComponent> clazz) {
+    SchemaLayout getLayout(Class<? extends CleanComponent> clazz) {
         Data data = componentDataByClass.get(Preconditions.checkNotNull(clazz));
 
         Preconditions.checkArgument(data != null, "Component class \"%s\" isn't registered.", clazz);
@@ -187,7 +187,7 @@ class ComponentRegistry {
         return data.layout;
     }
 
-    public ObjectCodec getCodec(Class<? extends CleanComponent> component) {
+    ObjectCodec getCodec(Class<? extends CleanComponent> component) {
         Data data = componentDataByClass.get(Preconditions.checkNotNull(component));
         Preconditions.checkArgument(data != null, "Component class \"%s\" isn't registered.", component);
 
@@ -214,7 +214,7 @@ class ComponentRegistry {
      * @param args Arguments must match the flattened component one-by-one
      */
     @Nullable
-    public CleanComponent newComponent(@NonNull String name, @NonNull Object @NonNull ... args) {
+    CleanComponent newComponent(@NonNull String name, @NonNull Object @NonNull ... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -228,7 +228,7 @@ class ComponentRegistry {
 
     // -----Component Deconstruction-----
 
-    public @NonNull Object @NonNull [] flattenComponent(@NonNull CleanComponent component) {
+    @NonNull Object @NonNull [] flattenComponent(@NonNull CleanComponent component) {
         Class<?> componentClass = Preconditions.checkNotNull(component).getClass();
         Data data = componentDataByClass.get(componentClass);
 
@@ -237,12 +237,12 @@ class ComponentRegistry {
         return codec(data).flatten(component);
     }
 
-    public static class Data {
+    static class Data {
 
-        public final String name;
-        public final Class<? extends CleanComponent> componentClass;
+        final String name;
+        final Class<? extends CleanComponent> componentClass;
         final ComponentDesc componentDesc;
-        private final MemberLayout memberLayout;
+        final MemberLayout memberLayout;
         final SchemaLayout layout;
         private volatile ObjectCodec codec;
 

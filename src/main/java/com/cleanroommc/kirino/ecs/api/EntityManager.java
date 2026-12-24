@@ -17,7 +17,7 @@ public interface EntityManager {
     /**
      * Creates an empty, mutable composition filter.
      *
-     * @return A new query that initially matches any component composition.
+     * @return A new query that initially matches any component composition
      */
     @NonNull EntityQuery newQuery();
 
@@ -28,11 +28,11 @@ public interface EntityManager {
      * The caller may reuse the array after the call and must keep the borrowed values
      * stable until the command is committed or discarded.</p>
      *
-     * @param components Registered component payloads, with at most one instance per exact class.
-     * @return A reserved handle. Its projected composition is available immediately.
-     * @throws NullPointerException     If the array or an element is null.
-     * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema.
-     * @throws IllegalStateException    If the manager is unavailable or the caller reenters a callback.
+     * @param components Registered component payloads, with at most one instance per exact class
+     * @return A reserved handle whose projected composition is immediately available
+     * @throws NullPointerException If the array or an element is null
+     * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
+     * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
     @NonNull CleanEntityHandle createEntity(@NonNull CleanComponent @NonNull ... components);
 
@@ -43,13 +43,13 @@ public interface EntityManager {
      * The caller may reuse the array after the call and must keep the borrowed values
      * stable until the command is committed or discarded.</p>
      *
-     * @param destroyCallback Action before a committed entity is removed, or null for none.
-     * @param createCallback  Action allowed to prepare the payload during commit, or null for none.
-     * @param components      Registered component payloads, with at most one instance per exact class.
-     * @return A reserved handle. Its projected composition is available immediately.
-     * @throws NullPointerException     If the array or an element is null.
-     * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema.
-     * @throws IllegalStateException    If the manager is unavailable or the caller reenters a callback.
+     * @param destroyCallback Action before a committed entity is removed, or null for none
+     * @param createCallback Action allowed to prepare the payload during commit, or null for none
+     * @param components Registered component payloads, with at most one instance per exact class
+     * @return A reserved handle whose projected composition is immediately available
+     * @throws NullPointerException If the array or an element is null
+     * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
+     * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
     @NonNull CleanEntityHandle createEntity(
             @Nullable EntityDestroyCallback destroyCallback,
@@ -65,8 +65,8 @@ public interface EntityManager {
      * may leave earlier commands and callback effects applied. The manager discards the
      * batch and rejects further operations until its runtime is reset or closed.</p>
      *
-     * @throws IllegalStateException If an execution is active, the manager is unavailable, or the caller reenters a callback.
-     * @throws RuntimeException      If a command or callback fails during commit.
+     * @throws IllegalStateException If an execution is active, the manager is unavailable, or the caller reenters a callback
+     * @throws RuntimeException If a command or callback fails during commit
      */
     void flush();
 }

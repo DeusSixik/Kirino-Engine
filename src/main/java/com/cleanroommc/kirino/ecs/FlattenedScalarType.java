@@ -11,17 +11,17 @@ enum FlattenedScalarType {
     DOUBLE(Double.class),
     BOOL(Boolean.class);
 
-    public final Class<?> boxedClass;
+    final Class<?> boxedClass;
 
     FlattenedScalarType(Class<?> boxedClass) {
         this.boxedClass = boxedClass;
     }
 
-    public static ObjectArrayView<FlattenedScalarType> flatten(ScalarType type) {
+    static ObjectArrayView<FlattenedScalarType> flatten(ScalarType type) {
         return type.flattenedTypes;
     }
 
-    public static int flattenedUnitCount(ScalarType type) {
+    static int flattenedUnitCount(ScalarType type) {
         return type.unitCount;
     }
 }

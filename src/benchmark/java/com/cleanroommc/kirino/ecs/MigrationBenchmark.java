@@ -202,7 +202,7 @@ public class MigrationBenchmark {
         }
 
         @Override
-        public boolean containsEntity(int id) {
+        boolean containsEntity(int id) {
             return delegate.containsEntity(id);
         }
 
@@ -213,28 +213,28 @@ public class MigrationBenchmark {
 
         @Override
         @NonNull
-        public CleanComponent getComponent(int id, Class<? extends CleanComponent> type) {
+        CleanComponent getComponent(int id, Class<? extends CleanComponent> type) {
             return delegate.getComponent(id, type);
         }
 
         @Override
-        public void setComponent(int id, CleanComponent value) {
+        void setComponent(int id, CleanComponent value) {
             delegate.setComponent(id, value);
         }
 
         @Override
-        public void addEntity(int id, CleanComponent[] values) {
+        void addEntity(int id, CleanComponent[] values) {
             delegate.addEntity(id, values);
         }
 
         @Override
-        public void removeEntity(int id) {
+        void removeEntity(int id) {
             delegate.removeEntity(id);
         }
 
         @Override
         @NonNull
-        public PrimitiveArray getArray(Class<? extends CleanComponent> type, String... path) {
+        PrimitiveArray getArray(Class<? extends CleanComponent> type, String... path) {
             return delegate.getArray(type, path);
         }
 
@@ -245,22 +245,22 @@ public class MigrationBenchmark {
         }
 
         @Override
-        public int getEntityID(int row) {
+        int getEntityID(int row) {
             return delegate.getEntityID(row);
         }
 
         @Override
-        public String getSnapshot() {
+        String getSnapshot() {
             return delegate.getSnapshot();
         }
 
         @Override
-        public void beginExecution() {
+        void beginExecution() {
             delegate.beginExecution();
         }
 
         @Override
-        public void endExecution() {
+        void endExecution() {
             delegate.endExecution();
         }
 

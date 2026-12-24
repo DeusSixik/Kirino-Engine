@@ -44,9 +44,9 @@ final class JobDefinition {
     /**
      * Validates and captures external references before worker submission.
      *
-     * @param externalData Map kept stable during preparation, or null if the job has no external bindings.
-     * @return References in binding order. The objects remain shared with their owners.
-     * @throws IllegalArgumentException If a required key is absent or its value has the wrong type.
+     * @param externalData Map kept stable during preparation, or null if the job has no external bindings
+     * @return References in binding order to objects that remain shared with their owners
+     * @throws IllegalArgumentException If a required key is absent or its value has the wrong type
      */
     Object[] resolveExternalData(@Nullable Map<String, Object> externalData) {
         if (externalBindings.length == 0) {

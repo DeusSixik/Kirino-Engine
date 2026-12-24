@@ -27,7 +27,7 @@ final class JobRegistry {
 
     private final ComponentRegistry componentRegistry;
 
-    public JobRegistry(ComponentRegistry componentRegistry) {
+    JobRegistry(ComponentRegistry componentRegistry) {
         this.componentRegistry = componentRegistry;
     }
 
@@ -90,11 +90,11 @@ final class JobRegistry {
     /**
      * Validates the constructor and binds all annotations before publishing a job definition.
      *
-     * @param clazz Concrete job class with a public no-argument constructor.
-     * @throws NullPointerException If the class is null.
-     * @throws RuntimeException     If the constructor or a requested binding is invalid.
+     * @param clazz Concrete job class with a public no-argument constructor
+     * @throws NullPointerException If the class is null
+     * @throws RuntimeException If the constructor or a requested binding is invalid
      */
-    public void registerParallelJob(@NonNull Class<? extends ParallelJob> clazz) {
+    void registerParallelJob(@NonNull Class<? extends ParallelJob> clazz) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkArgument(!clazz.isInterface() && !Modifier.isAbstract(clazz.getModifiers()),
                 "Parallel job class \"%s\" must be concrete.", clazz.getName());
@@ -188,7 +188,7 @@ final class JobRegistry {
     }
 
     @Nullable
-    public JobDefinition getDefinition(Class<? extends ParallelJob> clazz) {
+    JobDefinition getDefinition(Class<? extends ParallelJob> clazz) {
         return definitions.get(clazz);
     }
 }

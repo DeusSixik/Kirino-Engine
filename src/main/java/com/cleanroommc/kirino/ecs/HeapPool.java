@@ -33,7 +33,7 @@ final class HeapPool extends ArchetypeDataPool {
     private final Map<HeapPool, TransferPlan> transfers = new Reference2ObjectOpenHashMap<>();
     private int executions;
 
-    public HeapPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components, int initSize) {
+    HeapPool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components, int initSize) {
         super(registry, components, initSize);
         entityRows.defaultReturnValue(-1);
         rows = new PoolRows(initSize);
@@ -54,7 +54,7 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    public boolean containsEntity(int entityID) {
+    boolean containsEntity(int entityID) {
         return entityRows.containsKey(entityID);
     }
 
@@ -65,13 +65,13 @@ final class HeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    public CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
+    CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
         ColumnBinding binding = binding(component);
         return (CleanComponent) binding.codec.read(binding, row(entityID));
     }
 
     @Override
-    public void setComponent(int entityID, CleanComponent component) {
+    void setComponent(int entityID, CleanComponent component) {
         Preconditions.checkNotNull(component);
 
         ColumnBinding binding = binding(component.getClass());
@@ -79,7 +79,7 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    public synchronized void addEntity(int entityID, CleanComponent[] components) {
+    synchronized void addEntity(int entityID, CleanComponent[] components) {
         requireStructuralAccess();
         Preconditions.checkNotNull(components);
         Preconditions.checkArgument(!entityRows.containsKey(entityID), "Entity \"%s\" already exists.", entityID);
@@ -175,11 +175,11 @@ final class HeapPool extends ArchetypeDataPool {
      */
     private static final class TransferPlan {
 
-        final HeapPrimitiveArray[] sources;
-        final HeapPrimitiveArray[] targets;
-        final ColumnBinding addition;
+        private final HeapPrimitiveArray[] sources;
+        private final HeapPrimitiveArray[] targets;
+        private final ColumnBinding addition;
 
-        TransferPlan(HeapPool source, HeapPool target) {
+        private TransferPlan(HeapPool source, HeapPool target) {
             ColumnBinding missing = null;
             int count = 0;
             for (ColumnBinding destination : target.bindings) {
@@ -222,7 +222,7 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    public synchronized void removeEntity(int entityID) {
+    synchronized void removeEntity(int entityID) {
         requireStructuralAccess();
 
         int row = row(entityID);
@@ -258,7 +258,7 @@ final class HeapPool extends ArchetypeDataPool {
      * failure during preparation leaves the existing arrays and capacity intact. Consumers
      * that hold a column wrapper see the new backing array after publication.</p>
      *
-     * @param size Target capacity in rows, at least the live row limit.
+     * @param size Target capacity in rows, at least the live row limit
      */
     private void resize(int size) {
         int[] nextFree = Arrays.copyOf(rows.nextFree, size);
@@ -278,12 +278,12 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    public synchronized void beginExecution() {
+    synchronized void beginExecution() {
         executions++;
     }
 
     @Override
-    public synchronized void endExecution() {
+    synchronized void endExecution() {
         Preconditions.checkState(executions != 0, "No active pool execution.");
 
         executions--;
@@ -310,13 +310,13 @@ final class HeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
     }
 
     @Override
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }
 
@@ -327,14 +327,14 @@ final class HeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    public int getEntityID(int index) {
+    int getEntityID(int index) {
         Preconditions.checkState(rowEntities.containsKey(index), "No entity at \"index\"=%s.", index);
 
         return rowEntities.get(index);
     }
 
     @Override
-    public String getSnapshot() {
+    String getSnapshot() {
         StringBuilder output = new StringBuilder("\n=====HeapPool Snapshot=====\n");
         for (ColumnBinding binding : bindings) {
             output.append("Component: ").append(binding.layout.name()).append('\n');

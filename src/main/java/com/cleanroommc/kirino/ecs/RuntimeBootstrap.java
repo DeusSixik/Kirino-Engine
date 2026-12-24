@@ -185,9 +185,9 @@ final class RuntimeBootstrap {
     /**
      * Creates the public runtime after all registration stages succeed.
      *
-     * @param eventBus Event bus for the synchronous registration requests.
-     * @param logger   Bootstrap diagnostics.
-     * @return The published runtime with prepared definitions.
+     * @param eventBus Event bus for the synchronous registration requests
+     * @param logger Bootstrap diagnostics
+     * @return The published runtime with prepared definitions
      */
     static CleanECSRuntime create(EventBus eventBus, Logger logger) {
         RuntimeBootstrap bootstrap = new RuntimeBootstrap(eventBus, logger);
@@ -233,7 +233,7 @@ final class RuntimeBootstrap {
         }
 
         @SuppressWarnings("unchecked")
-        static List<Class<? extends ParallelJob>> getParallelJobs(JobRegistrationEvent jobRegistrationEvent) {
+        private static List<Class<? extends ParallelJob>> getParallelJobs(JobRegistrationEvent jobRegistrationEvent) {
             try {
                 return (List<Class<? extends ParallelJob>>) DELEGATE.parallelJobsGetter.invokeExact(jobRegistrationEvent);
             } catch (Throwable e) {
@@ -241,7 +241,7 @@ final class RuntimeBootstrap {
             }
         }
 
-        static JobScheduler newJobScheduler(Object executor) {
+        private static JobScheduler newJobScheduler(Object executor) {
             try {
                 return (JobScheduler) DELEGATE.schedulerConstructor.invokeExact(executor);
             } catch (Throwable failure) {
@@ -250,7 +250,7 @@ final class RuntimeBootstrap {
             }
         }
 
-        static JobExecutor executor(JobScheduler scheduler) {
+        private static JobExecutor executor(JobScheduler scheduler) {
             try {
                 return (JobExecutor) (Object) DELEGATE.executorGetter.invokeExact(scheduler);
             } catch (Throwable cause) {
@@ -259,7 +259,7 @@ final class RuntimeBootstrap {
             }
         }
 
-        static CleanECSRuntime newRuntime(
+        private static CleanECSRuntime newRuntime(
                 com.cleanroommc.kirino.ecs.api.EntityManager entities,
                 JobScheduler scheduler) {
 
@@ -271,7 +271,7 @@ final class RuntimeBootstrap {
             }
         }
 
-        record Delegate(
+        private record Delegate(
                 MethodHandle parallelJobsGetter,
                 MethodHandle schedulerConstructor,
                 MethodHandle runtimeConstructor,

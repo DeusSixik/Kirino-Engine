@@ -22,7 +22,7 @@ public @interface JobExternalDataQuery {
     /**
      * Selects the external binding key.
      *
-     * @return An explicit key, or the empty string to use the Java field name.
+     * @return An explicit key, or the empty string to use the Java field name
      */
     @NonNull String value() default "";
 }

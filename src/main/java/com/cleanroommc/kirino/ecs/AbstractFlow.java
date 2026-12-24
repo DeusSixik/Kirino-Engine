@@ -150,8 +150,8 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
     /**
      * Claims the flow for a new run.
      *
-     * @return The accepted run in the flow's original runtime epoch.
-     * @throws IllegalStateException If another run is active or the epoch is unavailable.
+     * @return The accepted run in the flow's original runtime epoch
+     * @throws IllegalStateException If another run is active or the epoch is unavailable
      */
     private Run start() {
         Preconditions.checkState(executing.compareAndSet(false, true),
@@ -177,14 +177,14 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
         private final CompletableFuture<Void> completion = new CompletableFuture<>();
         private final RuntimeLifecycle.Lease lease;
 
-        Run() {
+        private Run() {
             lease = lifecycle == null ? null : lifecycle.acquire(epoch);
             if (lease != null) {
                 lease.follow(completion);
             }
         }
 
-        CompletableFuture<Void> dependencies(BarrierNode node) {
+        private CompletableFuture<Void> dependencies(BarrierNode node) {
             List<CompletableFuture<Void>> pending = new ObjectArrayList<>();
             for (Transition edge : node.incoming) {
                 if (edge.system != null) {
@@ -198,7 +198,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             return CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new));
         }
 
-        void visit(BarrierNode node) {
+        private void visit(BarrierNode node) {
             if (lifecycle != null) {
                 lifecycle.checkEpoch(epoch);
             }
@@ -210,7 +210,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        void visitOwned(BarrierNode node) {
+        private void visitOwned(BarrierNode node) {
             if (node.callback != null) {
                 node.callback.run();
             }
@@ -226,7 +226,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        CompletableFuture<Void> drain() {
+        private CompletableFuture<Void> drain() {
             CompletableFuture<?>[] pending = new CompletableFuture<?>[acquired.size()];
             for (int i = 0; i < pending.length; i++) {
                 pending[i] = acquired.get(i).completion();
@@ -235,7 +235,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             return CompletableFuture.allOf(pending);
         }
 
-        void executeAsync(Executor executor) {
+        private void executeAsync(Executor executor) {
             try {
                 CompletableFuture<Void> pipeline = CompletableFuture.completedFuture(null);
                 for (BarrierNode node : topo) {
@@ -249,12 +249,12 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        void finishAsync(Throwable failure) {
+        private void finishAsync(Throwable failure) {
             drain().whenComplete((unused, drainFailure) ->
                     complete(ExecutionFailures.unwrap(failure)));
         }
 
-        void complete(Throwable failure) {
+        private void complete(Throwable failure) {
             if (lease == null) {
                 completeOwned(failure);
             } else {
@@ -266,9 +266,9 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
         /**
          * Reports the terminal result, releases systems, and publishes completion.
          *
-         * @param failure Primary graph failure, or null if the graph reached its end.
+         * @param failure Primary graph failure, or null if the graph reached its end
          */
-        void completeOwned(Throwable failure) {
+        private void completeOwned(Throwable failure) {
             for (SystemExecution execution : acquired) {
                 try {
                     execution.completion().join();

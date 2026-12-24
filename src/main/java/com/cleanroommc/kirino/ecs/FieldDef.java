@@ -5,11 +5,11 @@ import org.jspecify.annotations.NonNull;
 
 final class FieldDef {
 
-    public final FieldKind fieldKind;
-    public final ScalarType scalarType;
-    public final String structTypeName;
+    final FieldKind fieldKind;
+    final ScalarType scalarType;
+    final String structTypeName;
 
-    public FieldDef(@NonNull ScalarType scalarType) {
+    FieldDef(@NonNull ScalarType scalarType) {
         Preconditions.checkNotNull(scalarType);
 
         fieldKind = FieldKind.SCALAR;
@@ -17,7 +17,7 @@ final class FieldDef {
         structTypeName = null;
     }
 
-    public FieldDef(@NonNull String structTypeName) {
+    FieldDef(@NonNull String structTypeName) {
         Preconditions.checkNotNull(structTypeName);
 
         fieldKind = FieldKind.STRUCT;
@@ -25,7 +25,7 @@ final class FieldDef {
         this.structTypeName = structTypeName;
     }
 
-    public String toString(@NonNull StructRegistry structRegistry) {
+    String toString(@NonNull StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         switch (fieldKind) {

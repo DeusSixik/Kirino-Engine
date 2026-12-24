@@ -21,8 +21,8 @@ public class JobRegistrationEvent extends Event {
     /**
      * Submits a job class for validation during bootstrap.
      *
-     * @param parallelJobClass Concrete job class with a public no-argument constructor.
-     * @throws NullPointerException If the class is null.
+     * @param parallelJobClass Concrete job class with a public no-argument constructor
+     * @throws NullPointerException If the class is null
      */
     public void register(@NonNull Class<? extends ParallelJob> parallelJobClass) {
         Preconditions.checkNotNull(parallelJobClass);

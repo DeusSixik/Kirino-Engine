@@ -26,7 +26,7 @@ class LegacyJobRegistry {
 
     private final ComponentRegistry componentRegistry;
 
-    public LegacyJobRegistry(ComponentRegistry componentRegistry) {
+    LegacyJobRegistry(ComponentRegistry componentRegistry) {
         this.componentRegistry = componentRegistry;
     }
 
@@ -86,7 +86,7 @@ class LegacyJobRegistry {
         }
     }
 
-    public void registerParallelJob(Class<? extends ParallelJob> clazz) {
+    void registerParallelJob(Class<? extends ParallelJob> clazz) {
         try {
             clazz.getConstructor();
         } catch (NoSuchMethodException e) {
@@ -160,22 +160,22 @@ class LegacyJobRegistry {
     }
 
     @Nullable
-    public Map<JobDataQuery, JobDataInjector> getParallelJobDataQueries(Class<? extends ParallelJob> clazz) {
+    Map<JobDataQuery, JobDataInjector> getParallelJobDataQueries(Class<? extends ParallelJob> clazz) {
         return parallelJobDataQueryMap.get(clazz);
     }
 
-    public SchemaLayout.Column getParallelJobColumn(Class<? extends ParallelJob> clazz, JobDataQuery query) {
+    SchemaLayout.Column getParallelJobColumn(Class<? extends ParallelJob> clazz, JobDataQuery query) {
         Map<JobDataQuery, SchemaLayout.Column> columns = parallelJobColumns.get(clazz);
         return columns == null ? null : columns.get(query);
     }
 
     @Nullable
-    public Map<String, JobDataInjector> getParallelJobExternalDataQueries(Class<? extends ParallelJob> clazz) {
+    Map<String, JobDataInjector> getParallelJobExternalDataQueries(Class<? extends ParallelJob> clazz) {
         return parallelJobExternalDataQueryMap.get(clazz);
     }
 
     @Nullable
-    public JobInstantiator getParallelJobInstantiator(Class<? extends ParallelJob> clazz) {
+    JobInstantiator getParallelJobInstantiator(Class<? extends ParallelJob> clazz) {
         return parallelJobInstantiatorMap.get(clazz);
     }
 }

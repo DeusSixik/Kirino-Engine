@@ -95,12 +95,12 @@ final class StructScanningHelper {
     /**
      * Retrieve a list of struct register plans.
      *
-     * @param event         The struct scanning event
+     * @param event The struct scanning event
      * @param fieldRegistry The field registry
      * @return A list of struct register plans
      */
     @NonNull
-    public static List<@NonNull StructRegisterPlan> scanStructClasses(
+    static List<@NonNull StructRegisterPlan> scanStructClasses(
             @NonNull StructScanningEvent event,
             @NonNull FieldRegistry fieldRegistry) {
 
@@ -131,7 +131,7 @@ final class StructScanningHelper {
         }
 
         @SuppressWarnings("unchecked")
-        static List<String> getScanPackageNames(StructScanningEvent event) {
+        private static List<String> getScanPackageNames(StructScanningEvent event) {
             try {
                 return (List<String>) DELEGATE.scanPackageNamesGetter.invokeExact(event);
             } catch (Throwable e) {
@@ -139,7 +139,7 @@ final class StructScanningHelper {
             }
         }
 
-        record Delegate(MethodHandle scanPackageNamesGetter) {
+        private record Delegate(MethodHandle scanPackageNamesGetter) {
         }
     }
 }

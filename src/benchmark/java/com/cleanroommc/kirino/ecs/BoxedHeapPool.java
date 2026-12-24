@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
-public final class BoxedHeapPool extends ArchetypeDataPool{
+final class BoxedHeapPool extends ArchetypeDataPool{
 
     @Override
     int getEntityRow(int entityID) {
@@ -33,22 +33,22 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     private final List<double[]> doublePool = new ArrayList<>();
     private final List<boolean[]> booleanPool = new ArrayList<>();
 
-    public static class ComDataLocation {
+    private static class ComDataLocation {
 
-        public final int byteArrFrom;
-        public final int byteArrTo;
-        public final int shortArrFrom;
-        public final int shortArrTo;
-        public final int intArrFrom;
-        public final int intArrTo;
-        public final int longArrFrom;
-        public final int longArrTo;
-        public final int floatArrFrom;
-        public final int floatArrTo;
-        public final int doubleArrFrom;
-        public final int doubleArrTo;
-        public final int booleanArrFrom;
-        public final int booleanArrTo;
+        private final int byteArrFrom;
+        private final int byteArrTo;
+        private final int shortArrFrom;
+        private final int shortArrTo;
+        private final int intArrFrom;
+        private final int intArrTo;
+        private final int longArrFrom;
+        private final int longArrTo;
+        private final int floatArrFrom;
+        private final int floatArrTo;
+        private final int doubleArrFrom;
+        private final int doubleArrTo;
+        private final int booleanArrFrom;
+        private final int booleanArrTo;
         private final ImmutableList<FlattenedScalarType> order;
 
         private ComDataLocation(
@@ -181,14 +181,14 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public boolean containsEntity(int entityID) {
+    boolean containsEntity(int entityID) {
         return entityDataIndexes.containsKey(entityID);
     }
 
     @NonNull
     @Override
     @SuppressWarnings("DataFlowIssue")
-    public CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
+    CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
         ComDataLocation location = componentDataLocations.get(component);
         int index = entityDataIndexes.get(entityID);
 
@@ -236,7 +236,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public void setComponent(int entityID, CleanComponent component) {
+    void setComponent(int entityID, CleanComponent component) {
         Object[] args = componentRegistry.flattenComponent(component);
 
         ComDataLocation location = componentDataLocations.get(component.getClass());
@@ -279,7 +279,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public void addEntity(int entityID, CleanComponent[] components) {
+    void addEntity(int entityID, CleanComponent[] components) {
         int index;
         if (freeIndexes.isEmpty()) {
             if (indexCounter >= currentSize) {
@@ -348,7 +348,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public void removeEntity(int entityID) {
+    void removeEntity(int entityID) {
         int index = entityDataIndexes.remove(entityID);
         if (index == indexCounter - 1) {
             indexCounter--;
@@ -380,12 +380,12 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
 
     @NonNull
     @Override
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, String... fieldAccessChain) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, String... fieldAccessChain) {
         return getArray(component, componentRegistry.getLayout(component).resolve(fieldAccessChain));
     }
 
     @Override
-    public PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+    PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         SchemaLayout layout = componentRegistry.getLayout(component);
         if (column.ordinal() >= layout.unitCount() || layout.columns().get(column.ordinal()) != column) {
             throw new IllegalArgumentException("Column doesn't belong to component " + component.getName() + ".");
@@ -425,7 +425,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public int getEntityID(int index) {
+    int getEntityID(int index) {
         Integer entityID = entityDataIndexes.inverse().get(index);
         if (entityID == null) {
             throw new IllegalStateException("No entity at \"index\"=" + index + ".");
@@ -435,7 +435,7 @@ public final class BoxedHeapPool extends ArchetypeDataPool{
     }
 
     @Override
-    public String getSnapshot() {
+    String getSnapshot() {
         int snapshotLength = Math.min(currentSize, 10);
 
         StringBuilder builder = new StringBuilder();

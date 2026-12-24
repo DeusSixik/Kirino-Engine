@@ -11,7 +11,7 @@ import java.util.concurrent.Executor;
 /**
  * Executes a barrier graph containing exactly one system transition.
  *
- * @param <TSys> Exact system type configured by the builder.
+ * @param <TSys> Exact system type configured by the builder
  */
 public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlowGraph {
 
@@ -33,7 +33,7 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
     /**
      * Returns the system instance supplied to the builder.
      *
-     * @return The bound system. Coordinate access to its mutable state with managed execution.
+     * @return The bound system (coordinate access to its mutable state with managed execution)
      */
     @NonNull
     public TSys getSystem() {
@@ -68,11 +68,11 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
     /**
      * Creates a builder using the supplied world's ECS services.
      *
-     * @param world World supplying the manager and scheduler.
-     * @param clazz Exact type of the system instance added to the builder.
-     * @param <T>   System type.
-     * @return A new mutable builder.
-     * @throws NullPointerException If the world or class is null.
+     * @param world World supplying the manager and scheduler
+     * @param clazz Exact type of the system instance added to the builder
+     * @param <T> System type
+     * @return A new mutable builder
+     * @throws NullPointerException If the world or class is null
      */
     @NonNull
     public static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(

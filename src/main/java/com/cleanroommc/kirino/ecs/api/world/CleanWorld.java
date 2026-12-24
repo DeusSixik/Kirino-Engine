@@ -26,9 +26,9 @@ public abstract class CleanWorld {
     /**
      * Binds the services used for world updates.
      *
-     * @param entityManager Entity manager for this world.
-     * @param jobScheduler  Scheduler for the same ECS session.
-     * @throws NullPointerException If either service is null.
+     * @param entityManager Entity manager for this world
+     * @param jobScheduler Scheduler for the same ECS session
+     * @throws NullPointerException If either service is null
      */
     public CleanWorld(@NonNull EntityManager entityManager, @NonNull JobScheduler jobScheduler) {
         this.entityManager = Preconditions.checkNotNull(entityManager);
@@ -45,10 +45,10 @@ public abstract class CleanWorld {
     /**
      * Creates a single-system builder bound to this world's ECS services.
      *
-     * @param type Exact type of the system instance added to the builder.
-     * @param <T>  System type.
-     * @return A new mutable builder.
-     * @throws NullPointerException If the type is null.
+     * @param type Exact type of the system instance added to the builder
+     * @param <T> System type
+     * @return A new mutable builder
+     * @throws NullPointerException If the type is null
      */
     @NonNull
     public final <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(@NonNull Class<T> type) {
