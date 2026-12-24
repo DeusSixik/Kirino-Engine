@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FieldDefTest {
 
     @Test
-    void hashCodeAllScalarTypesMatchesPreviousFormula() {
+    void testScalarHashCode() {
         for (ScalarType type : ScalarType.values()) {
             FieldDef field = new FieldDef(type);
             assertEquals(Objects.hash(FieldKind.SCALAR, type, null), field.hashCode());
@@ -20,7 +20,7 @@ class FieldDefTest {
     }
 
     @Test
-    void hashCodeStructNamesMatchesPreviousFormulaIncludingOverflow() {
+    void testStructHashCodeOverflow() {
         for (String name : new String[]{"", "AABB", "BlockInfo", "Aa", "BB", "кириллица", "x".repeat(4096)}) {
             FieldDef field = new FieldDef(name);
             assertEquals(Objects.hash(FieldKind.STRUCT, null, name), field.hashCode());
@@ -29,7 +29,7 @@ class FieldDefTest {
     }
 
     @Test
-    void equalsSameDescriptionPreservesReferenceEquality() {
+    void testReferenceEquality() {
         FieldDef first = new FieldDef("AABB");
         FieldDef second = new FieldDef("AABB");
         assertEquals(first, first);
@@ -43,7 +43,7 @@ class FieldDefTest {
     }
 
     @Test
-    void constructorsNullArgumentsRemainRejected() {
+    void testRejectsNullArguments() {
         assertThrows(NullPointerException.class, () -> new FieldDef((ScalarType) null));
         assertThrows(NullPointerException.class, () -> new FieldDef((String) null));
     }

@@ -10,8 +10,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HeapArrayArchetypePoolCapacityTest {
 
+    private static CleanComponent[] payload(int value) {
+        Value component = new Value();
+        component.value = value;
+        return new CleanComponent[]{component};
+    }
+
+    private static ComponentRegistry registry() {
+        FieldRegistry fields = new FieldRegistry(new StructRegistry());
+        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
+        fields.lock();
+        ComponentRegistry registry = new ComponentRegistry(fields);
+        registry.registerComponent("value", Value.class, new MemberLayout("value"), "int");
+        registry.lock();
+        return registry;
+    }
+
+    public static class Value implements CleanComponent {
+
+        public int value;
+    }
+
     @Test
-    void growthZeroInitialCapacityPreservesRowsWithLogarithmicResizeCount() {
+    void testGeometricGrowthFromZero() {
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
         int resizes = 0;
@@ -35,7 +56,7 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void removalAndCompactionOnlyExplicitMaintenanceShrinksAndKeepsHeadroom() {
+    void testTrimRequiresMaintenance() {
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 8);
         for (int i = 0; i < 128; i++) {
             pool.addEntity(i, payload(i));
@@ -67,7 +88,7 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void compactionFragmentedRowsPreservesHighestLiveRowAndReusesHoles() {
+    void testTrimPreservesSparseRows() {
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         PrimitiveArray column = pool.getArray(Value.class, "value");
         for (int i = 0; i < 128; i++) {
@@ -95,7 +116,7 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void compactionActiveExecutionRejectsUntilAllGuardsAreReleased() {
+    void testActiveExecutionBlocksTrim() {
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 0);
         for (int i = 0; i < 32; i++) {
             pool.addEntity(i, payload(i));
@@ -118,7 +139,7 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void managerDeleteAndRefillInOneFlushTrimsOnlyAfterFinalRowCount() {
+    void testFlushTrimsAfterRefill() {
         ComponentRegistry registry = registry();
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 8);
         EntityManager entities = new EntityManager(registry, components -> pool);
@@ -156,7 +177,7 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void managerMigrationOutOfPoolShrinksSourceAfterAllTransfers() {
+    void testMigrationShrinksSource() {
         ComponentRegistry registry = registry();
         HeapArrayArchetypePool source = new HeapArrayArchetypePool(registry, List.of(Value.class), 0);
         EntityManager entities = new EntityManager(registry, components ->
@@ -189,31 +210,10 @@ class HeapArrayArchetypePoolCapacityTest {
     }
 
     @Test
-    void constructorInvalidCapacityRejectsWithoutAllocatingColumns() {
+    void testRejectsInvalidCapacity() {
         ComponentRegistry registry = registry();
         assertThrows(IllegalArgumentException.class, () -> new HeapArrayArchetypePool(registry, List.of(Value.class), -1));
         assertThrows(IllegalArgumentException.class,
                 () -> new HeapArrayArchetypePool(registry, List.of(), PoolCapacity.MAX_CAPACITY + 1));
-    }
-
-    private static CleanComponent[] payload(int value) {
-        Value component = new Value();
-        component.value = value;
-        return new CleanComponent[]{component};
-    }
-
-    private static ComponentRegistry registry() {
-        FieldRegistry fields = new FieldRegistry(new StructRegistry());
-        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
-        fields.lock();
-        ComponentRegistry registry = new ComponentRegistry(fields);
-        registry.registerComponent("value", Value.class, new MemberLayout("value"), "int");
-        registry.lock();
-        return registry;
-    }
-
-    public static class Value implements CleanComponent {
-
-        public int value;
     }
 }

@@ -38,103 +38,6 @@ public class RuntimeApiTest {
 
     @TempDir Path home;
 
-    @Test
-    void runtimeFromExternalPackageRegistersCreatesRunsReadsAndDestroys() throws Exception {
-        CleanECSRuntime runtime = runtime(home);
-        AtomicInteger createdValue = new AtomicInteger();
-        AtomicInteger destroyedValue = new AtomicInteger();
-        Value input = new Value();
-        input.value = 7;
-        var handle = runtime.entityManager.createEntity(
-                context -> destroyedValue.set(context.getComponent(Value.class).value),
-                context -> createdValue.set(context.getComponent(Value.class).value), input);
-        assertTrue(handle.valid());
-        assertFalse(handle.isAlive());
-        assertTrue(handle.contains(Value.class));
-        runtime.entityManager.flush();
-        assertEquals(7, createdValue.get());
-        runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, Runnable::run)
-                .future().join();
-        Value copy = handle.readComponent(Value.class).orElseThrow();
-        assertEquals(8, copy.value);
-        copy.value = 99;
-        assertEquals(8, handle.readComponent(Value.class).orElseThrow().value);
-        assertTrue(handle.tryDestroy());
-        runtime.entityManager.flush();
-        assertFalse(handle.valid());
-        assertEquals(8, destroyedValue.get());
-    }
-
-    @Test
-    void handlesFromDifferentRuntimesKeepIdentityAndIndependentState() throws Exception {
-        CleanECSRuntime first = runtime(home);
-        CleanECSRuntime second = runtime(home);
-        var firstEntity = first.entityManager.createEntity(new Value());
-        var secondEntity = second.entityManager.createEntity(new Value());
-        first.entityManager.flush();
-        second.entityManager.flush();
-        assertNotEquals(firstEntity, secondEntity);
-        assertEquals(firstEntity, firstEntity);
-        assertTrue(firstEntity.tryDestroy());
-        first.entityManager.flush();
-        assertFalse(firstEntity.valid());
-        assertTrue(secondEntity.isAlive());
-        assertTrue(secondEntity.contains(Value.class));
-    }
-
-    @Test
-    void schedulerForeignManagerImplementationIsRejectedBeforeInvokingIt() throws Exception {
-        CleanECSRuntime runtime = runtime(home);
-        var foreign = (com.cleanroommc.kirino.ecs.api.EntityManager) java.lang.reflect.Proxy.newProxyInstance(
-                RuntimeApiTest.class.getClassLoader(), new Class<?>[]{com.cleanroommc.kirino.ecs.api.EntityManager.class},
-                (proxy, method, arguments) -> {
-                    throw new AssertionError("Foreign manager invoked.");
-                });
-        assertThrows(IllegalArgumentException.class,
-                () -> runtime.jobScheduler.executeParallelJob(foreign, IncrementJob.class, null, Runnable::run));
-        runtime.entityManager.flush();
-    }
-
-    @Test
-    void schedulerNullArgumentsAreRejectedEvenForAnEmptyQueryResult() throws Exception {
-        try (CleanECSRuntime runtime = runtime(home)) {
-            assertThrows(NullPointerException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(null, IncrementJob.class, null, Runnable::run));
-            assertThrows(NullPointerException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, null, null, Runnable::run));
-            assertThrows(NullPointerException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, null));
-            assertThrows(NullPointerException.class, () -> new JobScheduler.ExecutionHandle(null, 1, false));
-
-            runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, Runnable::run)
-                    .future().join();
-            runtime.entityManager.flush();
-        }
-    }
-
-    @Test
-    void worldAndFlowNullServicesAreRejectedAtConstruction() throws Exception {
-        try (CleanECSRuntime runtime = runtime(home)) {
-            assertThrows(NullPointerException.class, () -> new TestWorld(null, runtime.jobScheduler));
-            assertThrows(NullPointerException.class, () -> new TestWorld(runtime.entityManager, null));
-            assertThrows(NullPointerException.class,
-                    () -> CleanSystem.newSingleFlowBuilder(null, runtime.jobScheduler, CleanSystem.class));
-            assertThrows(NullPointerException.class,
-                    () -> CleanSystem.newSingleFlowBuilder(runtime.entityManager, null, CleanSystem.class));
-        }
-    }
-
-    private static final class TestWorld extends CleanWorld {
-
-        private TestWorld(com.cleanroommc.kirino.ecs.api.EntityManager entityManager, JobScheduler jobScheduler) {
-            super(entityManager, jobScheduler);
-        }
-
-        @Override
-        public void update() {
-        }
-    }
-
     @SafeVarargs
     public static CleanECSRuntime runtime(Path home, Class<? extends ParallelJob>... extraJobs) throws Exception {
         return runtimeWithRegistration(home, new Registration(extraJobs));
@@ -160,6 +63,17 @@ public class RuntimeApiTest {
             return CleanECSRuntime.create(events, LogManager.getLogger(RuntimeApiTest.class));
         } finally {
             events.unregister(registration);
+        }
+    }
+
+    private static final class TestWorld extends CleanWorld {
+
+        private TestWorld(com.cleanroommc.kirino.ecs.api.EntityManager entityManager, JobScheduler jobScheduler) {
+            super(entityManager, jobScheduler);
+        }
+
+        @Override
+        public void update() {
         }
     }
 
@@ -208,6 +122,92 @@ public class RuntimeApiTest {
         @Override
         public int estimateWorkload(int index) {
             return 1;
+        }
+    }
+
+    @Test
+    void testEntityLifecycleThroughApi() throws Exception {
+        CleanECSRuntime runtime = runtime(home);
+        AtomicInteger createdValue = new AtomicInteger();
+        AtomicInteger destroyedValue = new AtomicInteger();
+        Value input = new Value();
+        input.value = 7;
+        var handle = runtime.entityManager.createEntity(
+                context -> destroyedValue.set(context.getComponent(Value.class).value),
+                context -> createdValue.set(context.getComponent(Value.class).value), input);
+        assertTrue(handle.valid());
+        assertFalse(handle.isAlive());
+        assertTrue(handle.contains(Value.class));
+        runtime.entityManager.flush();
+        assertEquals(7, createdValue.get());
+        runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, Runnable::run)
+                .future().join();
+        Value copy = handle.readComponent(Value.class).orElseThrow();
+        assertEquals(8, copy.value);
+        copy.value = 99;
+        assertEquals(8, handle.readComponent(Value.class).orElseThrow().value);
+        assertTrue(handle.tryDestroy());
+        runtime.entityManager.flush();
+        assertFalse(handle.valid());
+        assertEquals(8, destroyedValue.get());
+    }
+
+    @Test
+    void testHandlesStayRuntimeSpecific() throws Exception {
+        CleanECSRuntime first = runtime(home);
+        CleanECSRuntime second = runtime(home);
+        var firstEntity = first.entityManager.createEntity(new Value());
+        var secondEntity = second.entityManager.createEntity(new Value());
+        first.entityManager.flush();
+        second.entityManager.flush();
+        assertNotEquals(firstEntity, secondEntity);
+        assertEquals(firstEntity, firstEntity);
+        assertTrue(firstEntity.tryDestroy());
+        first.entityManager.flush();
+        assertFalse(firstEntity.valid());
+        assertTrue(secondEntity.isAlive());
+        assertTrue(secondEntity.contains(Value.class));
+    }
+
+    @Test
+    void testSchedulerRejectsForeignManager() throws Exception {
+        CleanECSRuntime runtime = runtime(home);
+        var foreign = (com.cleanroommc.kirino.ecs.api.EntityManager) java.lang.reflect.Proxy.newProxyInstance(
+                RuntimeApiTest.class.getClassLoader(), new Class<?>[]{com.cleanroommc.kirino.ecs.api.EntityManager.class},
+                (proxy, method, arguments) -> {
+                    throw new AssertionError("Foreign manager invoked.");
+                });
+        assertThrows(IllegalArgumentException.class,
+                () -> runtime.jobScheduler.executeParallelJob(foreign, IncrementJob.class, null, Runnable::run));
+        runtime.entityManager.flush();
+    }
+
+    @Test
+    void testSchedulerRejectsNullInputs() throws Exception {
+        try (CleanECSRuntime runtime = runtime(home)) {
+            assertThrows(NullPointerException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(null, IncrementJob.class, null, Runnable::run));
+            assertThrows(NullPointerException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, null, null, Runnable::run));
+            assertThrows(NullPointerException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, null));
+            assertThrows(NullPointerException.class, () -> new JobScheduler.ExecutionHandle(null, 1, false));
+
+            runtime.jobScheduler.executeParallelJob(runtime.entityManager, IncrementJob.class, null, Runnable::run)
+                    .future().join();
+            runtime.entityManager.flush();
+        }
+    }
+
+    @Test
+    void testWorldAndFlowRejectNullServices() throws Exception {
+        try (CleanECSRuntime runtime = runtime(home)) {
+            assertThrows(NullPointerException.class, () -> new TestWorld(null, runtime.jobScheduler));
+            assertThrows(NullPointerException.class, () -> new TestWorld(runtime.entityManager, null));
+            assertThrows(NullPointerException.class,
+                    () -> CleanSystem.newSingleFlowBuilder(null, runtime.jobScheduler, CleanSystem.class));
+            assertThrows(NullPointerException.class,
+                    () -> CleanSystem.newSingleFlowBuilder(runtime.entityManager, null, CleanSystem.class));
         }
     }
 }

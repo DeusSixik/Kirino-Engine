@@ -15,7 +15,7 @@ class RuntimeSessionApiTest {
     @TempDir Path home;
 
     @Test
-    void sessionHasSameRegistrationsButResetDoesNotAffectParentOrSibling() throws Exception {
+    void testSessionResetStaysIsolated() throws Exception {
         CleanECSRuntime parent = RuntimeApiTest.runtime(home);
         CleanECSRuntime scene = parent.newSession();
         CleanECSRuntime sibling = parent.newSession();
@@ -39,7 +39,7 @@ class RuntimeSessionApiTest {
     }
 
     @Test
-    void liveSessionOutlivesParentAndOwnsItsScheduler() throws Exception {
+    void testSessionOutlivesParent() throws Exception {
         CleanECSRuntime parent = RuntimeApiTest.runtime(home);
         CleanECSRuntime scene = parent.newSession();
         parent.close();
@@ -54,7 +54,7 @@ class RuntimeSessionApiTest {
     }
 
     @Test
-    void sessionsCanLaunchConcurrentlyAndOnlyStoppedOwnerRejectsNewSessions() throws Exception {
+    void testConcurrentSessionLaunches() throws Exception {
         CleanECSRuntime parent = RuntimeApiTest.runtime(home);
         CleanECSRuntime first = parent.newSession();
         CleanECSRuntime second = parent.newSession();

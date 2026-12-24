@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PoolRowsTest {
 
     @Test
-    void tailCollapseUnlinksMiddleAndHeadPreservesRemainingLifoOrder() {
+    void testTailCollapsePreservesLifo() {
         PoolRows rows = new PoolRows(8);
         for (int row = 0; row < 8; row++) {
             rows.occupy(rows.nextRow());
@@ -38,7 +38,7 @@ class PoolRowsTest {
     }
 
     @Test
-    void randomReuseAndTailCollapseMatchesListModelWithoutChangingLiveRows() {
+    void testRandomReuseMatchesListModel() {
         int capacity = 127;
         PoolRows rows = new PoolRows(capacity);
         boolean[] live = new boolean[capacity];

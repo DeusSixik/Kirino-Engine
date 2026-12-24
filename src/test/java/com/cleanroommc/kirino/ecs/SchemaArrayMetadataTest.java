@@ -10,8 +10,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SchemaArrayMetadataTest {
 
+    public static class Leaf {
+
+        public int value;
+    }
+
+    public static class Root {
+
+        public Leaf leaf;
+        public org.joml.Vector3f position;
+    }
+
+    public static class Empty {
+    }
+
     @Test
-    void descriptorsListAndArrayInputsPreserveTypedIndependentStorage() {
+    void testDescriptorsCopyInputs() {
         FieldDef definition = new FieldDef(ScalarType.INT);
         List<FieldDef> definitions = new ArrayList<>(List.of(definition));
         List<String> names = new ArrayList<>(List.of("value"));
@@ -47,7 +61,7 @@ class SchemaArrayMetadataTest {
     }
 
     @Test
-    void layoutNestedColumnsAndMembersExposesTypedArraysWithResolvedIdentity() {
+    void testNestedMetadataArrayIdentity() {
         StructRegistry structs = new StructRegistry();
         structs.registerStructType("leaf", Leaf.class, new MemberLayout("value"),
                 new StructDef(new FieldDef(ScalarType.INT)));
@@ -77,7 +91,7 @@ class SchemaArrayMetadataTest {
     }
 
     @Test
-    void emptyMetadataAllArraysHaveCorrectRuntimeTypeAndNoCapacityTail() {
+    void testEmptyArraysRetainTypes() {
         FieldDef[] fields = new StructDef().fields.elements();
         String[] names = new MemberLayout().fieldNames.elements();
         ComponentDesc descriptor = new ComponentDesc("empty", List.of(), List.of());
@@ -100,19 +114,5 @@ class SchemaArrayMetadataTest {
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(), 1);
         Class<?>[] components = pool.components.elements();
         assertEquals(0, components.length);
-    }
-
-    public static class Leaf {
-
-        public int value;
-    }
-
-    public static class Root {
-
-        public Leaf leaf;
-        public org.joml.Vector3f position;
-    }
-
-    public static class Empty {
     }
 }

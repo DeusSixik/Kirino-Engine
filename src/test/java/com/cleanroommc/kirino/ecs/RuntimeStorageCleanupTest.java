@@ -15,9 +15,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RuntimeStorageCleanupTest {
 
+    private static Object field(Object target, String name) throws Exception {
+        var field = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(target.getClass(), name);
+        return field.get(target);
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void terminalCleanupReleasesPayloadsCallbacksPoolsQueryAndWorkloadCaches(boolean reset) throws Exception {
+    void testCleanupReleasesStorageAndCaches(boolean reset) throws Exception {
         CleanComponent[] markers = {new QueryCacheTest.M0(), new QueryCacheTest.M1(), new QueryCacheTest.M2(),
                 new QueryCacheTest.M3(), new QueryCacheTest.M4(), new QueryCacheTest.M5(), new QueryCacheTest.M6()};
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(new StructRegistry()));
@@ -77,16 +82,11 @@ class RuntimeStorageCleanupTest {
     }
 
     @Test
-    void exhaustedEpochClosesRuntimeInsteadOfMakingOldGraphsValidAgain() throws Exception {
+    void testEpochExhaustionClosesRuntime() throws Exception {
         EntityManager manager = new EntityManager(new ComponentRegistry(new FieldRegistry(new StructRegistry())));
         var epoch = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(RuntimeLifecycle.class, "epoch");
         epoch.set(manager.lifecycle, Long.MAX_VALUE);
         assertThrows(IllegalStateException.class, () -> manager.lifecycle.finish(true));
         assertEquals(CleanECSRuntime.State.CLOSED, manager.lifecycle.state());
-    }
-
-    private static Object field(Object target, String name) throws Exception {
-        var field = ReflectionUtils.getFieldHandleByNameIncludingSuperclasses(target.getClass(), name);
-        return field.get(target);
     }
 }

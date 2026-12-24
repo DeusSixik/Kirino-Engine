@@ -11,94 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ReserveCapacityTest {
 
-    @Test
-    void poolReservationExpandsColumnsWithoutPublishingRowsOrChangingReferences() {
-        ComponentRegistry registry = registry();
-        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 4);
-        PrimitiveArray values = pool.getArray(Value.class, "value");
-        pool.reserveCapacity(1024);
-        assertEquals(1024, pool.getCurrentSize());
-        assertEquals(0, pool.getRows().limit);
-        assertSame(values, pool.getArray(Value.class, "value"));
-        assertEquals(1024, values.length());
-        assertTrue(pool.getRows().isOccupied(0) == false);
-        pool.addEntity(7, payload(713));
-        assertEquals(1, pool.getRows().limit);
-        assertEquals(713, values.getInt(0));
-        assertEquals(1024, pool.getCurrentSize());
-    }
-
-    @Test
-    void reservationIsMonotonicAndDoesNotShrinkExistingCapacity() {
-        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
-        pool.reserveCapacity(1024);
-        pool.reserveCapacity(16);
-        assertEquals(1024, pool.getCurrentSize());
-        pool.trimCapacity();
-        assertEquals(4, pool.getCurrentSize());
-    }
-
-    @Test
-    void reservationRejectsInvalidCapacityAndActiveExecutions() {
-        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
-        assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(-1));
-        assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(PoolCapacity.MAX_CAPACITY + 1));
-        pool.beginExecution();
-        assertThrows(IllegalStateException.class, () -> pool.reserveCapacity(1024));
-        pool.endExecution();
-        assertDoesNotThrow(() -> pool.reserveCapacity(1024));
-    }
-
-    @Test
-    void managerReservationCreatesExactArchetypePoolBeforeCommitAndPreservesEntities() {
-        EntityManager manager = new EntityManager(registry());
-        manager.reserveCapacity(List.of(Value.class), 1024);
-        assertEquals(1, manager.startQuery(manager.newQuery().with(Value.class)).size());
-        var handle = manager.createEntity(payload(19));
-        manager.flush();
-        ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(Value.class)).getFirst();
-        assertEquals(1024, pool.getCurrentSize());
-        assertEquals(1, pool.getRows().limit);
-        assertEquals(19, ((Value) pool.getComponent(handle.index, Value.class)).value);
-    }
-
-    @Test
-    void managerReservationRejectsDuplicateComponentsAndLifecycleStop() {
-        EntityManager manager = new EntityManager(registry());
-        assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class, Value.class), 8));
-        assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class), -1));
-        assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
-        manager.lifecycle.finish(false);
-        assertThrows(IllegalStateException.class, () -> manager.reserveCapacity(List.of(Value.class), 8));
-    }
-
-    @Test
-    void managerReservationRejectsWhileAnyExecutionIsActive() {
-        EntityManager manager = new EntityManager(registry());
-        EntityManager.ExecutionScope scope = manager.beginExecution(manager.newQuery());
-        try {
-            assertThrows(IllegalStateException.class,
-                    () -> manager.reserveCapacity(List.of(Value.class), 1024));
-            assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
-        } finally {
-            scope.close();
-        }
-
-        assertDoesNotThrow(() -> manager.reserveCapacity(List.of(Value.class), 1024));
-    }
-
-    @Test
-    void managerReservationDoesNotPublishArchetypeWhenPoolCreationFails() {
-        AtomicBoolean factoryCalled = new AtomicBoolean();
-        EntityManager manager = new EntityManager(registry(), components -> {
-            factoryCalled.set(true);
-            throw new IllegalStateException("pool factory failure");
-        });
-        assertThrows(IllegalStateException.class, () -> manager.reserveCapacity(List.of(Value.class), 1024));
-        assertTrue(factoryCalled.get());
-        assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
-    }
-
     private static CleanComponent[] payload(int value) {
         Value component = new Value();
         component.value = value;
@@ -118,5 +30,93 @@ class ReserveCapacityTest {
     public static class Value implements CleanComponent {
 
         public int value;
+    }
+
+    @Test
+    void testGrowingColumnsPreservesRows() {
+        ComponentRegistry registry = registry();
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 4);
+        PrimitiveArray values = pool.getArray(Value.class, "value");
+        pool.reserveCapacity(1024);
+        assertEquals(1024, pool.getCurrentSize());
+        assertEquals(0, pool.getRows().limit);
+        assertSame(values, pool.getArray(Value.class, "value"));
+        assertEquals(1024, values.length());
+        assertTrue(pool.getRows().isOccupied(0) == false);
+        pool.addEntity(7, payload(713));
+        assertEquals(1, pool.getRows().limit);
+        assertEquals(713, values.getInt(0));
+        assertEquals(1024, pool.getCurrentSize());
+    }
+
+    @Test
+    void testReservationNeverShrinks() {
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
+        pool.reserveCapacity(1024);
+        pool.reserveCapacity(16);
+        assertEquals(1024, pool.getCurrentSize());
+        pool.trimCapacity();
+        assertEquals(4, pool.getCurrentSize());
+    }
+
+    @Test
+    void testPoolReservationChecks() {
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
+        assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(-1));
+        assertThrows(IllegalArgumentException.class, () -> pool.reserveCapacity(PoolCapacity.MAX_CAPACITY + 1));
+        pool.beginExecution();
+        assertThrows(IllegalStateException.class, () -> pool.reserveCapacity(1024));
+        pool.endExecution();
+        assertDoesNotThrow(() -> pool.reserveCapacity(1024));
+    }
+
+    @Test
+    void testReservesBeforeFirstCommit() {
+        EntityManager manager = new EntityManager(registry());
+        manager.reserveCapacity(List.of(Value.class), 1024);
+        assertEquals(1, manager.startQuery(manager.newQuery().with(Value.class)).size());
+        var handle = manager.createEntity(payload(19));
+        manager.flush();
+        ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(Value.class)).getFirst();
+        assertEquals(1024, pool.getCurrentSize());
+        assertEquals(1, pool.getRows().limit);
+        assertEquals(19, ((Value) pool.getComponent(handle.index, Value.class)).value);
+    }
+
+    @Test
+    void testManagerReservationChecks() {
+        EntityManager manager = new EntityManager(registry());
+        assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class, Value.class), 8));
+        assertThrows(IllegalArgumentException.class, () -> manager.reserveCapacity(List.of(Value.class), -1));
+        assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
+        manager.lifecycle.finish(false);
+        assertThrows(IllegalStateException.class, () -> manager.reserveCapacity(List.of(Value.class), 8));
+    }
+
+    @Test
+    void testExecutionBlocksReservation() {
+        EntityManager manager = new EntityManager(registry());
+        EntityManager.ExecutionScope scope = manager.beginExecution(manager.newQuery());
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> manager.reserveCapacity(List.of(Value.class), 1024));
+            assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
+        } finally {
+            scope.close();
+        }
+
+        assertDoesNotThrow(() -> manager.reserveCapacity(List.of(Value.class), 1024));
+    }
+
+    @Test
+    void testFailedReservationHidesPool() {
+        AtomicBoolean factoryCalled = new AtomicBoolean();
+        EntityManager manager = new EntityManager(registry(), components -> {
+            factoryCalled.set(true);
+            throw new IllegalStateException("pool factory failure");
+        });
+        assertThrows(IllegalStateException.class, () -> manager.reserveCapacity(List.of(Value.class), 1024));
+        assertTrue(factoryCalled.get());
+        assertEquals(0, manager.startQuery(manager.newQuery().with(Value.class)).size());
     }
 }

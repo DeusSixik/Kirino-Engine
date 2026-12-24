@@ -9,8 +9,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EntityIdLookupTest {
 
+    private static HeapArrayArchetypePool pool() {
+        return new HeapArrayArchetypePool(new ComponentRegistry(new FieldRegistry(new StructRegistry())), List.of(), 8);
+    }
+
     @Test
-    void getEntityIDAllIntValuesPreservesZeroAndExtremeIds() {
+    void testZeroAndExtremeIds() {
         HeapArrayArchetypePool pool = pool();
         int[] ids = {0, -1, Integer.MIN_VALUE, Integer.MAX_VALUE, 1000};
         for (int i = 0; i < ids.length; i++) {
@@ -24,7 +28,7 @@ class EntityIdLookupTest {
     }
 
     @Test
-    void getEntityIDRemovedAndReusedRowsPreservesAbsenceAndNewId() {
+    void testReusedRowReturnsNewId() {
         HeapArrayArchetypePool pool = pool();
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
         pool.addEntity(1000, new CleanComponent[0]);
@@ -36,9 +40,5 @@ class EntityIdLookupTest {
         assertEquals(3000, pool.getEntityID(0));
         pool.removeEntity(2000);
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(1));
-    }
-
-    private static HeapArrayArchetypePool pool() {
-        return new HeapArrayArchetypePool(new ComponentRegistry(new FieldRegistry(new StructRegistry())), List.of(), 8);
     }
 }

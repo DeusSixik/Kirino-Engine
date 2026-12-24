@@ -37,152 +37,6 @@ class ExternalDataApiTest {
         };
     }
 
-    @Test
-    void explicitKeysBindRenamedAndInheritedPrivateFieldsWithoutUsingJavaNames() throws Exception {
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
-            var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            runtime.entityManager.flush();
-            Probe probe = new Probe();
-            runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class,
-                    Map.of(AMOUNT, 7, PROBE, probe, "renamedAmount", "ignored", "renamedProbe", "ignored"), Runnable::run).future().join();
-            assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
-            assertEquals(1, probe.visits.get());
-            assertEquals(7, probe.inheritedAmount);
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"missing", "wrongType", "primitiveNull"})
-    void invalidInputsFailBeforeQuerySubmissionOrStorageAccessAndLeaveRuntimeUsable(String problem) throws Exception {
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
-            var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            runtime.entityManager.flush();
-            AtomicInteger queries = new AtomicInteger();
-            AtomicInteger submissions = new AtomicInteger();
-            NamedJob.beforeQuery = queries::incrementAndGet;
-            Map<String, Object> inputs = new HashMap<>();
-            inputs.put(PROBE, new Probe());
-            inputs.put("renamedAmount", 99);
-            switch (problem) {
-                case "wrongType" -> inputs.put(AMOUNT, 7L);
-                case "primitiveNull" -> inputs.put(AMOUNT, null);
-                case "missing" -> {
-                }
-                default -> throw new AssertionError(problem);
-            }
-
-            IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs,
-                            task -> submissions.incrementAndGet()));
-            assertTrue(failure.getMessage().contains(AMOUNT));
-            assertEquals(0, queries.get());
-            assertEquals(0, submissions.get());
-            assertEquals(0, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
-            assertEquals(CleanECSRuntime.State.RUNNING, runtime.state());
-            runtime.entityManager.flush();
-        }
-    }
-
-    @Test
-    void nullableReferenceIsDifferentFromAMissingBinding() throws Exception {
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NullableJob.class)) {
-            runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            runtime.entityManager.flush();
-            Probe probe = new Probe();
-            Map<String, Object> inputs = new HashMap<>();
-            inputs.put(PROBE, probe);
-            inputs.put(TEXT, null);
-            runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run).future().join();
-            assertNull(probe.text);
-            assertEquals(1, probe.visits.get());
-            inputs.remove(TEXT);
-            assertThrows(IllegalArgumentException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
-            inputs.put(TEXT, 7);
-            assertThrows(IllegalArgumentException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
-        }
-    }
-
-    @Test
-    void captureBeforeQueryAndQueuedWorkersDoNotObserveReplacementMapEntries() throws Exception {
-        assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
-            var first = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            var second = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            runtime.entityManager.flush();
-            Probe captured = new Probe();
-            captured.workload = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
-            Probe replacement = new Probe();
-            Map<String, Object> inputs = new HashMap<>(Map.of(AMOUNT, 7, PROBE, captured));
-            NamedJob.beforeQuery = () -> {
-                inputs.put(AMOUNT, 99);
-                inputs.put(PROBE, replacement);
-            };
-            ArrayDeque<Runnable> pending = new ArrayDeque<>();
-            var execution = runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs, pending::addLast);
-            try {
-                assertTrue(execution.async());
-                assertThrows(IllegalStateException.class, runtime.entityManager::flush);
-                inputs.clear();
-            } finally {
-                while (!pending.isEmpty()) {
-                    pending.removeFirst().run();
-                }
-            }
-
-            execution.future().join();
-            assertEquals(2, captured.visits.get());
-            assertEquals(0, replacement.visits.get());
-            assertEquals(7, first.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
-            assertEquals(7, second.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
-        }
-    }
-
-    @Test
-    void explicitKeyDefinitionsSurviveParentCloseAndSessionReset() throws Exception {
-        CleanECSRuntime parent = RuntimeApiTest.runtime(home, NamedJob.class);
-        try (CleanECSRuntime session = parent.newSession()) {
-            parent.close();
-            for (int iteration = 0; iteration < 2; iteration++) {
-                var entity = session.entityManager.createEntity(new RuntimeApiTest.Value());
-                session.entityManager.flush();
-                session.jobScheduler.executeParallelJob(session.entityManager, NamedJob.class,
-                        Map.of(AMOUNT, 7, PROBE, new Probe()), Runnable::run).future().join();
-                assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
-                session.reset();
-            }
-        } finally {
-            parent.close();
-        }
-    }
-
-    @Test
-    void primitiveBindingsAcceptExactlyTheirBoxedTypesIncludingChar() throws Exception {
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
-            runtime.entityManager.createEntity(new RuntimeApiTest.Value());
-            runtime.entityManager.flush();
-            Map<String, Object> inputs = primitiveInputs();
-            Probe probe = new Probe();
-            inputs.put(PROBE, probe);
-            runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs, Runnable::run).future().join();
-            assertEquals(1, probe.visits.get());
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"b", "s", "i", "l", "f", "d", "flag", "c"})
-    void primitiveBindingsRejectNullBeforeQueryEvenWhenThereAreNoEntities(String key) throws Exception {
-        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
-            Map<String, Object> inputs = primitiveInputs();
-            inputs.put(PROBE, new Probe());
-            inputs.put(key, null);
-            assertThrows(IllegalArgumentException.class,
-                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs,
-                            task -> fail("Invalid inputs reached the executor")));
-        }
-    }
-
     private static Map<String, Object> primitiveInputs() {
         return new HashMap<>(Map.of("b", Byte.MIN_VALUE, "s", Short.MAX_VALUE, "i", Integer.MAX_VALUE,
                 "l", Long.MIN_VALUE, "f", -0.0f, "d", Double.POSITIVE_INFINITY, "flag", true, "c", '\uffff'));
@@ -290,6 +144,152 @@ class ExternalDataApiTest {
             assertTrue(flag);
             assertEquals('\uffff', c);
             probe.visits.incrementAndGet();
+        }
+    }
+
+    @Test
+    void testExplicitKeysBindInheritedFields() throws Exception {
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
+            var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            runtime.entityManager.flush();
+            Probe probe = new Probe();
+            runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class,
+                    Map.of(AMOUNT, 7, PROBE, probe, "renamedAmount", "ignored", "renamedProbe", "ignored"), Runnable::run).future().join();
+            assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
+            assertEquals(1, probe.visits.get());
+            assertEquals(7, probe.inheritedAmount);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "wrongType", "primitiveNull"})
+    void testInvalidInputsFailBeforeQuery(String problem) throws Exception {
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
+            var entity = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            runtime.entityManager.flush();
+            AtomicInteger queries = new AtomicInteger();
+            AtomicInteger submissions = new AtomicInteger();
+            NamedJob.beforeQuery = queries::incrementAndGet;
+            Map<String, Object> inputs = new HashMap<>();
+            inputs.put(PROBE, new Probe());
+            inputs.put("renamedAmount", 99);
+            switch (problem) {
+                case "wrongType" -> inputs.put(AMOUNT, 7L);
+                case "primitiveNull" -> inputs.put(AMOUNT, null);
+                case "missing" -> {
+                }
+                default -> throw new AssertionError(problem);
+            }
+
+            IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs,
+                            task -> submissions.incrementAndGet()));
+            assertTrue(failure.getMessage().contains(AMOUNT));
+            assertEquals(0, queries.get());
+            assertEquals(0, submissions.get());
+            assertEquals(0, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
+            assertEquals(CleanECSRuntime.State.RUNNING, runtime.state());
+            runtime.entityManager.flush();
+        }
+    }
+
+    @Test
+    void testNullAndMissingBindingsDiffer() throws Exception {
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NullableJob.class)) {
+            runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            runtime.entityManager.flush();
+            Probe probe = new Probe();
+            Map<String, Object> inputs = new HashMap<>();
+            inputs.put(PROBE, probe);
+            inputs.put(TEXT, null);
+            runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run).future().join();
+            assertNull(probe.text);
+            assertEquals(1, probe.visits.get());
+            inputs.remove(TEXT);
+            assertThrows(IllegalArgumentException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
+            inputs.put(TEXT, 7);
+            assertThrows(IllegalArgumentException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, NullableJob.class, inputs, Runnable::run));
+        }
+    }
+
+    @Test
+    void testBindingsCaptureValuesBeforeQuery() throws Exception {
+        assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, NamedJob.class)) {
+            var first = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            var second = runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            runtime.entityManager.flush();
+            Probe captured = new Probe();
+            captured.workload = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+            Probe replacement = new Probe();
+            Map<String, Object> inputs = new HashMap<>(Map.of(AMOUNT, 7, PROBE, captured));
+            NamedJob.beforeQuery = () -> {
+                inputs.put(AMOUNT, 99);
+                inputs.put(PROBE, replacement);
+            };
+            ArrayDeque<Runnable> pending = new ArrayDeque<>();
+            var execution = runtime.jobScheduler.executeParallelJob(runtime.entityManager, NamedJob.class, inputs, pending::addLast);
+            try {
+                assertTrue(execution.async());
+                assertThrows(IllegalStateException.class, runtime.entityManager::flush);
+                inputs.clear();
+            } finally {
+                while (!pending.isEmpty()) {
+                    pending.removeFirst().run();
+                }
+            }
+
+            execution.future().join();
+            assertEquals(2, captured.visits.get());
+            assertEquals(0, replacement.visits.get());
+            assertEquals(7, first.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
+            assertEquals(7, second.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
+        }
+    }
+
+    @Test
+    void testKeysSurviveSessionReset() throws Exception {
+        CleanECSRuntime parent = RuntimeApiTest.runtime(home, NamedJob.class);
+        try (CleanECSRuntime session = parent.newSession()) {
+            parent.close();
+            for (int iteration = 0; iteration < 2; iteration++) {
+                var entity = session.entityManager.createEntity(new RuntimeApiTest.Value());
+                session.entityManager.flush();
+                session.jobScheduler.executeParallelJob(session.entityManager, NamedJob.class,
+                        Map.of(AMOUNT, 7, PROBE, new Probe()), Runnable::run).future().join();
+                assertEquals(7, entity.readComponent(RuntimeApiTest.Value.class).orElseThrow().value);
+                session.reset();
+            }
+        } finally {
+            parent.close();
+        }
+    }
+
+    @Test
+    void testExactPrimitiveBindingTypes() throws Exception {
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
+            runtime.entityManager.createEntity(new RuntimeApiTest.Value());
+            runtime.entityManager.flush();
+            Map<String, Object> inputs = primitiveInputs();
+            Probe probe = new Probe();
+            inputs.put(PROBE, probe);
+            runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs, Runnable::run).future().join();
+            assertEquals(1, probe.visits.get());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"b", "s", "i", "l", "f", "d", "flag", "c"})
+    void testNullPrimitivesFailBeforeQuery(String key) throws Exception {
+        try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home, PrimitiveJob.class)) {
+            Map<String, Object> inputs = primitiveInputs();
+            inputs.put(PROBE, new Probe());
+            inputs.put(key, null);
+            assertThrows(IllegalArgumentException.class,
+                    () -> runtime.jobScheduler.executeParallelJob(runtime.entityManager, PrimitiveJob.class, inputs,
+                            task -> fail("Invalid inputs reached the executor")));
         }
     }
 }

@@ -17,8 +17,41 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EntityPublicAccessTest {
 
+    private static EntityManager entities() {
+        FieldRegistry fields = new FieldRegistry(new StructRegistry());
+        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
+        fields.lock();
+        ComponentRegistry components = new ComponentRegistry(fields);
+        components.registerComponent("position", Position.class, new MemberLayout("value"), "int");
+        components.registerComponent("extra", Extra.class, new MemberLayout("value"), "int");
+        components.lock();
+        return new EntityManager(components);
+    }
+
+    private static Position position(int value) {
+        Position component = new Position();
+        component.value = value;
+        return component;
+    }
+
+    private static Extra extra(int value) {
+        Extra component = new Extra();
+        component.value = value;
+        return component;
+    }
+
+    public static class Position implements CleanComponent {
+
+        public int value;
+    }
+
+    public static class Extra implements CleanComponent {
+
+        public int value;
+    }
+
     @Test
-    void containsPendingChangesUseProjectedCompositionWhileReadsUseCommittedValues() {
+    void testPendingChangesAndCommittedReads() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(7));
         assertTrue(handle.contains(Position.class));
@@ -40,7 +73,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void readComponentReturnsIndependentCopiesAndDoesNotApplyWrites() {
+    void testComponentReadsReturnCopies() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -58,7 +91,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void readComponentActiveExecutionIsRejectedWhileMetadataLookupRemainsAvailable() {
+    void testActiveExecutionBlocksReads() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -73,7 +106,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void readAndContainsDestroyedOrReusedHandleDoesNotReadReplacement() {
+    void testStaleHandlesCannotReadReusedIds() {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -93,7 +126,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void publicAccessCallbackReentryIsRejectedThroughHandle() {
+    void testRejectsCallbackReentry() {
         EntityManager entities = entities();
         CleanEntityHandle[] handle = new CleanEntityHandle[1];
         handle[0] = entities.createEntity(null, context -> {
@@ -106,7 +139,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commandsSelectedEntitiesApplyOrderedChangesAndRejectOtherPools() {
+    void testCommandsRespectPoolSelection() {
         EntityManager entities = entities();
         CleanEntityHandle selected = entities.createEntity(position(5));
         CleanEntityHandle excluded = entities.createEntity(extra(7));
@@ -137,7 +170,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commandsDeferredCreateKeepsOwnershipAndCallbackOrder() {
+    void testDeferredCreateCallbackOrder() {
         EntityManager entities = entities();
         List<Integer> events = new java.util.ArrayList<>();
         com.cleanroommc.kirino.ecs.api.CleanEntityHandle created;
@@ -163,7 +196,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commandsConcurrentDestroyAcceptsOnlyOnce() throws Exception {
+    void testConcurrentDestroyCommands() throws Exception {
         EntityManager entities = entities();
         CleanEntityHandle handle = entities.createEntity(position(3));
         entities.flush();
@@ -191,7 +224,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void commandsClosedExecutionRejectsEveryOperationAfterSlotReuse() {
+    void testClosedCommandsRejectReuse() {
         EntityManager entities = entities();
         CleanEntityHandle first = entities.createEntity(position(3));
         entities.flush();
@@ -214,7 +247,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void jobCommandApiDoesNotExposeManagerOrStorageOperations() throws Exception {
+    void testJobCommandsHideStorage() throws Exception {
         assertEquals(EntityCommands.class,
                 ParallelJob.class.getMethod("execute", EntityCommands.class, int.class, int.class, int.class).getParameterTypes()[0]);
         assertThrows(NoSuchMethodException.class, () -> EntityCommands.class.getMethod("flush"));
@@ -223,7 +256,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void executionApiQueryScopeAndPoolAccessAreNotPublicOrProtected() throws Exception {
+    void testExecutionInternalsStayHidden() throws Exception {
         assertThrows(NoSuchMethodException.class, () -> EntityManager.class.getMethod("startQuery", EntityQuery.class));
         assertThrows(NoSuchMethodException.class, () -> EntityManager.class.getMethod("beginExecution", EntityQuery.class));
         for (String name : List.of("startQuery", "beginExecution")) {
@@ -240,7 +273,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void callbackApiOnlyExposesTypedComponentCopiesAndPrimitiveFieldValues() throws Exception {
+    void testCallbackAccessLimits() throws Exception {
         for (Class<?> context : List.of(EntityCreateContext.class, EntityDestroyContext.class)) {
             assertTrue(context.isInterface());
             assertEquals(0, context.getConstructors().length);
@@ -257,7 +290,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void callbacksTypedAccessValidatesArgumentsAndExpiresAfterReturn() {
+    void testCallbackAccessExpires() {
         EntityManager entities = entities();
         Position payload = position(5);
         EntityCreateContext[] creating = new EntityCreateContext[1];
@@ -290,7 +323,7 @@ class EntityPublicAccessTest {
     }
 
     @Test
-    void callbacksFailureClearsCreateAndDestroyContexts() {
+    void testFailureClearsCallbackContexts() {
         EntityManager creatingEntities = entities();
         EntityCreateContext[] creating = new EntityCreateContext[1];
         RuntimeException createFailure = new IllegalStateException("create failed");
@@ -312,38 +345,5 @@ class EntityPublicAccessTest {
         assertTrue(handle.tryDestroy());
         assertSame(destroyFailure, assertThrows(IllegalStateException.class, destroyingEntities::flush));
         assertThrows(IllegalStateException.class, () -> destroying[0].getComponent(Position.class));
-    }
-
-    private static EntityManager entities() {
-        FieldRegistry fields = new FieldRegistry(new StructRegistry());
-        fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
-        fields.lock();
-        ComponentRegistry components = new ComponentRegistry(fields);
-        components.registerComponent("position", Position.class, new MemberLayout("value"), "int");
-        components.registerComponent("extra", Extra.class, new MemberLayout("value"), "int");
-        components.lock();
-        return new EntityManager(components);
-    }
-
-    private static Position position(int value) {
-        Position component = new Position();
-        component.value = value;
-        return component;
-    }
-
-    private static Extra extra(int value) {
-        Extra component = new Extra();
-        component.value = value;
-        return component;
-    }
-
-    public static class Position implements CleanComponent {
-
-        public int value;
-    }
-
-    public static class Extra implements CleanComponent {
-
-        public int value;
     }
 }

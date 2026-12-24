@@ -67,8 +67,53 @@ class RendererExternalBindingTest {
         return components;
     }
 
+    private static MeshletComponent meshlet(int id, int count, ByteBuffer expected) throws ReflectiveOperationException {
+        MeshletComponent value = new MeshletComponent();
+        value.meshletId = id;
+        value.blockCount = count;
+        value.normal.set(1.25f, -2.5f, 0.75f);
+        value.chunkPosX = -7;
+        value.chunkPosY = 11;
+        value.chunkPosZ = 37;
+        expected.position(id * MESHLET_STRIDE_BYTES);
+        expected.putFloat(1.25f).putFloat(-2.5f).putFloat(0.75f).putFloat(0);
+        expected.putInt(-7).putInt(11).putInt(37).putInt(count);
+        int word = id * 1000;
+        for (int i = 0; i < 32; i++) {
+            var block = value.getBlock(i);
+            for (String face : List.of("xPlus", "xMinus", "yPlus", "yMinus", "zPlus", "zMinus")) {
+                for (int vertex = 0; vertex < 4; vertex++) {
+                    BlockInfo.class.getField(face + "FaceTexCoord" + vertex).setInt(block.blockInfo, ++word);
+                    expected.putInt(word);
+                }
+            }
+
+            block.positionAndFaceMask = ++word;
+            expected.putInt(word).putInt(0).putInt(0).putInt(0);
+        }
+
+        assertEquals((id + 1) * MESHLET_STRIDE_BYTES, expected.position());
+        return value;
+    }
+
+    private static <T extends CleanSystem> void execute(CleanWorld world, Class<T> type, CleanSystem system) {
+        SingleFlow.newBuilder(world, type)
+                .addTransition(type.cast(system), SingleFlow.START_NODE, SingleFlow.END_NODE).build().execute();
+    }
+
+    private static final class MethodHolder {
+
+        static final MethodHandle DATA = Preconditions.checkNotNull(
+                ReflectionUtils.getFieldGetter(ChunkMeshletGenSystem.class, "externalData", Map.class));
+
+        @SuppressWarnings("unchecked")
+        static Map<String, Object> data(ChunkMeshletGenSystem system) throws Throwable {
+            return (Map<String, Object>) DATA.invokeExact(system);
+        }
+    }
+
     @Test
-    void meshletWriterPreservesEverySlotWordAcrossPackedGroupsAndSkipsInvalidIds(@TempDir Path home) throws Exception {
+    void testPackedMeshletSlotWrites(@TempDir Path home) throws Exception {
         RendererTestSupport.initializeConfig(home);
         ComponentRegistry components = rendererComponents();
         SchemaLayout layout = components.getLayout(MeshletComponent.class);
@@ -113,37 +158,8 @@ class RendererExternalBindingTest {
         assertEquals(-1, expected.rewind().mismatch(output));
     }
 
-    private static MeshletComponent meshlet(int id, int count, ByteBuffer expected) throws ReflectiveOperationException {
-        MeshletComponent value = new MeshletComponent();
-        value.meshletId = id;
-        value.blockCount = count;
-        value.normal.set(1.25f, -2.5f, 0.75f);
-        value.chunkPosX = -7;
-        value.chunkPosY = 11;
-        value.chunkPosZ = 37;
-        expected.position(id * MESHLET_STRIDE_BYTES);
-        expected.putFloat(1.25f).putFloat(-2.5f).putFloat(0.75f).putFloat(0);
-        expected.putInt(-7).putInt(11).putInt(37).putInt(count);
-        int word = id * 1000;
-        for (int i = 0; i < 32; i++) {
-            var block = value.getBlock(i);
-            for (String face : List.of("xPlus", "xMinus", "yPlus", "yMinus", "zPlus", "zMinus")) {
-                for (int vertex = 0; vertex < 4; vertex++) {
-                    BlockInfo.class.getField(face + "FaceTexCoord" + vertex).setInt(block.blockInfo, ++word);
-                    expected.putInt(word);
-                }
-            }
-
-            block.positionAndFaceMask = ++word;
-            expected.putInt(word).putInt(0).putInt(0).putInt(0);
-        }
-
-        assertEquals((id + 1) * MESHLET_STRIDE_BYTES, expected.position());
-        return value;
-    }
-
     @Test
-    void rendererProducersAndAllFiveJobsUseMatchingExplicitKeysBeforeAnyEntitiesExist() throws Throwable {
+    void testRendererJobKeysMatchProducers() throws Throwable {
         ComponentRegistry components = rendererComponents();
         JobRegistry registry = new JobRegistry(components);
         List<Class<? extends ParallelJob>> jobs = List.of(ChunkMeshletGenJob.class, ChunkPrioritizationJob.class,
@@ -186,21 +202,5 @@ class RendererExternalBindingTest {
         assertFalse(generationData.containsKey(RenderJobDataKeys.CHUNK_PROVIDER));
         assertTrue(((Map<?, ?>) generationData.get(RenderJobDataKeys.TEMP_BUFFERS)).isEmpty());
         entities.flush();
-    }
-
-    private static <T extends CleanSystem> void execute(CleanWorld world, Class<T> type, CleanSystem system) {
-        SingleFlow.newBuilder(world, type)
-                .addTransition(type.cast(system), SingleFlow.START_NODE, SingleFlow.END_NODE).build().execute();
-    }
-
-    private static final class MethodHolder {
-
-        static final MethodHandle DATA = Preconditions.checkNotNull(
-                ReflectionUtils.getFieldGetter(ChunkMeshletGenSystem.class, "externalData", Map.class));
-
-        @SuppressWarnings("unchecked")
-        static Map<String, Object> data(ChunkMeshletGenSystem system) throws Throwable {
-            return (Map<String, Object>) DATA.invokeExact(system);
-        }
     }
 }

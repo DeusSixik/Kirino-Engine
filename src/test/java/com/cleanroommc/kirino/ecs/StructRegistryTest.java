@@ -7,170 +7,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StructRegistryTest {
 
-    @Test
-    void registrationBothIndexesResolveSameMetadata() {
-        StructRegistry registry = new StructRegistry();
-        MemberLayout layout = new MemberLayout("value");
-        StructDef definition = new StructDef(new FieldDef(ScalarType.INT));
-        registry.registerStructType("leaf", Leaf.class, layout, definition);
-
-        assertTrue(registry.structTypeExists("leaf"));
-        assertTrue(registry.structTypeExists(Leaf.class));
-        assertEquals("leaf", registry.getStructTypeName(Leaf.class));
-        assertSame(Leaf.class, registry.getStructClass("leaf"));
-        assertSame(layout, registry.getClassMemberLayout("leaf"));
-        assertSame(definition, registry.getStructDef("leaf"));
-        StructRegistry.Data data = registry.getStructDataMap().get("leaf");
-        assertEquals("leaf", data.getName());
-        assertSame(Leaf.class, data.getStructClass());
-        assertSame(layout, data.getMemberLayout());
-        assertSame(definition, data.getStructDef());
-    }
-
-    @Test
-    void registrationDuplicateNameOrClassLeavesIndexesUnchanged() {
-        StructRegistry registry = new StructRegistry();
-        registry.registerStructType("leaf", Leaf.class, new MemberLayout(), new StructDef());
-        assertThrows(IllegalStateException.class,
-                () -> registry.registerStructType("leaf", Root.class, new MemberLayout(), new StructDef()));
-        assertThrows(IllegalArgumentException.class,
-                () -> registry.registerStructType("alias", Leaf.class, new MemberLayout(), new StructDef()));
-        assertEquals(1, registry.getStructDataMap().size());
-        assertFalse(registry.structTypeExists("alias"));
-        assertFalse(registry.structTypeExists(Root.class));
-        assertEquals("leaf", registry.getStructTypeName(Leaf.class));
-        assertSame(Leaf.class, registry.getStructClass("leaf"));
-        registry.registerStructType("alias", Root.class, new MemberLayout(), new StructDef());
-        assertEquals("alias", registry.getStructTypeName(Root.class));
-    }
-
-    @Test
-    void lookupsMissingTypePreserveNullAndExceptionBehavior() {
-        StructRegistry registry = new StructRegistry();
-        assertFalse(registry.structTypeExists("missing"));
-        assertFalse(registry.structTypeExists(Leaf.class));
-        assertNull(registry.getStructClass("missing"));
-        assertNull(registry.getStructTypeName(Leaf.class));
-        assertNull(registry.getStructDef("missing"));
-        assertNull(registry.getClassMemberLayout("missing"));
-        assertNull(registry.newStruct("missing"));
-        assertThrows(IllegalArgumentException.class, () -> registry.flattenedUnitCount("missing"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("missing", "value"));
-        assertThrows(IllegalArgumentException.class, () -> registry.flattenStruct(new Leaf()));
-    }
-
-    @Test
-    void registrationNullArgumentsLeaveBothIndexesEmpty() {
-        StructRegistry registry = new StructRegistry();
-        assertThrows(NullPointerException.class,
-                () -> registry.registerStructType(null, Leaf.class, new MemberLayout(), new StructDef()));
-        assertThrows(NullPointerException.class,
-                () -> registry.registerStructType("leaf", null, new MemberLayout(), new StructDef()));
-        assertThrows(NullPointerException.class,
-                () -> registry.registerStructType("leaf", Leaf.class, null, new StructDef()));
-        assertThrows(NullPointerException.class,
-                () -> registry.registerStructType("leaf", Leaf.class, new MemberLayout(), null));
-        assertTrue(registry.getStructDataMap().isEmpty());
-        assertFalse(registry.structTypeExists(Leaf.class));
-    }
-
-    @Test
-    void lookupsNullArgumentsRemainRejected() {
-        StructRegistry registry = new StructRegistry();
-        assertThrows(NullPointerException.class, () -> registry.structTypeExists((String) null));
-        assertThrows(NullPointerException.class, () -> registry.structTypeExists((Class<?>) null));
-        assertThrows(NullPointerException.class, () -> registry.getStructTypeName(null));
-        assertThrows(NullPointerException.class, () -> registry.getStructClass(null));
-        assertThrows(NullPointerException.class, () -> registry.getStructDef(null));
-        assertThrows(NullPointerException.class, () -> registry.getClassMemberLayout(null));
-        assertThrows(NullPointerException.class, () -> registry.flattenedUnitCount(null));
-        assertThrows(NullPointerException.class, () -> registry.flattenStruct(null));
-        assertThrows(NullPointerException.class, () -> registry.newStruct("missing", (Object[]) null));
-        assertThrows(NullPointerException.class, () -> registry.newStruct("missing", new Object[]{null}));
-    }
-
-    @Test
-    void lockPreparesCountsAndProhibitsRegistration() {
-        StructRegistry registry = nestedRegistry();
-        registry.lock();
-        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
-        assertEquals(5, registry.flattenedUnitCount("root"));
-        assertEquals(5, registry.flattenedUnitCount("root"));
-        assertThrows(IllegalStateException.class, registry::lock);
-        assertThrows(IllegalStateException.class,
-                () -> registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef()));
-        assertFalse(registry.structTypeExists(Empty.class));
-    }
-
-    @Test
-    void flattenedUnitCountEmptyAndNestedStructsCacheZeroAndNestedCounts() {
-        StructRegistry registry = nestedRegistry();
-        registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
-        assertEquals(-1, registry.getStructDataMap().get("empty").getUnit());
-        assertEquals(0, registry.flattenedUnitCount("empty"));
-        assertEquals(0, registry.flattenedUnitCount("empty"));
-        assertEquals(0, registry.getStructDataMap().get("empty").getUnit());
-        assertEquals(5, registry.flattenedUnitCount("root"));
-        assertEquals(1, registry.getStructDataMap().get("leaf").getUnit());
-        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
-    }
-
-    @Test
-    void getFieldOrdinalNestedAndVectorFieldsPreservesOffsetsAndValidation() {
-        StructRegistry registry = nestedRegistry();
-        assertEquals(0, registry.getFieldOrdinal("root", "id"));
-        assertEquals(1, registry.getFieldOrdinal("root", "leaf", "value"));
-        assertEquals(2, registry.getFieldOrdinal("root", "position", "x"));
-        assertEquals(4, registry.getFieldOrdinal("root", "position", "z"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "missing"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "leaf"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "id", "x"));
-    }
-
-    @Test
-    void constructionNestedStructRoundTripsBeforeAndAfterLock() {
-        StructRegistry registry = nestedRegistry();
-        Object[] values = {7, 42, 1.5f, -2.0f, 3.25f};
-        Root root = assertInstanceOf(Root.class, registry.newStruct("root", values));
-        assertEquals(7, root.id);
-        assertEquals(42, root.leaf.value);
-        assertEquals(new Vector3f(1.5f, -2.0f, 3.25f), root.position);
-        assertArrayEquals(values, registry.flattenStruct(root));
-        registry.lock();
-        assertArrayEquals(values, registry.flattenStruct(registry.newStruct("root", values)));
-    }
-
-    @Test
-    void flattenStructExistingInstanceInitializesClassIndexAndHandles() {
-        StructRegistry registry = nestedRegistry();
-        Root root = new Root();
-        root.id = 3;
-        root.leaf = new Leaf();
-        root.leaf.value = 9;
-        root.position = new Vector3f(1, 2, 3);
-        assertArrayEquals(new Object[]{3, 9, 1f, 2f, 3f}, registry.flattenStruct(root));
-    }
-
-    @Test
-    void snapshotAndCopyPreserveIdentityAndIndependentCachedCount() {
-        StructRegistry registry = nestedRegistry();
-        var snapshot = registry.getStructDataMap();
-        StructRegistry.Data data = snapshot.get("root");
-        StructRegistry.Data copy = data.copy();
-        assertNotSame(data, copy);
-        assertEquals(data.getName(), copy.getName());
-        assertSame(data.getStructClass(), copy.getStructClass());
-        assertSame(data.getStructDef(), copy.getStructDef());
-        assertSame(data.getMemberLayout(), copy.getMemberLayout());
-        registry.flattenedUnitCount("root");
-        assertEquals(5, data.getUnit());
-        assertEquals(-1, copy.getUnit());
-        registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
-        assertFalse(snapshot.containsKey("empty"));
-        assertThrows(UnsupportedOperationException.class, () -> snapshot.remove("root"));
-    }
-
     private static StructRegistry nestedRegistry() {
         StructRegistry registry = new StructRegistry();
         registry.registerStructType("leaf", Leaf.class, new MemberLayout("value"),
@@ -193,5 +29,169 @@ class StructRegistryTest {
         public int id;
         public Leaf leaf;
         public Vector3f position;
+    }
+
+    @Test
+    void testNameAndClassShareMetadata() {
+        StructRegistry registry = new StructRegistry();
+        MemberLayout layout = new MemberLayout("value");
+        StructDef definition = new StructDef(new FieldDef(ScalarType.INT));
+        registry.registerStructType("leaf", Leaf.class, layout, definition);
+
+        assertTrue(registry.structTypeExists("leaf"));
+        assertTrue(registry.structTypeExists(Leaf.class));
+        assertEquals("leaf", registry.getStructTypeName(Leaf.class));
+        assertSame(Leaf.class, registry.getStructClass("leaf"));
+        assertSame(layout, registry.getClassMemberLayout("leaf"));
+        assertSame(definition, registry.getStructDef("leaf"));
+        StructRegistry.Data data = registry.getStructDataMap().get("leaf");
+        assertEquals("leaf", data.getName());
+        assertSame(Leaf.class, data.getStructClass());
+        assertSame(layout, data.getMemberLayout());
+        assertSame(definition, data.getStructDef());
+    }
+
+    @Test
+    void testDuplicatesPreserveIndexes() {
+        StructRegistry registry = new StructRegistry();
+        registry.registerStructType("leaf", Leaf.class, new MemberLayout(), new StructDef());
+        assertThrows(IllegalStateException.class,
+                () -> registry.registerStructType("leaf", Root.class, new MemberLayout(), new StructDef()));
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.registerStructType("alias", Leaf.class, new MemberLayout(), new StructDef()));
+        assertEquals(1, registry.getStructDataMap().size());
+        assertFalse(registry.structTypeExists("alias"));
+        assertFalse(registry.structTypeExists(Root.class));
+        assertEquals("leaf", registry.getStructTypeName(Leaf.class));
+        assertSame(Leaf.class, registry.getStructClass("leaf"));
+        registry.registerStructType("alias", Root.class, new MemberLayout(), new StructDef());
+        assertEquals("alias", registry.getStructTypeName(Root.class));
+    }
+
+    @Test
+    void testMissingTypeLookups() {
+        StructRegistry registry = new StructRegistry();
+        assertFalse(registry.structTypeExists("missing"));
+        assertFalse(registry.structTypeExists(Leaf.class));
+        assertNull(registry.getStructClass("missing"));
+        assertNull(registry.getStructTypeName(Leaf.class));
+        assertNull(registry.getStructDef("missing"));
+        assertNull(registry.getClassMemberLayout("missing"));
+        assertNull(registry.newStruct("missing"));
+        assertThrows(IllegalArgumentException.class, () -> registry.flattenedUnitCount("missing"));
+        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("missing", "value"));
+        assertThrows(IllegalArgumentException.class, () -> registry.flattenStruct(new Leaf()));
+    }
+
+    @Test
+    void testRejectsNullRegistration() {
+        StructRegistry registry = new StructRegistry();
+        assertThrows(NullPointerException.class,
+                () -> registry.registerStructType(null, Leaf.class, new MemberLayout(), new StructDef()));
+        assertThrows(NullPointerException.class,
+                () -> registry.registerStructType("leaf", null, new MemberLayout(), new StructDef()));
+        assertThrows(NullPointerException.class,
+                () -> registry.registerStructType("leaf", Leaf.class, null, new StructDef()));
+        assertThrows(NullPointerException.class,
+                () -> registry.registerStructType("leaf", Leaf.class, new MemberLayout(), null));
+        assertTrue(registry.getStructDataMap().isEmpty());
+        assertFalse(registry.structTypeExists(Leaf.class));
+    }
+
+    @Test
+    void testRejectsNullLookups() {
+        StructRegistry registry = new StructRegistry();
+        assertThrows(NullPointerException.class, () -> registry.structTypeExists((String) null));
+        assertThrows(NullPointerException.class, () -> registry.structTypeExists((Class<?>) null));
+        assertThrows(NullPointerException.class, () -> registry.getStructTypeName(null));
+        assertThrows(NullPointerException.class, () -> registry.getStructClass(null));
+        assertThrows(NullPointerException.class, () -> registry.getStructDef(null));
+        assertThrows(NullPointerException.class, () -> registry.getClassMemberLayout(null));
+        assertThrows(NullPointerException.class, () -> registry.flattenedUnitCount(null));
+        assertThrows(NullPointerException.class, () -> registry.flattenStruct(null));
+        assertThrows(NullPointerException.class, () -> registry.newStruct("missing", (Object[]) null));
+        assertThrows(NullPointerException.class, () -> registry.newStruct("missing", new Object[]{null}));
+    }
+
+    @Test
+    void testLockFreezesRegistration() {
+        StructRegistry registry = nestedRegistry();
+        registry.lock();
+        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
+        assertEquals(5, registry.flattenedUnitCount("root"));
+        assertEquals(5, registry.flattenedUnitCount("root"));
+        assertThrows(IllegalStateException.class, registry::lock);
+        assertThrows(IllegalStateException.class,
+                () -> registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef()));
+        assertFalse(registry.structTypeExists(Empty.class));
+    }
+
+    @Test
+    void testCachesFlattenedUnitCounts() {
+        StructRegistry registry = nestedRegistry();
+        registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
+        assertEquals(-1, registry.getStructDataMap().get("empty").getUnit());
+        assertEquals(0, registry.flattenedUnitCount("empty"));
+        assertEquals(0, registry.flattenedUnitCount("empty"));
+        assertEquals(0, registry.getStructDataMap().get("empty").getUnit());
+        assertEquals(5, registry.flattenedUnitCount("root"));
+        assertEquals(1, registry.getStructDataMap().get("leaf").getUnit());
+        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
+    }
+
+    @Test
+    void testNestedFieldOrdinals() {
+        StructRegistry registry = nestedRegistry();
+        assertEquals(0, registry.getFieldOrdinal("root", "id"));
+        assertEquals(1, registry.getFieldOrdinal("root", "leaf", "value"));
+        assertEquals(2, registry.getFieldOrdinal("root", "position", "x"));
+        assertEquals(4, registry.getFieldOrdinal("root", "position", "z"));
+        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root"));
+        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "missing"));
+        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "leaf"));
+        assertThrows(IllegalArgumentException.class, () -> registry.getFieldOrdinal("root", "id", "x"));
+    }
+
+    @Test
+    void testNestedRoundTripAcrossLock() {
+        StructRegistry registry = nestedRegistry();
+        Object[] values = {7, 42, 1.5f, -2.0f, 3.25f};
+        Root root = assertInstanceOf(Root.class, registry.newStruct("root", values));
+        assertEquals(7, root.id);
+        assertEquals(42, root.leaf.value);
+        assertEquals(new Vector3f(1.5f, -2.0f, 3.25f), root.position);
+        assertArrayEquals(values, registry.flattenStruct(root));
+        registry.lock();
+        assertArrayEquals(values, registry.flattenStruct(registry.newStruct("root", values)));
+    }
+
+    @Test
+    void testFlattensExistingInstance() {
+        StructRegistry registry = nestedRegistry();
+        Root root = new Root();
+        root.id = 3;
+        root.leaf = new Leaf();
+        root.leaf.value = 9;
+        root.position = new Vector3f(1, 2, 3);
+        assertArrayEquals(new Object[]{3, 9, 1f, 2f, 3f}, registry.flattenStruct(root));
+    }
+
+    @Test
+    void testCopiesCacheCountsIndependently() {
+        StructRegistry registry = nestedRegistry();
+        var snapshot = registry.getStructDataMap();
+        StructRegistry.Data data = snapshot.get("root");
+        StructRegistry.Data copy = data.copy();
+        assertNotSame(data, copy);
+        assertEquals(data.getName(), copy.getName());
+        assertSame(data.getStructClass(), copy.getStructClass());
+        assertSame(data.getStructDef(), copy.getStructDef());
+        assertSame(data.getMemberLayout(), copy.getMemberLayout());
+        registry.flattenedUnitCount("root");
+        assertEquals(5, data.getUnit());
+        assertEquals(-1, copy.getUnit());
+        registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
+        assertFalse(snapshot.containsKey("empty"));
+        assertThrows(UnsupportedOperationException.class, () -> snapshot.remove("root"));
     }
 }

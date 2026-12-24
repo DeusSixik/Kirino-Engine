@@ -7,8 +7,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CallbackFieldReadTest {
 
+    public static class Counted implements CleanComponent {
+
+        static int constructions;
+        public Integer value;
+
+        public Counted() {
+            constructions++;
+        }
+    }
+
     @Test
-    void directReadSupportsRegisteredWrapperFieldsWithoutConstructingAComponent() {
+    void testReadsBoxedFieldsWithoutCopies() {
         FieldRegistry fields = new FieldRegistry(new StructRegistry());
         fields.registerFieldType("int", int.class, new FieldDef(ScalarType.INT));
         fields.lock();
@@ -27,15 +37,5 @@ class CallbackFieldReadTest {
         entity.tryDestroy();
         manager.flush();
         assertEquals(createdBefore, Counted.constructions);
-    }
-
-    public static class Counted implements CleanComponent {
-
-        static int constructions;
-        public Integer value;
-
-        public Counted() {
-            constructions++;
-        }
     }
 }
