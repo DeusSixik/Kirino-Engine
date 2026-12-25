@@ -4,8 +4,15 @@ import com.cleanroommc.common.CleanroomEnvironment;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEvent;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.StructScanningEvent;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateContext;
 import com.cleanroommc.kirino.engine.render.usage.ecs.component.MeshletComponent;
+import com.cleanroommc.kirino.engine.render.usage.scene.callback.MeshletCreateCallback;
+import com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet.MeshletGpuRegistry;
+import com.cleanroommc.kirino.engine.resource.ResourceLayout;
+import com.cleanroommc.kirino.engine.resource.ResourceStorage;
+import com.cleanroommc.kirino.utils.ReflectionUtils;
 import net.minecraftforge.fml.relauncher.Side;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -41,6 +48,39 @@ class EntityLoadTest {
         registry.registerComponent("marker", Marker.class, new MemberLayout());
         registry.lock();
         return registry;
+    }
+
+    private static ComponentRegistry meshletRegistry() throws ClassNotFoundException {
+        StructRegistry structs = new StructRegistry();
+        FieldRegistry fields = new FieldRegistry(structs);
+        for (ScalarType scalar : ScalarType.values()) {
+            fields.registerFieldType(scalar.name().toLowerCase(Locale.ROOT), scalar.clazz, new FieldDef(scalar));
+        }
+
+        StructScanningEvent structEvent = new StructScanningEvent();
+        structEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.struct");
+        for (var plan : StructScanningHelper.scanStructClasses(structEvent, fields)) {
+            Class<?> type = Class.forName(plan.structClass());
+            structs.registerStructType(plan.structName(), type, plan.memberLayout(), plan.structDef());
+            fields.registerFieldType(plan.structName(), type, new FieldDef(plan.structName()));
+        }
+
+        structs.lock();
+        fields.lock();
+        ComponentRegistry components = new ComponentRegistry(fields);
+        ComponentScanningEvent event = new ComponentScanningEvent();
+        event.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
+        for (var plan : ComponentScanningHelper.scanComponentClasses(event, fields)) {
+            components.registerComponent(
+                    plan.componentName(),
+                    Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
+                    plan.memberLayout(),
+                    plan.fieldTypeNames());
+        }
+
+        components.registerComponent("marker", Marker.class, new MemberLayout());
+        components.lock();
+        return components;
     }
 
     private static CleanEntityHandle[] populate(EntityManager entities, int count) {
@@ -128,6 +168,40 @@ class EntityLoadTest {
     }
 
     public static class Marker implements CleanComponent {
+    }
+
+    @Test
+    void testMeshletOverrides() throws Throwable {
+        ComponentRegistry registry = meshletRegistry();
+        ResourceStorage storage = (ResourceStorage) ReflectionUtils.getConstructor(ResourceStorage.class).invokeExact();
+        ResourceLayout layout = (ResourceLayout) ReflectionUtils.getConstructor(ResourceLayout.class).invokeExact();
+        var slot = layout.slot(MeshletGpuRegistry.class);
+        List<String> calls = new ArrayList<>();
+        storage.put(slot, new MeshletGpuRegistry() {
+
+            @Override
+            public void allocateMeshletID(MeshletComponent component) {
+                calls.add("allocator");
+                component.aabb = null;
+            }
+        });
+
+        EntityManager first = new EntityManager(registry);
+        first.createEntity(null, new MeshletCreateCallback(storage, slot), new MeshletComponent());
+        assertThrows(IllegalArgumentException.class, first::flush);
+        assertEquals(List.of("allocator"), calls);
+
+        EntityManager second = new EntityManager(registry);
+        second.createEntity(null, new MeshletCreateCallback(storage, slot) {
+
+            @Override
+            public void beforeCreate(@NonNull EntityCreateContext context) {
+                calls.add("callback");
+                context.getComponent(MeshletComponent.class).normal = null;
+            }
+        }, new MeshletComponent());
+        assertThrows(IllegalArgumentException.class, second::flush);
+        assertEquals(List.of("allocator", "callback"), calls);
     }
 
     @ParameterizedTest
@@ -302,34 +376,32 @@ class EntityLoadTest {
     }
 
     @Test
+    void testMeshletRoundTrip() throws ClassNotFoundException {
+        ComponentRegistry components = meshletRegistry();
+        ObjectCodec codec = components.getCodec(MeshletComponent.class);
+        assertNotNull(codec.generated);
+        Object[] expected = new Object[codec.layout.unitCount()];
+        for (SchemaLayout.Column column : codec.layout.columns()) {
+            int ordinal = column.ordinal();
+            expected[ordinal] = switch (column.type()) {
+                case INT -> ordinal + 1;
+                case FLOAT -> ordinal + 0.25f;
+                default -> throw new AssertionError(column.type());
+            };
+        }
+
+        expected[codec.layout.resolve("blockCount").ordinal()] = 1;
+        MeshletComponent value = (MeshletComponent) codec.create(expected);
+        EntityManager entities = new EntityManager(components);
+        CleanEntityHandle handle = entities.createEntity(value);
+        entities.flush();
+        MeshletComponent snapshot = handle.readComponent(MeshletComponent.class).orElseThrow();
+        assertArrayEquals(expected, components.flattenComponent(snapshot));
+    }
+
+    @Test
     void testMeshletMigrationAtScale() throws Exception {
-        CleanroomEnvironment.setSide(Side.CLIENT);
-        StructRegistry structs = new StructRegistry();
-        FieldRegistry fields = new FieldRegistry(structs);
-        for (ScalarType scalar : ScalarType.values()) {
-            fields.registerFieldType(scalar.name().toLowerCase(Locale.ROOT), scalar.clazz, new FieldDef(scalar));
-        }
-
-        StructScanningEvent structEvent = new StructScanningEvent();
-        structEvent.register("com.cleanroommc.kirino.engine.render.usage.ecs.struct");
-        for (var plan : StructScanningHelper.scanStructClasses(structEvent, fields)) {
-            Class<?> type = Class.forName(plan.structClass());
-            structs.registerStructType(plan.structName(), type, plan.memberLayout(), plan.structDef());
-            fields.registerFieldType(plan.structName(), type, new FieldDef(plan.structName()));
-        }
-
-        structs.lock();
-        fields.lock();
-        ComponentRegistry components = new ComponentRegistry(fields);
-        ComponentScanningEvent event = new ComponentScanningEvent();
-        event.register("com.cleanroommc.kirino.engine.render.usage.ecs.component");
-        for (var plan : ComponentScanningHelper.scanComponentClasses(event, fields)) {
-            components.registerComponent(plan.componentName(), Class.forName(plan.componentClass()).asSubclass(CleanComponent.class),
-                    plan.memberLayout(), plan.fieldTypeNames());
-        }
-
-        components.registerComponent("marker", Marker.class, new MemberLayout());
-        components.lock();
+        ComponentRegistry components = meshletRegistry();
         EntityManager entities = new EntityManager(components);
         int count = 25000;
         var handles = new CleanEntityHandle[count];

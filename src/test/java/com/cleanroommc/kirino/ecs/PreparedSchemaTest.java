@@ -413,31 +413,43 @@ class PreparedSchemaTest {
 
     @Test
     void testFailedAccessRegistrationIsAtomic() {
+        StructRegistry structs = new StructRegistry();
+        structs.registerStructType("valid", Leaf.class, new MemberLayout("count"),
+                new StructDef(new FieldDef(ScalarType.INT)));
+        structs.registerStructType("invalid", Root.class, new MemberLayout("id", "missing"),
+                new StructDef(new FieldDef(ScalarType.INT), new FieldDef(ScalarType.FLOAT)));
+        SchemaLayout valid = structs.getLayout("valid");
+        SchemaLayout invalid = structs.getLayout("invalid");
         AccessHandlePool pool = new AccessHandlePool();
-        assertThrows(IllegalArgumentException.class, () -> pool.register(Leaf.class, new MemberLayout("count", "missing")));
-        assertFalse(pool.classRegistered(Leaf.class));
-        pool.register(Leaf.class, new MemberLayout("count"));
-        assertThrows(IllegalArgumentException.class, () -> pool.register(Leaf.class, new MemberLayout("missing")));
-        Leaf leaf = (Leaf) pool.newClass(Leaf.class);
-        pool.setFieldValue(Leaf.class, leaf, "count", 19);
-        assertEquals(19, pool.getFieldValue(Leaf.class, leaf, "count"));
-        assertThrows(IllegalStateException.class, () -> pool.setFieldValue(Leaf.class, leaf, "count", "wrong"));
-        assertThrows(IllegalArgumentException.class, () -> pool.getFieldValue(Leaf.class, leaf, "missing"));
-        pool.register(ThrowingConstructor.class, new MemberLayout());
-        assertThrows(IllegalStateException.class, () -> pool.newClass(ThrowingConstructor.class));
+        assertThrows(IllegalArgumentException.class, () -> pool.resolve(invalid));
+        AccessHandlePool.Access access = pool.resolve(valid);
+        assertThrows(IllegalArgumentException.class, () -> pool.resolve(invalid));
+        assertSame(access, pool.resolve(valid));
+        assertThrows(IllegalArgumentException.class, structs::lock);
+        assertArrayEquals(new Object[]{19}, structs.flattenStruct(structs.newStruct("valid", 19)));
+    }
+
+    @Test
+    void testConstructorFailure() {
+        StructRegistry structs = new StructRegistry();
+        structs.registerStructType("throwing", ThrowingConstructor.class, new MemberLayout(), new StructDef());
+        structs.lock();
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> structs.newStruct("throwing"));
+        assertEquals("expected", failure.getCause().getMessage());
     }
 
     @Test
     void testResolvesShadowedFields() {
-        AccessHandlePool pool = new AccessHandlePool();
-        pool.register(PrivateFields.class, new MemberLayout("value", "inherited"));
+        StructRegistry structs = new StructRegistry();
+        structs.registerStructType("private", PrivateFields.class, new MemberLayout("value", "inherited"),
+                new StructDef(new FieldDef(ScalarType.LONG), new FieldDef(ScalarType.INT)));
+        structs.lock();
 
-        PrivateFields instance = (PrivateFields) pool.newClass(PrivateFields.class);
-        pool.setFieldValue(PrivateFields.class, instance, "inherited", 7);
-        pool.setFieldValue(PrivateFields.class, instance, "value", 11L);
-
-        assertEquals(7, pool.getFieldValue(PrivateFields.class, instance, "inherited"));
-        assertEquals(11L, pool.getFieldValue(PrivateFields.class, instance, "value"));
+        PrivateFields instance = (PrivateFields) structs.newStruct("private", 11L, 7);
+        assertArrayEquals(new Object[]{11L, 7}, structs.flattenStruct(instance));
+        assertEquals(7, ((PrivateFieldsBase) instance).inherited);
+        assertEquals(11L, instance.value);
         assertEquals(3, ((PrivateFieldsBase) instance).value);
     }
 

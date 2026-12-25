@@ -17,6 +17,8 @@ final class ColumnBinding implements PrimitiveValues {
     final int componentIndex;
 
     ColumnBinding(SchemaLayout layout, ObjectCodec codec, int length, int componentIndex) {
+        Preconditions.checkArgument(layout == codec.layout, "The binding and codec must share a layout.");
+
         this.layout = layout;
         this.codec = codec;
         this.componentIndex = componentIndex;
@@ -42,7 +44,7 @@ final class ColumnBinding implements PrimitiveValues {
         storage = new RowStorage[count];
         int next = 0;
         for (PackedLayout group : groups) {
-            PackedDataPool pool = new HeapByteBufferPackedPool(group, length);
+            PackedDataPool pool = codec.packedBackend.createPool(group, length);
             pool.bindColumns(columns);
             storage[next++] = pool;
         }

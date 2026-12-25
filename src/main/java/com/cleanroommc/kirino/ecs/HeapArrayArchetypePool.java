@@ -15,6 +15,12 @@ import java.util.*;
  */
 final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
+    /**
+     * Bindings can change order across a reset. Every reused row must be fully written before publication.
+     */
+    record Storage(int capacity, Map<SchemaLayout, Object[]> allocations) {
+    }
+
     private final Map<Class<?>, ColumnBinding> byClass = new Reference2ObjectOpenHashMap<>();
     private final ColumnBinding[] bindings;
 
@@ -26,12 +32,25 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
      */
     private final CleanComponent[] insertionValues;
     private final Int2IntOpenHashMap entityRows = new Int2IntOpenHashMap();
-    private final Int2IntOpenHashMap rowEntities = new Int2IntOpenHashMap();
+
+    /**
+     * Only occupied rows have a valid ID. Every int, including zero, is a legal ID.
+     */
+    private int[] rowEntities;
     private final PoolRows rows;
     private final Map<HeapArrayArchetypePool, TransferPlan> transfers = new Reference2ObjectOpenHashMap<>();
     private int executions;
 
     HeapArrayArchetypePool(ComponentRegistry registry, List<Class<? extends CleanComponent>> components, int initSize) {
+        this(registry, components, initSize, null);
+    }
+
+    HeapArrayArchetypePool(
+            ComponentRegistry registry,
+            List<Class<? extends CleanComponent>> components,
+            int initSize,
+            @Nullable Storage recycled) {
+
         super(registry, components, initSize);
         int maximum = PoolCapacity.MAX_CAPACITY;
         for (Class<? extends CleanComponent> type : components) {
@@ -44,13 +63,27 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
         Preconditions.checkArgument(initSize <= maxCapacity, "Initial capacity exceeds the packed row limit.");
 
         entityRows.defaultReturnValue(-1);
-        rows = new PoolRows(initSize);
+        if (recycled != null) {
+            currentSize = recycled.capacity();
+            entityRows.ensureCapacity(currentSize);
+        }
+
+        rows = new PoolRows(currentSize);
+        rowEntities = new int[currentSize];
         bindings = new ColumnBinding[components.size()];
         insertionValues = new CleanComponent[components.size()];
         List<RowStorage> allocations = new ArrayList<>();
         for (int i = 0; i < components.size(); i++) {
             Class<? extends CleanComponent> type = components.get(i);
-            ColumnBinding binding = new ColumnBinding(registry.getLayout(type), registry.getCodec(type), initSize, i);
+            SchemaLayout layout = registry.getLayout(type);
+            ColumnBinding binding = new ColumnBinding(layout, registry.getCodec(type), recycled == null ? initSize : 0, i);
+            if (recycled != null) {
+                Object[] buffers = recycled.allocations().get(layout);
+                for (int j = 0; j < binding.storage.length; j++) {
+                    binding.storage[j].replaceStorage(buffers[j], currentSize);
+                }
+            }
+
             Preconditions.checkArgument(byClass.putIfAbsent(type, binding) == null,
                     "Duplicate component type \"%s\" in archetype.", type);
 
@@ -59,6 +92,25 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
         }
 
         storage = allocations.toArray(RowStorage[]::new);
+    }
+
+    /**
+     * Called after the last destroy callback, with all executions drained.
+     */
+    synchronized Storage detachStorage() {
+        requireStructuralAccess();
+
+        Map<SchemaLayout, Object[]> allocations = new IdentityHashMap<>();
+        for (ColumnBinding binding : bindings) {
+            Object[] buffers = new Object[binding.storage.length];
+            for (int i = 0; i < buffers.length; i++) {
+                buffers[i] = binding.storage[i].detachStorage();
+            }
+
+            allocations.put(binding.layout, buffers);
+        }
+
+        return new Storage(currentSize, allocations);
     }
 
     @Override
@@ -88,12 +140,34 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
     @Override
     synchronized void addEntity(int entityID, CleanComponent[] components) {
+        insert(entityID, components, false);
+    }
+
+    @Override
+    synchronized void addValidatedEntity(int entityID, CleanComponent[] components) {
+        insert(entityID, components, true);
+    }
+
+    private void insert(int entityID, CleanComponent[] components, boolean validated) {
         requireStructuralAccess();
         Preconditions.checkNotNull(components);
         Preconditions.checkArgument(!entityRows.containsKey(entityID), "Entity \"%s\" already exists.", entityID);
 
         int componentSize = components.length;
         Preconditions.checkArgument(componentSize == bindings.length, "Component count doesn't match archetype.");
+
+        if (componentSize == 1) {
+            CleanComponent value = Preconditions.checkNotNull(components[0]);
+            ColumnBinding binding = binding(value.getClass());
+            if (!validated) {
+                binding.codec.validate(value);
+            }
+
+            int row = nextInsertionRow();
+            binding.codec.writeValidated(value, binding, row);
+            publishEntity(entityID, row);
+            return;
+        }
 
         try {
             for (int i = 0; i < componentSize; i++) {
@@ -105,7 +179,9 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
                 Preconditions.checkArgument(insertionValues[index] == null,
                         "Duplicate component type \"%s\".", component.getClass());
 
-                binding.codec.validate(component);
+                if (!validated) {
+                    binding.codec.validate(component);
+                }
                 insertionValues[index] = component;
             }
 
@@ -113,7 +189,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
             for (int i = 0; i < bindings.length; i++) {
                 ColumnBinding binding = bindings[i];
 
-                binding.codec.write(insertionValues[i], binding, row);
+                binding.codec.writeValidated(insertionValues[i], binding, row);
             }
 
             publishEntity(entityID, row);
@@ -153,7 +229,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
         int targetRow = nextInsertionRow();
         if (plan.addition != null) {
-            plan.addition.codec.write(addition, plan.addition, targetRow);
+            plan.addition.codec.writeValidated(addition, plan.addition, targetRow);
         }
 
         for (int i = 0; i < plan.sources.length; i++) {
@@ -178,7 +254,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
     private void publishEntity(int entityID, int row) {
         entityRows.put(entityID, row);
-        rowEntities.put(row, entityID);
+        rowEntities[row] = entityID;
         rows.occupy(row);
     }
 
@@ -233,7 +309,6 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
         int row = row(entityID);
         entityRows.remove(entityID);
-        rowEntities.remove(row);
         rows.release(row);
     }
 
@@ -245,6 +320,16 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
         if (target != currentSize) {
             resize(target);
         }
+    }
+
+    @Override
+    synchronized void prepareInsertions(int count) {
+        if (count <= currentSize || count > maxCapacity) {
+            return;
+        }
+
+        reserveCapacity(count);
+        entityRows.ensureCapacity(count);
     }
 
     @Override
@@ -266,10 +351,12 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
     private void resize(int size) {
         int[] nextFree = Arrays.copyOf(rows.nextFree, size);
         int[] previousFree = Arrays.copyOf(rows.previousFree, size);
+        int[] nextEntities = Arrays.copyOf(rowEntities, size);
         RowStorage.resizeAll(storage, size);
 
         rows.nextFree = nextFree;
         rows.previousFree = previousFree;
+        rowEntities = nextEntities;
         currentSize = size;
     }
 
@@ -325,9 +412,9 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
     @Override
     int getEntityID(int index) {
-        Preconditions.checkState(rowEntities.containsKey(index), "No entity at \"index\"=%s.", index);
+        Preconditions.checkState(rows.isOccupied(index), "No entity at \"index\"=%s.", index);
 
-        return rowEntities.get(index);
+        return rowEntities[index];
     }
 
     @Override

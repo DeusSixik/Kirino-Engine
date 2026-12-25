@@ -65,6 +65,12 @@ abstract class ArchetypeDataPool {
     void trimCapacity() {
     }
 
+    /**
+     * A fresh pool may use the first run of <code>CREATE</code> commands as a capacity hint.
+     */
+    void prepareInsertions(int count) {
+    }
+
     void reserveCapacity(int capacity) {
         throw new UnsupportedOperationException("This pool does not support capacity reservation.");
     }
@@ -113,6 +119,13 @@ abstract class ArchetypeDataPool {
      * @throws IllegalStateException If an active execution protects this pool
      */
     abstract void addEntity(int entityID, CleanComponent[] components);
+
+    /**
+     * The manager validated the payload at admission.
+     */
+    void addValidatedEntity(int entityID, CleanComponent[] components) {
+        addEntity(entityID, components);
+    }
 
     /**
      * Removes a committed entity and makes its row available for reuse.

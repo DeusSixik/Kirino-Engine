@@ -12,6 +12,18 @@ import org.jspecify.annotations.NonNull;
  * effects are the callback's responsibility and survive a failed commit.</p>
  */
 public interface EntityCreateCallback {
+
+    interface ValidationAware extends EntityCreateCallback {
+
+        /**
+         * Performs the same work as {@link #beforeCreate} exactly once. Return true
+         * only if all borrowed payloads retain their validated references.
+         *
+         * @return Whether the manager may reuse the admission validation
+         */
+        boolean prepareForCommit(@NonNull EntityCreateContext createContext);
+    }
+
     /**
      * Prepares values for the entity being created.
      *

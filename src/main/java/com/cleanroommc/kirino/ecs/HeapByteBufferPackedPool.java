@@ -13,6 +13,10 @@ import java.util.Objects;
  */
 final class HeapByteBufferPackedPool implements PackedDataPool {
 
+    static HeapByteBufferPackedPool poolAt(ColumnBinding binding, int slot) {
+        return (HeapByteBufferPackedPool) binding.storage[slot];
+    }
+
     private final PackedLayout layout;
     private final int stride;
     private ByteBuffer buffer;
@@ -59,6 +63,13 @@ final class HeapByteBufferPackedPool implements PackedDataPool {
         int sourceOffset = rowOffset(sourceRow);
         int targetOffset = target.rowOffset(targetRow);
         target.buffer.put(targetOffset, buffer, sourceOffset, stride);
+    }
+
+    @Override
+    public Object detachStorage() {
+        ByteBuffer allocation = buffer;
+        replaceStorage(allocate(0), 0);
+        return allocation;
     }
 
     @Override

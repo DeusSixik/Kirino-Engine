@@ -11,8 +11,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.classfile.CodeBuilder;
+import java.lang.constant.ClassDesc;
 import java.util.List;
 
+import static java.lang.constant.ConstantDescs.CD_int;
+import static java.lang.constant.ConstantDescs.CD_void;
+import static java.lang.constant.MethodTypeDesc.of;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PackedStorageTest {
@@ -108,6 +113,104 @@ class PackedStorageTest {
     }
 
     static class Derived extends Base implements CleanComponent {
+    }
+
+    record IntPool(HeapArrayColumn column) implements PackedDataPool {
+
+        int get(int offset) {
+            return column.getInt(offset / Integer.BYTES);
+        }
+
+        void put(int offset, int value) {
+            column.setInt(offset / Integer.BYTES, value);
+        }
+
+        @Override
+        public void bindColumns(PrimitiveArray[] columns) {
+            columns[0] = column;
+        }
+
+        @Override
+        public void copyTo(int sourceRow, RowStorage destination, int targetRow) {
+            column.copyTo(sourceRow, ((IntPool) destination).column, targetRow);
+        }
+
+        @Override
+        public Object resizedStorage(int length) {
+            return column.resizedStorage(length);
+        }
+
+        @Override
+        public void replaceStorage(Object replacement, int length) {
+            column.replaceStorage(replacement, length);
+        }
+
+        @Override
+        public Object detachStorage() {
+            return column.detachStorage();
+        }
+    }
+
+    private static final class IntBackend implements PackedStorageBackend {
+
+        private static final ClassDesc BINDING = ColumnBinding.class.describeConstable().orElseThrow();
+        private static final ClassDesc STORAGE = RowStorage[].class.describeConstable().orElseThrow();
+        private static final ClassDesc POOL = IntPool.class.describeConstable().orElseThrow();
+
+        @Override
+        public PackedDataPool createPool(PackedLayout layout, int capacity) {
+            assertEquals(Integer.BYTES, layout.stride());
+            return new IntPool(new HeapArrayColumn(new int[capacity]));
+        }
+
+        @Override
+        public ClassDesc storageType() {
+            return POOL;
+        }
+
+        @Override
+        public void emitGroupArguments(CodeBuilder code, int slot) {
+            code.aload(0).aload(1).getfield(BINDING, "storage", STORAGE)
+                    .loadConstant(slot).aaload().checkcast(POOL).iload(2).loadConstant(Integer.BYTES).imul();
+        }
+
+        @Override
+        public void emitLoad(CodeBuilder code, ScalarType type) {
+            assertSame(ScalarType.INT, type);
+            code.invokevirtual(POOL, "get", of(CD_int, CD_int));
+        }
+
+        @Override
+        public void emitStore(CodeBuilder code, ScalarType type) {
+            assertSame(ScalarType.INT, type);
+            code.invokevirtual(POOL, "put", of(CD_void, CD_int, CD_int));
+        }
+    }
+
+    @Test
+    void testBackendIsolation() {
+        ComponentRegistry registry = registry();
+        SchemaLayout layout = registry.getLayout(Extra.class);
+        ObjectCodec standard = registry.getCodec(Extra.class);
+        ObjectCodec custom = new ObjectCodec(layout, new AccessHandlePool(), new IntBackend());
+        ColumnBinding first = new ColumnBinding(layout, standard, 2, 0);
+        ColumnBinding second = new ColumnBinding(layout, custom, 2, 0);
+        assertInstanceOf(IntPool.class, second.storage[0]);
+
+        Extra value = new Extra();
+        value.i = 17;
+        custom.write(value, second, 1);
+        assertEquals(17, second.getInt(0, 1));
+        assertEquals(17, ((Extra) standard.read(second, 1)).i);
+
+        RowStorage.resizeAll(second.storage, 4);
+        assertEquals(17, ((Extra) custom.read(second, 1)).i);
+        value.i = 42;
+        standard.write(value, second, 3);
+        assertEquals(42, ((Extra) custom.read(second, 3)).i);
+        custom.write(value, first, 0);
+        assertEquals(42, ((Extra) standard.read(first, 0)).i);
+        assertEquals(42, ((Extra) custom.read(first, 0)).i);
     }
 
     @Test

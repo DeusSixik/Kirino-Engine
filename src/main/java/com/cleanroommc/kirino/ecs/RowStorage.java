@@ -12,6 +12,8 @@ interface RowStorage {
 
     void replaceStorage(Object replacement, int length);
 
+    Object detachStorage();
+
     static void resizeAll(RowStorage[] storage, int length) {
         Object[] replacements = new Object[storage.length];
         for (int i = 0; i < storage.length; i++) {

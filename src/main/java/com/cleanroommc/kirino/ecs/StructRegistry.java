@@ -65,9 +65,9 @@ class StructRegistry {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         Map<Data, ObjectCodec> prepared = new Reference2ObjectOpenHashMap<>();
-        ObjectCodec.Factory factory = new ObjectCodec.Factory();
+        AccessHandlePool handles = new AccessHandlePool();
         for (Data data : structData.values()) {
-            prepared.put(data, factory.prepare(getLayout(data.name)));
+            prepared.put(data, data.codec == null ? new ObjectCodec(getLayout(data.name), handles) : data.codec);
         }
 
         prepared.forEach((data, codec) -> {

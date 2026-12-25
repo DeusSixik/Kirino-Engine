@@ -87,9 +87,9 @@ class ComponentRegistry {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
 
         Map<Data, ObjectCodec> prepared = new IdentityHashMap<>();
-        ObjectCodec.Factory factory = new ObjectCodec.Factory();
+        AccessHandlePool handles = new AccessHandlePool();
         for (Data data : componentData.values()) {
-            prepared.put(data, factory.prepare(data.layout));
+            prepared.put(data, data.codec == null ? new ObjectCodec(data.layout, handles) : data.codec);
         }
 
         prepared.forEach((data, codec) -> data.codec = codec);

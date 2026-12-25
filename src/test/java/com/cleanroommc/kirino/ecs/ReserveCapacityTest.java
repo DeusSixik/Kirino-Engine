@@ -33,6 +33,66 @@ class ReserveCapacityTest {
     }
 
     @Test
+    void testBatchPreservesShrinkFloor() {
+        EntityManager manager = new EntityManager(registry());
+        CleanEntityHandle[] handles = new CleanEntityHandle[127];
+        for (int i = 0; i < handles.length; i++) {
+            handles[i] = manager.createEntity(payload(i));
+        }
+
+        manager.flush();
+        ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(Value.class)).getFirst();
+        assertEquals(handles.length, pool.getCurrentSize());
+        for (CleanEntityHandle handle : handles) {
+            assertTrue(handle.tryDestroy());
+        }
+
+        manager.flush();
+        assertEquals(100, pool.getCurrentSize());
+    }
+
+    @Test
+    void testBatchAfterReset() {
+        EntityManager manager = new EntityManager(registry());
+        manager.createEntity(payload(1));
+        manager.flush();
+        assertNull(manager.clearEntities(true));
+
+        CleanEntityHandle handle = manager.createEntity(payload(2));
+        manager.flush();
+        assertEquals(2, handle.readComponent(Value.class).orElseThrow().value);
+    }
+
+    @Test
+    void testBatchStopsAtNextCommand() {
+        ComponentRegistry registry = registry();
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 1);
+        EntityManager manager = new EntityManager(registry, types -> pool);
+        CleanEntityHandle first = manager.createEntity(payload(1));
+        manager.createEntity(null, context -> assertEquals(2, pool.getCurrentSize()), payload(2));
+        assertTrue(first.trySetComponent(payload(3)[0]));
+        manager.createEntity(payload(4));
+        manager.flush();
+        assertEquals(3, pool.getRows().limit);
+        assertEquals(3, first.readComponent(Value.class).orElseThrow().value);
+        assertEquals(4, pool.getArray(Value.class, "value").getInt(2));
+    }
+
+    @Test
+    void testBatchStopsAtNextArchetype() {
+        ComponentRegistry registry = registry();
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 1);
+        EntityManager manager = new EntityManager(registry, types ->
+                types.isEmpty() ? new HeapArrayArchetypePool(registry, types, 1) : pool);
+        manager.createEntity(null, context -> assertEquals(2, pool.getCurrentSize()), payload(1));
+        manager.createEntity(payload(2));
+        manager.createEntity();
+        manager.createEntity(payload(3));
+        manager.flush();
+        assertEquals(3, pool.getRows().limit);
+    }
+
+    @Test
     void testGrowingColumnsPreservesRows() {
         ComponentRegistry registry = registry();
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Value.class), 4);

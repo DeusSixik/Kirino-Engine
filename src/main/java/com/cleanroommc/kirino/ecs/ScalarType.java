@@ -54,6 +54,19 @@ enum ScalarType {
         return ordinals.length == 0;
     }
 
+    String accessorSuffix() {
+        return switch (this) {
+            case BYTE -> "Byte";
+            case SHORT -> "Short";
+            case INT -> "Int";
+            case LONG -> "Long";
+            case FLOAT -> "Float";
+            case DOUBLE -> "Double";
+            case BOOL -> "Bool";
+            default -> throw new IllegalArgumentException("Expected a primitive type.");
+        };
+    }
+
     int ordinalOffsetOfField(String field) {
         Preconditions.checkNotNull(field);
 

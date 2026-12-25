@@ -167,6 +167,8 @@ final class RuntimeLifecycle {
                     epoch++;
                     stop = null;
                     state = CleanECSRuntime.State.RUNNING;
+                } else {
+                    manager.discardStorage();
                 }
             } else {
                 Preconditions.checkState(!reset, "A closed runtime cannot be reset.");

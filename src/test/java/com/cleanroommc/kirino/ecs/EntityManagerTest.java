@@ -2,9 +2,11 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.EntityQuery;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateContext;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyContext;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -78,6 +80,44 @@ class EntityManagerTest {
     }
 
     public static class Unknown implements CleanComponent {
+    }
+
+    private static final class Increment implements EntityCreateCallback.ValidationAware {
+
+        private final List<Integer> calls = new ArrayList<>();
+        private int validated;
+
+        @Override
+        public void beforeCreate(@NonNull EntityCreateContext context) {
+            Position position = context.getComponent(Position.class);
+            calls.add(position.value++);
+        }
+
+        @Override
+        public boolean prepareForCommit(@NonNull EntityCreateContext context) {
+            validated++;
+            beforeCreate(context);
+            return true;
+        }
+    }
+
+    @Test
+    void testValidationScope() {
+        EntityManager manager = new EntityManager(registry());
+        Increment callback = new Increment();
+        var first = manager.createEntity(null, callback, position(1));
+        manager.createEntity(null, context -> callback.calls.add(context.getComponent(Position.class).value), position(2));
+        var last = manager.createEntity(null, callback, position(3));
+        manager.flush();
+        assertEquals(List.of(1, 2, 3), callback.calls);
+        assertEquals(1, callback.validated);
+        assertEquals(2, first.readComponent(Position.class).orElseThrow().value);
+        assertEquals(4, last.readComponent(Position.class).orElseThrow().value);
+
+        manager.createEntity(null, callback, position(5));
+        manager.flush();
+        assertEquals(List.of(1, 2, 3, 5), callback.calls);
+        assertEquals(2, callback.validated);
     }
 
     @Test

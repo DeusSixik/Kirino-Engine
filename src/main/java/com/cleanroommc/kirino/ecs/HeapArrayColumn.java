@@ -89,6 +89,21 @@ final class HeapArrayColumn extends HeapColumn implements RowStorage {
     }
 
     @Override
+    public Object detachStorage() {
+        Object allocation = switch (type()) {
+            case BYTE -> byteArray;
+            case SHORT -> shortArray;
+            case INT -> intArray;
+            case LONG -> longArray;
+            case FLOAT -> floatArray;
+            case DOUBLE -> doubleArray;
+            case BOOL -> booleanArray;
+        };
+        replaceStorage(resizedStorage(0), 0);
+        return allocation;
+    }
+
+    @Override
     public Object resizedStorage(int newLength) {
         return switch (type()) {
             case BYTE -> Arrays.copyOf(byteArray, newLength);

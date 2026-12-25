@@ -28,6 +28,29 @@ class EntityIdLookupTest {
     }
 
     @Test
+    void testHolesAcrossResize() {
+        HeapArrayArchetypePool pool = pool();
+        for (int id = 0; id < 48; id++) {
+            pool.addEntity(id, new CleanComponent[0]);
+        }
+
+        pool.removeEntity(0);
+        for (int id = 47; id >= 6; id--) {
+            pool.removeEntity(id);
+        }
+
+        pool.trimCapacity();
+        assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
+        assertThrows(IllegalStateException.class, () -> pool.getEntityID(6));
+        pool.reserveCapacity(128);
+        pool.addEntity(Integer.MIN_VALUE, new CleanComponent[0]);
+        assertEquals(Integer.MIN_VALUE, pool.getEntityID(0));
+        for (int id = 1; id < 6; id++) {
+            assertEquals(id, pool.getEntityID(id));
+        }
+    }
+
+    @Test
     void testReusedRowReturnsNewId() {
         HeapArrayArchetypePool pool = pool();
         assertThrows(IllegalStateException.class, () -> pool.getEntityID(0));
