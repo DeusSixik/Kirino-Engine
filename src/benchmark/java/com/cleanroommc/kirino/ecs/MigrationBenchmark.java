@@ -191,7 +191,7 @@ public class MigrationBenchmark {
         }
 
         @Override
-        void addEntityFrom(int id, ArchetypeDataPool source, @Nullable CleanComponent addition) {
+        void addEntityFrom(int id, @NonNull ArchetypeDataPool source, @Nullable CleanComponent addition) {
             CleanComponent[] values = new CleanComponent[components.size()];
             for (int i = 0; i < values.length; i++) {
                 Class<? extends CleanComponent> type = components.get(i);
@@ -213,17 +213,17 @@ public class MigrationBenchmark {
 
         @Override
         @NonNull
-        CleanComponent getComponent(int id, Class<? extends CleanComponent> type) {
+        CleanComponent getComponent(int id, @NonNull Class<? extends @NonNull CleanComponent> type) {
             return delegate.getComponent(id, type);
         }
 
         @Override
-        void setComponent(int id, CleanComponent value) {
+        void setComponent(int id, @NonNull CleanComponent value) {
             delegate.setComponent(id, value);
         }
 
         @Override
-        void addEntity(int id, CleanComponent[] values) {
+        void addEntity(int id, @NonNull CleanComponent @NonNull [] values) {
             delegate.addEntity(id, values);
         }
 
@@ -234,7 +234,10 @@ public class MigrationBenchmark {
 
         @Override
         @NonNull
-        PrimitiveArray getArray(Class<? extends CleanComponent> type, String... path) {
+        PrimitiveArray getArray(
+                @NonNull Class<? extends @NonNull CleanComponent> type,
+                @NonNull String @NonNull ... path) {
+
             return delegate.getArray(type, path);
         }
 
@@ -250,6 +253,7 @@ public class MigrationBenchmark {
         }
 
         @Override
+        @NonNull
         String getSnapshot() {
             return delegate.getSnapshot();
         }

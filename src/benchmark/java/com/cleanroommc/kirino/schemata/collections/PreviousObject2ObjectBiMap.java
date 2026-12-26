@@ -115,14 +115,14 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
     }
 
     @Override
-    public void putAll(Map<? extends TKey, ? extends TValue> map) {
+    public void putAll(@NonNull Map<? extends TKey, ? extends TValue> map) {
         for (Entry<? extends TKey, ? extends TValue> entry : map.entrySet()) {
             put(entry.getKey(), entry.getValue());
         }
     }
 
     @Override
-    public void replaceAll(BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+    public void replaceAll(@NonNull BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
         Preconditions.checkNotNull(function);
 
         PreviousObject2ObjectBiMap<TKey, TValue> replacement = new PreviousObject2ObjectBiMap<>(size());
@@ -183,7 +183,7 @@ final class PreviousObject2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, T
                 }
 
                 @Override
-                public Iterator<Entry<TKey, TValue>> iterator() {
+                public @NonNull Iterator<Entry<TKey, TValue>> iterator() {
                     Iterator<Entry<TKey, TValue>> iterator = forward.entrySet().iterator();
                     return new Iterator<>() {
 

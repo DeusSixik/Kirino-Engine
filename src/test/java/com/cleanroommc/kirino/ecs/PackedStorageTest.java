@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.GeneratedInvocation;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.component.Packed;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEvent;
@@ -7,6 +8,8 @@ import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -75,9 +78,9 @@ class PackedStorageTest {
         @Packed
         boolean flag;
         @Packed(group = 1)
-        Vector3f position;
+        @Nullable Vector3f position;
         @Packed(group = Integer.MAX_VALUE)
-        Matrix3f basis;
+        @Nullable Matrix3f basis;
     }
 
     static class Extra implements CleanComponent {
@@ -95,9 +98,9 @@ class PackedStorageTest {
 
     static class Pair implements CleanComponent {
 
-        Child a;
+        @Nullable Child a;
         @Packed(group = 1)
-        Child b;
+        @Nullable Child b;
     }
 
     static class Invalid implements CleanComponent {
@@ -109,7 +112,7 @@ class PackedStorageTest {
     static class Base {
 
         @Packed(group = 7)
-        private Integer counter;
+        private @Nullable Integer counter;
     }
 
     static class Derived extends Base implements CleanComponent {
@@ -117,35 +120,39 @@ class PackedStorageTest {
 
     record IntPool(HeapArrayColumn column) implements PackedDataPool {
 
+        @GeneratedInvocation
         int get(int offset) {
             return column.getInt(offset / Integer.BYTES);
         }
 
+        @GeneratedInvocation
         void put(int offset, int value) {
             column.setInt(offset / Integer.BYTES, value);
         }
 
         @Override
-        public void bindColumns(PrimitiveArray[] columns) {
+        public void bindColumns(@Nullable PrimitiveArray @NonNull [] columns) {
             columns[0] = column;
         }
 
         @Override
-        public void copyTo(int sourceRow, RowStorage destination, int targetRow) {
+        public void copyTo(int sourceRow, @NonNull RowStorage destination, int targetRow) {
             column.copyTo(sourceRow, ((IntPool) destination).column, targetRow);
         }
 
         @Override
+        @NonNull
         public Object resizedStorage(int length) {
             return column.resizedStorage(length);
         }
 
         @Override
-        public void replaceStorage(Object replacement, int length) {
+        public void replaceStorage(@NonNull Object replacement, int length) {
             column.replaceStorage(replacement, length);
         }
 
         @Override
+        @NonNull
         public Object detachStorage() {
             return column.detachStorage();
         }
@@ -158,30 +165,32 @@ class PackedStorageTest {
         private static final ClassDesc POOL = IntPool.class.describeConstable().orElseThrow();
 
         @Override
-        public PackedDataPool createPool(PackedLayout layout, int capacity) {
+        @NonNull
+        public PackedDataPool createPool(@NonNull PackedLayout layout, int capacity) {
             assertEquals(Integer.BYTES, layout.stride());
             return new IntPool(new HeapArrayColumn(new int[capacity]));
         }
 
         @Override
+        @NonNull
         public ClassDesc storageType() {
             return POOL;
         }
 
         @Override
-        public void emitGroupArguments(CodeBuilder code, int slot) {
+        public void emitGroupArguments(@NonNull CodeBuilder code, int slot) {
             code.aload(0).aload(1).getfield(BINDING, "storage", STORAGE)
                     .loadConstant(slot).aaload().checkcast(POOL).iload(2).loadConstant(Integer.BYTES).imul();
         }
 
         @Override
-        public void emitLoad(CodeBuilder code, ScalarType type) {
+        public void emitLoad(@NonNull CodeBuilder code, @NonNull ScalarType type) {
             assertSame(ScalarType.INT, type);
             code.invokevirtual(POOL, "get", of(CD_int, CD_int));
         }
 
         @Override
-        public void emitStore(CodeBuilder code, ScalarType type) {
+        public void emitStore(@NonNull CodeBuilder code, @NonNull ScalarType type) {
             assertSame(ScalarType.INT, type);
             code.invokevirtual(POOL, "put", of(CD_void, CD_int, CD_int));
         }
@@ -296,7 +305,9 @@ class PackedStorageTest {
         assertEquals(-0f, copy.f);
         assertEquals(Double.NEGATIVE_INFINITY, copy.d);
         assertFalse(copy.flag);
+        assertNotNull(copy.position);
         assertEquals(55f, copy.position.y);
+        assertNotNull(copy.basis);
         assertEquals(101f, copy.basis.m21());
         assertEquals(second.plain, copy.plain);
         assertArrayEquals(registry.flattenComponent(first), registry.flattenComponent(pool.getComponent(1, Mixed.class)));
@@ -407,7 +418,9 @@ class PackedStorageTest {
         assertEquals(1, layout.resolve("b", "weight").packedGroup());
         assertEquals(5, structs.getLayout("child").resolve("id").packedGroup());
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Pair.class), 1);
-        pool.addEntity(7, new CleanComponent[]{registry.newComponent("pair", 101, 1f, 202, 2f)});
+        CleanComponent pair = registry.newComponent("pair", 101, 1f, 202, 2f);
+        assertNotNull(pair);
+        pool.addEntity(7, new CleanComponent[]{pair});
         pool.getArray(Pair.class, "b", "weight").setFloat(0, 3f);
         assertArrayEquals(new Object[]{101, 1f, 202, 3f}, registry.flattenComponent(pool.getComponent(7, Pair.class)));
     }
@@ -420,13 +433,17 @@ class PackedStorageTest {
         assertEquals(7, registry.getLayout(Derived.class).resolve("counter").packedGroup());
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(Derived.class), 0);
         PrimitiveArray counter = pool.getArray(Derived.class, "counter");
-        pool.addEntity(1, new CleanComponent[]{registry.newComponent("child", 1024)});
+        CleanComponent first = registry.newComponent("child", 1024);
+        assertNotNull(first);
+        pool.addEntity(1, new CleanComponent[]{first});
         assertEquals(1024, counter.getInt(0));
         pool.removeEntity(1);
         pool.trimCapacity();
         assertEquals(0, counter.length());
         assertThrows(IndexOutOfBoundsException.class, () -> counter.getInt(0));
-        pool.addEntity(2, new CleanComponent[]{registry.newComponent("child", 4096)});
+        CleanComponent second = registry.newComponent("child", 4096);
+        assertNotNull(second);
+        pool.addEntity(2, new CleanComponent[]{second});
         assertSame(counter, pool.getArray(Derived.class, "counter"));
         assertEquals(4096, counter.getInt(0));
         counter.setInt(0, 8192);
@@ -440,6 +457,7 @@ class PackedStorageTest {
         FieldRegistry empty = new FieldRegistry(new StructRegistry());
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> ComponentScanningHelper.scanComponentClasses(event, empty));
+        assertNotNull(error.getMessage());
         assertTrue(error.getMessage().contains("@Packed"), error::getMessage);
     }
 

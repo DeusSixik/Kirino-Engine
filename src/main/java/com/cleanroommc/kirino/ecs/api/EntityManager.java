@@ -1,10 +1,15 @@
 package com.cleanroommc.kirino.ecs.api;
 
+import com.cleanroommc.anone.canon.MustNotCallAt;
+import com.cleanroommc.anone.value.CanIgnoreReturnValue;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback.ValidationAware;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import static com.cleanroommc.anone.canon.CallPosition.ANYWHERE;
 
 /**
  * Accepts and commits entity commands for one ECS runtime session.
@@ -19,7 +24,8 @@ public interface EntityManager {
      *
      * @return A new query that initially matches any component composition
      */
-    @NonNull EntityQuery newQuery();
+    @NonNull
+    EntityQuery newQuery();
 
     /**
      * Queues entity creation. The returned handle is reserved until commit.
@@ -34,7 +40,12 @@ public interface EntityManager {
      * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
-    @NonNull CleanEntityHandle createEntity(@NonNull CleanComponent @NonNull ... components);
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
+    @CanIgnoreReturnValue
+    @NonNull
+    CleanEntityHandle createEntity(@NonNull CleanComponent @NonNull ... components);
 
     /**
      * Queues entity creation. The returned handle is reserved until commit.
@@ -51,7 +62,12 @@ public interface EntityManager {
      * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
-    @NonNull CleanEntityHandle createEntity(
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
+    @CanIgnoreReturnValue
+    @NonNull
+    CleanEntityHandle createEntity(
             @Nullable EntityDestroyCallback destroyCallback,
             @Nullable EntityCreateCallback createCallback,
             @NonNull CleanComponent @NonNull ... components);
@@ -68,5 +84,8 @@ public interface EntityManager {
      * @throws IllegalStateException If an execution is active, the manager is unavailable, or the caller reenters a callback
      * @throws RuntimeException If a command or callback fails during commit
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     void flush();
 }

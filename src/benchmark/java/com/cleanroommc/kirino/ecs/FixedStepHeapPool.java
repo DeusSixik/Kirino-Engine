@@ -63,7 +63,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    void addEntityFrom(int entityID, ArchetypeDataPool source, @Nullable CleanComponent addition) {
+    void addEntityFrom(int entityID, @NonNull ArchetypeDataPool source, @Nullable CleanComponent addition) {
         CleanComponent[] values = new CleanComponent[components.size()];
         for (int i = 0; i < values.length; i++) {
             Class<? extends CleanComponent> type = components.get(i);
@@ -80,13 +80,13 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
+    CleanComponent getComponent(int entityID, @NonNull Class<? extends @NonNull CleanComponent> component) {
         ColumnBinding binding = binding(component);
         return (CleanComponent) binding.codec.read(binding, row(entityID));
     }
 
     @Override
-    void setComponent(int entityID, CleanComponent component) {
+    void setComponent(int entityID, @NonNull CleanComponent component) {
         Preconditions.checkNotNull(component);
 
         ColumnBinding binding = binding(component.getClass());
@@ -94,7 +94,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
-    synchronized void addEntity(int entityID, CleanComponent[] components) {
+    synchronized void addEntity(int entityID, @NonNull CleanComponent @NonNull [] components) {
         requireStructuralAccess();
         Preconditions.checkNotNull(components);
 
@@ -214,14 +214,20 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
 
     @Override
     @NonNull
-    PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
+    PrimitiveArray getArray(
+            @NonNull Class<? extends @NonNull CleanComponent> component,
+            @NonNull String @NonNull ... path) {
+
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
     }
 
     @Override
     @NonNull
-    PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+    PrimitiveArray getArray(
+            @NonNull Class<? extends @NonNull CleanComponent> component,
+            SchemaLayout.@NonNull Column column) {
+
         return binding(component).column(column);
     }
 
@@ -251,6 +257,7 @@ final class FixedStepHeapPool extends ArchetypeDataPool {
     }
 
     @Override
+    @NonNull
     String getSnapshot() {
         return PoolSnapshot.format(getClass().getSimpleName(), bindings, currentSize);
     }

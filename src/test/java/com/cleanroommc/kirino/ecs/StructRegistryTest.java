@@ -1,6 +1,8 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.google.common.base.Preconditions;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,8 +29,8 @@ class StructRegistryTest {
     public static class Root {
 
         public int id;
-        public Leaf leaf;
-        public Vector3f position;
+        public @Nullable Leaf leaf;
+        public @Nullable Vector3f position;
     }
 
     @Test
@@ -45,6 +47,7 @@ class StructRegistryTest {
         assertSame(layout, registry.getClassMemberLayout("leaf"));
         assertSame(definition, registry.getStructDef("leaf"));
         StructRegistry.Data data = registry.getStructDataMap().get("leaf");
+        assertNotNull(data);
         assertEquals("leaf", data.getName());
         assertSame(Leaf.class, data.getStructClass());
         assertSame(layout, data.getMemberLayout());
@@ -117,7 +120,7 @@ class StructRegistryTest {
     void testLockFreezesRegistration() {
         StructRegistry registry = nestedRegistry();
         registry.lock();
-        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
+        assertEquals(5, Preconditions.checkNotNull(registry.getStructDataMap().get("root")).getUnit());
         assertEquals(5, registry.flattenedUnitCount("root"));
         assertEquals(5, registry.flattenedUnitCount("root"));
         assertThrows(IllegalStateException.class, registry::lock);
@@ -130,13 +133,13 @@ class StructRegistryTest {
     void testCachesFlattenedUnitCounts() {
         StructRegistry registry = nestedRegistry();
         registry.registerStructType("empty", Empty.class, new MemberLayout(), new StructDef());
-        assertEquals(-1, registry.getStructDataMap().get("empty").getUnit());
+        assertEquals(-1, Preconditions.checkNotNull(registry.getStructDataMap().get("empty")).getUnit());
         assertEquals(0, registry.flattenedUnitCount("empty"));
         assertEquals(0, registry.flattenedUnitCount("empty"));
-        assertEquals(0, registry.getStructDataMap().get("empty").getUnit());
+        assertEquals(0, Preconditions.checkNotNull(registry.getStructDataMap().get("empty")).getUnit());
         assertEquals(5, registry.flattenedUnitCount("root"));
-        assertEquals(1, registry.getStructDataMap().get("leaf").getUnit());
-        assertEquals(5, registry.getStructDataMap().get("root").getUnit());
+        assertEquals(1, Preconditions.checkNotNull(registry.getStructDataMap().get("leaf")).getUnit());
+        assertEquals(5, Preconditions.checkNotNull(registry.getStructDataMap().get("root")).getUnit());
     }
 
     @Test
@@ -156,13 +159,17 @@ class StructRegistryTest {
     void testNestedRoundTripAcrossLock() {
         StructRegistry registry = nestedRegistry();
         Object[] values = {7, 42, 1.5f, -2.0f, 3.25f};
-        Root root = assertInstanceOf(Root.class, registry.newStruct("root", values));
+        Root root = (Root) registry.newStruct("root", values);
+        assertNotNull(root);
         assertEquals(7, root.id);
+        assertNotNull(root.leaf);
         assertEquals(42, root.leaf.value);
         assertEquals(new Vector3f(1.5f, -2.0f, 3.25f), root.position);
         assertArrayEquals(values, registry.flattenStruct(root));
         registry.lock();
-        assertArrayEquals(values, registry.flattenStruct(registry.newStruct("root", values)));
+        Object created = registry.newStruct("root", values);
+        assertNotNull(created);
+        assertArrayEquals(values, registry.flattenStruct(created));
     }
 
     @Test
@@ -181,6 +188,7 @@ class StructRegistryTest {
         StructRegistry registry = nestedRegistry();
         var snapshot = registry.getStructDataMap();
         StructRegistry.Data data = snapshot.get("root");
+        assertNotNull(data);
         StructRegistry.Data copy = data.copy();
         assertNotSame(data, copy);
         assertEquals(data.getName(), copy.getName());

@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 
@@ -189,13 +188,11 @@ final class LegacyRowsHeapPool {
         return binding;
     }
 
-    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
     }
 
-    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }

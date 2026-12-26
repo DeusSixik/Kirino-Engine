@@ -2,7 +2,6 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -24,7 +23,7 @@ final class ComponentDesc {
         this.fieldTypeNames = ObjectArrayView.copyOf(fieldTypeNames, String[]::new);
     }
 
-    String toString(@NonNull StructRegistry structRegistry) {
+    String toString(StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         StringBuilder builder = new StringBuilder();

@@ -1,9 +1,15 @@
 package com.cleanroommc.kirino.ecs.api;
 
+import com.cleanroommc.anone.canon.MustNotCallAt;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback.ValidationAware;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
+
+import static com.cleanroommc.anone.canon.CallPosition.ANYWHERE;
 
 /**
  * References a generation of an entity slot in one manager.
@@ -36,7 +42,10 @@ public interface CleanEntityHandle {
      * @throws NullPointerException If the class is null
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
-    boolean contains(@NonNull Class<? extends CleanComponent> component);
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
+    boolean contains(@NonNull Class<? extends @NonNull CleanComponent> component);
 
     /**
      * Reconstructs a copy from committed storage. Writes to the copy stay local to the caller.
@@ -47,7 +56,11 @@ public interface CleanEntityHandle {
      * @throws NullPointerException If the class is null
      * @throws IllegalStateException If jobs are active, the manager is unavailable, or the caller reenters a callback
      */
-    @NonNull <T extends CleanComponent> Optional<T> readComponent(@NonNull Class<T> component);
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
+    @NonNull
+    <T extends CleanComponent> Optional<@NonNull T> readComponent(@NonNull Class<@NonNull T> component);
 
     /**
      * Queues destruction and invalidates this handle upon acceptance.
@@ -55,6 +68,9 @@ public interface CleanEntityHandle {
      * @return Whether the command was accepted (false for a stale or pending-destroy handle)
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     boolean tryDestroy();
 
     /**
@@ -66,6 +82,9 @@ public interface CleanEntityHandle {
      * @throws IllegalArgumentException If an eligible replacement violates its schema
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     boolean trySetComponent(@NonNull CleanComponent component);
 
     /**
@@ -77,6 +96,9 @@ public interface CleanEntityHandle {
      * @throws IllegalArgumentException If an eligible value lacks a schema or violates it
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     boolean tryAddComponent(@NonNull CleanComponent component);
 
     /**
@@ -87,5 +109,8 @@ public interface CleanEntityHandle {
      * @throws NullPointerException If an eligible target receives a null argument
      * @throws IllegalStateException If the manager is unavailable or the caller reenters a callback
      */
-    boolean tryRemoveComponent(@NonNull Class<? extends CleanComponent> component);
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
+    boolean tryRemoveComponent(@NonNull Class<? extends @NonNull CleanComponent> component);
 }

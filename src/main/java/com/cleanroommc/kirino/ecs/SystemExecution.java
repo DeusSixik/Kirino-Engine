@@ -1,11 +1,13 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
-import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
+import com.cleanroommc.kirino.ecs.api.job.JobScheduler.ExecutionHandle;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -19,22 +21,28 @@ import java.util.concurrent.CompletableFuture;
  */
 final class SystemExecution {
 
-    private static final ThreadLocal<SystemExecution> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<@Nullable SystemExecution> CURRENT = new ThreadLocal<>();
 
-    private final List<CompletableFuture<Void>> tasks = new ObjectArrayList<>();
+    private final List<CompletableFuture<?>> tasks = new ObjectArrayList<>();
     private boolean active;
-    private Thread updateThread;
-    private CompletableFuture<Void> completion;
+    private @Nullable Thread updateThread;
+    private @Nullable CompletableFuture<@Nullable Void> completion;
 
+    @ReflectiveInvocation
     static Object create() {
         return new SystemExecution();
     }
 
-    static void register(Object state, CompletableFuture<Void>[] futures, ExecutionHandle[] handles) {
+    @ReflectiveInvocation
+    static void register(
+            Object state,
+            CompletableFuture<@Nullable Void> @Nullable [] futures,
+            ExecutionHandle @Nullable [] handles) {
+
         ((SystemExecution) state).register(futures, handles);
     }
 
-    static void track(CompletableFuture<Void> completion) {
+    static void track(CompletableFuture<@Nullable Void> completion) {
         SystemExecution current = CURRENT.get();
         if (current != null) {
             current.add(completion);
@@ -44,7 +52,7 @@ final class SystemExecution {
     synchronized void acquire() {
         Preconditions.checkState(!active, "The system is already executing in another flow.");
 
-        for (CompletableFuture<Void> task : tasks) {
+        for (CompletableFuture<?> task : tasks) {
             Preconditions.checkState(task.isDone(), "The system still has manually registered work in progress.");
         }
 
@@ -75,12 +83,15 @@ final class SystemExecution {
         }
     }
 
-    private synchronized void register(CompletableFuture<Void>[] futures, ExecutionHandle[] handles) {
+    private synchronized void register(
+            CompletableFuture<@Nullable Void> @Nullable [] futures,
+            ExecutionHandle @Nullable [] handles) {
+
         Preconditions.checkState(!active || updateThread == Thread.currentThread(),
                 "Executions may only be registered during the owning system update.");
 
         if (futures != null) {
-            for (CompletableFuture<Void> future : futures) {
+            for (CompletableFuture<@Nullable Void> future : futures) {
                 Preconditions.checkNotNull(future);
             }
         }
@@ -98,7 +109,7 @@ final class SystemExecution {
         }
 
         if (futures != null) {
-            for (CompletableFuture<Void> future : futures) {
+            for (CompletableFuture<@Nullable Void> future : futures) {
                 add(ObservedCompletion.actual(future));
             }
         }
@@ -110,8 +121,8 @@ final class SystemExecution {
         }
     }
 
-    private synchronized void add(CompletableFuture<Void> task) {
-        for (CompletableFuture<Void> existing : tasks) {
+    private synchronized void add(CompletableFuture<?> task) {
+        for (CompletableFuture<?> existing : tasks) {
             if (existing == task) {
                 return;
             }
@@ -126,7 +137,7 @@ final class SystemExecution {
      * @return A future that drains every registered task and reports their combined failure
      * @throws IllegalStateException If registration is still in progress
      */
-    synchronized CompletableFuture<Void> completion() {
+    synchronized CompletableFuture<@Nullable Void> completion() {
         Preconditions.checkState(updateThread == null, "The system update has not finished registering work.");
 
         if (completion == null) {

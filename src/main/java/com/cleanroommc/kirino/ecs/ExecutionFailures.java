@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.google.common.base.Throwables;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
@@ -21,7 +22,8 @@ final class ExecutionFailures {
      * @param secondary Later failure, possibly wrapped in a completion exception, or null
      * @return The combined failure, or null if neither input failed
      */
-    static Throwable merge(Throwable primary, Throwable secondary) {
+    @Nullable
+    static Throwable merge(@Nullable Throwable primary, @Nullable Throwable secondary) {
         secondary = unwrap(secondary);
         if (primary == null) {
             return secondary;
@@ -50,7 +52,8 @@ final class ExecutionFailures {
      * @param secondary Later failure, or null
      * @return The combined failure, preferring the enclosing cause when it contains the primary
      */
-    static Throwable mergeEnclosing(Throwable primary, Throwable secondary) {
+    @Nullable
+    static Throwable mergeEnclosing(@Nullable Throwable primary, @Nullable Throwable secondary) {
         secondary = unwrap(secondary);
         if (primary != null && secondary != null && contains(secondary, primary)) {
             return secondary;
@@ -91,7 +94,8 @@ final class ExecutionFailures {
      * @param failure Failure to unwrap, or null
      * @return The underlying cause, the original failure, or null
      */
-    static Throwable unwrap(Throwable failure) {
+    @Nullable
+    static Throwable unwrap(@Nullable Throwable failure) {
         while (failure instanceof CompletionException && failure.getCause() != null) {
             failure = failure.getCause();
         }

@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs.api.job.event;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.google.common.base.Preconditions;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -16,6 +17,7 @@ public class JobRegistrationEvent extends Event {
     /**
      * Job classes validated by the runtime after event dispatch.
      */
+    @ReflectiveAccess
     private final List<Class<? extends ParallelJob>> parallelJobClasses = new ArrayList<>();
 
     /**
@@ -24,7 +26,7 @@ public class JobRegistrationEvent extends Event {
      * @param parallelJobClass Concrete job class with a public no-argument constructor
      * @throws NullPointerException If the class is null
      */
-    public void register(@NonNull Class<? extends ParallelJob> parallelJobClass) {
+    public void register(@NonNull Class<? extends @NonNull ParallelJob> parallelJobClass) {
         Preconditions.checkNotNull(parallelJobClass);
 
         parallelJobClasses.add(parallelJobClass);

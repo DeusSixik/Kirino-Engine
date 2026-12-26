@@ -1,7 +1,9 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.GeneratedInvocation;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -13,6 +15,7 @@ import java.util.Objects;
  */
 final class HeapByteBufferPackedPool implements PackedDataPool {
 
+    @GeneratedInvocation
     static HeapByteBufferPackedPool poolAt(ColumnBinding binding, int slot) {
         return (HeapByteBufferPackedPool) binding.storage[slot];
     }
@@ -36,6 +39,7 @@ final class HeapByteBufferPackedPool implements PackedDataPool {
         return ByteBuffer.allocate(length * stride).order(ByteOrder.nativeOrder());
     }
 
+    @GeneratedInvocation
     ByteBuffer buffer() {
         return buffer;
     }
@@ -44,12 +48,13 @@ final class HeapByteBufferPackedPool implements PackedDataPool {
         return length;
     }
 
+    @GeneratedInvocation
     int rowOffset(int row) {
         return Objects.checkIndex(row, length) * stride;
     }
 
     @Override
-    public void bindColumns(PrimitiveArray[] columns) {
+    public void bindColumns(@Nullable PrimitiveArray[] columns) {
         for (PackedLayout.Field field : layout.fields().elements()) {
             columns[field.column().ordinal()] = new HeapByteBufferColumn(field, this);
         }

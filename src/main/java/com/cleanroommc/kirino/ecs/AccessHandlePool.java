@@ -81,7 +81,7 @@ final class AccessHandlePool {
 
         Class<?> actual = field.getType();
         Class<?> expected = member.nested() == null
-                ? Preconditions.checkNotNull(member.definition().scalarType).clazz
+                ? member.definition().requireScalarType().clazz
                 : member.nested().javaClass();
 
         if (actual != expected && MethodType.methodType(actual).unwrap().returnType() != expected) {

@@ -106,6 +106,7 @@ class FieldRegistryTest {
         registry.registerFieldType("vector", Vector3f.class, new FieldDef(ScalarType.VEC3));
         registry.lock();
         Object point = registry.newField("pointField", 1234);
+        assertNotNull(point);
         assertArrayEquals(new Object[]{1234}, registry.flattenField(point));
         assertArrayEquals(new Object[]{1f, 2f, 3f}, registry.flattenField(new Vector3f(1, 2, 3)));
         assertNull(registry.newField("unknown", 1));

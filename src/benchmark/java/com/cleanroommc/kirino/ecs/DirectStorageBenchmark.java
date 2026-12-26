@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.ecs.api.component.*;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import org.joml.*;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Arrays;
@@ -105,8 +106,8 @@ public class DirectStorageBenchmark {
 
         public int id;
         public float mass;
-        public Vector3f position;
-        public Child child;
-        public Matrix4f matrix;
+        public @Nullable Vector3f position;
+        public @Nullable Child child;
+        public @Nullable Matrix4f matrix;
     }
 }

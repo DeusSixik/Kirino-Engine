@@ -1,8 +1,10 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +19,8 @@ import java.util.concurrent.CompletableFuture;
  */
 final class RuntimeLifecycle {
 
-    private static final ThreadLocal<Lease> CURRENT = new ThreadLocal<>();
-    private static final ThreadLocal<List<Lease>> ANCESTORS = new ThreadLocal<>();
+    private static final ThreadLocal<@Nullable Lease> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<@Nullable List<Lease>> ANCESTORS = new ThreadLocal<>();
     private final EntityManager manager;
 
     /**
@@ -30,8 +32,9 @@ final class RuntimeLifecycle {
     /**
      * Generation checked by bound flows. A successful reset advances it without wrapping.
      */
+    @ReflectiveAccess
     private long epoch;
-    private Stop stop;
+    private @Nullable Stop stop;
     private Runnable clearScratch = () -> {
     };
 
@@ -91,7 +94,7 @@ final class RuntimeLifecycle {
         }
     }
 
-    CompletableFuture<Void> quiesce() {
+    CompletableFuture<@Nullable Void> quiesce() {
         return new ObservedCompletion(beginStop().completion);
     }
 
@@ -209,17 +212,18 @@ final class RuntimeLifecycle {
      */
     final class Lease {
 
-        final CompletableFuture<Void> completion = new CompletableFuture<>();
+        final CompletableFuture<@Nullable Void> completion = new CompletableFuture<>();
         private boolean prepared;
         private boolean finished;
         private boolean followed;
         private boolean retired;
-        private Throwable failure;
+        private @Nullable Throwable failure;
 
         private RuntimeLifecycle owner() {
             return RuntimeLifecycle.this;
         }
 
+        @Nullable
         Lease enter() {
             Lease previous = CURRENT.get();
             if (previous != null) {
@@ -236,11 +240,11 @@ final class RuntimeLifecycle {
             return previous;
         }
 
-        void leave(Lease previous) {
+        void leave(@Nullable Lease previous) {
             if (previous == null) {
                 CURRENT.set(null);
             } else {
-                List<Lease> ancestors = ANCESTORS.get();
+                List<Lease> ancestors = Preconditions.checkNotNull(ANCESTORS.get());
                 ancestors.removeLast();
                 if (ancestors.isEmpty()) {
                     ANCESTORS.remove();
@@ -259,7 +263,7 @@ final class RuntimeLifecycle {
             }
         }
 
-        void follow(CompletableFuture<Void> actual) {
+        void follow(CompletableFuture<@Nullable Void> actual) {
             synchronized (manager) {
                 followed = true;
             }
@@ -274,7 +278,7 @@ final class RuntimeLifecycle {
             });
         }
 
-        void prepared(Throwable error) {
+        void prepared(@Nullable Throwable error) {
             synchronized (manager) {
                 prepared = true;
                 failure = ExecutionFailures.merge(failure, error);
@@ -306,8 +310,8 @@ final class RuntimeLifecycle {
 
     private static final class Stop {
 
-        private final CompletableFuture<Void> completion = new CompletableFuture<>();
-        private Throwable failure;
+        private final CompletableFuture<@Nullable Void> completion = new CompletableFuture<>();
+        private @Nullable Throwable failure;
         private boolean cleaned;
     }
 }

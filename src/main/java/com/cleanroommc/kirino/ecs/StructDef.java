@@ -2,7 +2,6 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -13,7 +12,7 @@ final class StructDef {
 
     final ObjectArrayView<FieldDef> fields;
 
-    StructDef(@NonNull List<@NonNull FieldDef> fields) {
+    StructDef(List<FieldDef> fields) {
         Preconditions.checkNotNull(fields);
 
         for (FieldDef field : fields) {
@@ -23,7 +22,7 @@ final class StructDef {
         this.fields = ObjectArrayView.copyOf(fields, FieldDef[]::new);
     }
 
-    StructDef(@NonNull FieldDef @NonNull ... fields) {
+    StructDef(FieldDef... fields) {
         Preconditions.checkNotNull(fields);
 
         for (FieldDef field : fields) {
@@ -33,7 +32,7 @@ final class StructDef {
         this.fields = ObjectArrayView.copyOf(fields);
     }
 
-    String toString(@NonNull StructRegistry structRegistry) {
+    String toString(StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         StringBuilder builder = new StringBuilder();

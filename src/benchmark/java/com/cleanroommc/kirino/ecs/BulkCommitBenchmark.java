@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.concurrent.TimeUnit;
@@ -22,8 +24,8 @@ public class BulkCommitBenchmark {
     public String capacityMode;
 
     private EntityLoadFixture fixture;
-    private EntityManager manager;
-    private CleanEntityHandle[] handles;
+    private @Nullable EntityManager manager;
+    private CleanEntityHandle @Nullable [] handles;
     private int[] order;
 
     @Setup(Level.Trial)
@@ -67,12 +69,15 @@ public class BulkCommitBenchmark {
 
     @Benchmark
     public int commit() {
-        manager.flush();
+        Preconditions.checkNotNull(manager).flush();
         return rows;
     }
 
     @TearDown(Level.Invocation)
     public void verify() {
+        Preconditions.checkNotNull(manager);
+        Preconditions.checkNotNull(handles);
+
         if (operation.equals("create")) {
             fixture.verify(manager, handles);
         } else {

@@ -21,7 +21,7 @@ final class QueryCache {
     static final int MAX_POOLS_PER_ENTRY = 256;
     static final int PROBE_LIMIT = 4;
 
-    private final Entry[] entries = new Entry[CAPACITY];
+    private final @Nullable Entry[] entries = new Entry[CAPACITY];
 
     static int hash(
             ReferenceSet<Class<? extends CleanComponent>> required,
@@ -44,8 +44,7 @@ final class QueryCache {
         return hash ^ (hash >>> 15);
     }
 
-    @Nullable
-    ArchetypeDataPool[] find(
+    ArchetypeDataPool @Nullable [] find(
             int hash,
             ReferenceSet<Class<? extends CleanComponent>> required,
             ReferenceSet<Class<? extends CleanComponent>> excluded) {

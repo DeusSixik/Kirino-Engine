@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.engine.render.usage.task.system;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
@@ -22,6 +23,7 @@ import java.util.concurrent.Executor;
 
 public class ChunkMeshletGenSystem extends CleanSystem {
 
+    @ReflectiveAccess
     private final Map<String, Object> externalData;
 
     private final Executor executor;

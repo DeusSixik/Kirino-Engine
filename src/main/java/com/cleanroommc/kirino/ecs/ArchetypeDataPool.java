@@ -4,7 +4,6 @@ import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -99,7 +98,6 @@ abstract class ArchetypeDataPool {
      * @param component Exact component class in this archetype
      * @return A copy of the stored component
      */
-    @NonNull
     abstract CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component);
 
     /**
@@ -151,7 +149,6 @@ abstract class ArchetypeDataPool {
      * @param fieldAccessChain Nonempty field path ending at a primitive leaf
      * @return The live column for use within the current execution scope or on the manager thread during commit
      */
-    @NonNull
     abstract PrimitiveArray getArray(Class<? extends CleanComponent> component, String... fieldAccessChain);
 
     /**
@@ -161,7 +158,6 @@ abstract class ArchetypeDataPool {
      * @param column Column belonging to that component's registered layout
      * @return The live column, with the same lifetime as the path-based lookup
      */
-    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return getArray(component, column.path().elements());
     }
@@ -171,7 +167,6 @@ abstract class ArchetypeDataPool {
      *
      * @return Pool-owned metadata stable while this pool is guarded
      */
-    @NonNull
     abstract PoolRows getRows();
 
     /**

@@ -7,6 +7,7 @@ import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateContext;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyContext;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ class EntityManagerTest {
         throw (T) failure;
     }
 
+    @SafeVarargs
     private static ArchetypeDataPool pool(
             EntityManager entities,
             int index,
@@ -76,7 +78,7 @@ class EntityManagerTest {
 
     public static class Boxed implements CleanComponent {
 
-        public Integer value;
+        public @Nullable Integer value;
     }
 
     public static class Unknown implements CleanComponent {
@@ -156,11 +158,11 @@ class EntityManagerTest {
         EntityCreateContext[] create = new EntityCreateContext[1];
         EntityDestroyContext[] destroy = new EntityDestroyContext[1];
         CleanEntityHandle handle = entities.createEntity(context -> {
-            events.add("destroy:" + ((Position) context.getComponent(Position.class)).value);
+            events.add("destroy:" + context.getComponent(Position.class).value);
             destroy[0] = context;
         }, context -> {
             events.add("create");
-            ((Position) context.getComponent(Position.class)).value = 42;
+            context.getComponent(Position.class).value = 42;
             create[0] = context;
         }, position(1));
         assertTrue(handle.tryDestroy());
@@ -286,7 +288,7 @@ class EntityManagerTest {
         AtomicInteger calls = new AtomicInteger();
         CleanEntityHandle handle = entities.createEntity(null, context -> {
             calls.incrementAndGet();
-            EntityManagerTest.<RuntimeException>raise(failure);
+            raise(failure);
         }, position(1));
 
         assertSame(failure, assertThrows(CompletionException.class, entities::flush).getCause());
@@ -403,8 +405,8 @@ class EntityManagerTest {
         EntityManager entities = new EntityManager(registry());
         List<Integer> destroyed = new ArrayList<>();
         CleanEntityHandle handle = entities.createEntity(context -> {
-            destroyed.add(((Position) context.getComponent(Position.class)).value);
-            destroyed.add(((PositionExtra) context.getComponent(PositionExtra.class)).value);
+            destroyed.add(context.getComponent(Position.class).value);
+            destroyed.add(context.getComponent(PositionExtra.class).value);
         }, null, position(1));
         assertTrue(handle.trySetComponent(position(2)));
         assertTrue(handle.tryAddComponent(extra(3)));

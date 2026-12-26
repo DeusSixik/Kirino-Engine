@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.google.common.base.Preconditions;
+
 import java.lang.classfile.ClassBuilder;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.CodeBuilder;
@@ -390,7 +392,7 @@ final class CodecGenerator {
 
             SchemaLayout nested = member.nested();
             if (nested == null) {
-                ScalarType type = member.definition().scalarType;
+                ScalarType type = member.definition().requireScalarType();
                 return code -> emitScalar(code, field, type, storage, offset);
             }
 
@@ -461,7 +463,7 @@ final class CodecGenerator {
             int value = code.allocateLocal(TypeKind.REFERENCE);
             emitGetter(code, field.getter());
             code.astore(value);
-            for (String name : type.fieldNames) {
+            for (String name : Preconditions.checkNotNull(type.fieldNames)) {
                 int index = type.ordinalOffsetOfField(name);
                 emitAddress(code, storage, offset + index * stride);
                 code.aload(value);

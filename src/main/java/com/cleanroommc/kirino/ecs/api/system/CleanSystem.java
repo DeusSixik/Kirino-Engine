@@ -51,10 +51,10 @@ public abstract class CleanSystem {
      * @throws NullPointerException If any argument is null
      */
     @NonNull
-    public static <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(
+    public static <T extends CleanSystem> Builder<@NonNull SingleFlow<@NonNull T>> newSingleFlowBuilder(
             @NonNull EntityManager entityManager,
             @NonNull JobScheduler jobScheduler,
-            @NonNull Class<T> type) {
+            @NonNull Class<@NonNull T> type) {
 
         Preconditions.checkNotNull(entityManager);
         Preconditions.checkNotNull(jobScheduler);

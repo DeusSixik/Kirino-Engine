@@ -21,12 +21,12 @@ public interface SystemExeFlowGraph {
     /**
      * Reserved identifier of the initial barrier.
      */
-    String START_NODE = "__START__";
+    @NonNull String START_NODE = "__START__";
 
     /**
      * Reserved identifier of the terminal barrier.
      */
-    String END_NODE = "__END__";
+    @NonNull String END_NODE = "__END__";
 
     /**
      * Runs the graph on the caller's thread and waits for tracked work.
@@ -54,7 +54,7 @@ public interface SystemExeFlowGraph {
      * @throws RejectedExecutionException If the initial submission is rejected
      */
     @NonNull
-    CompletableFuture<Void> executeAsync(@NonNull Executor executor);
+    CompletableFuture<@Nullable Void> executeAsync(@NonNull Executor executor);
 
     /**
      * Reports whether this flow still holds its execution admission.
@@ -81,7 +81,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> addBarrierNode(@NonNull String nodeID, @Nullable Runnable callback);
+        Builder<@NonNull TFlowGraph> addBarrierNode(@NonNull String nodeID, @Nullable Runnable callback);
 
         /**
          * Adds an ordering edge that launches no system.
@@ -93,7 +93,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> addDummyTransition(@NonNull String fromNodeID, @NonNull String toNodeID);
+        Builder<@NonNull TFlowGraph> addDummyTransition(@NonNull String fromNodeID, @NonNull String toNodeID);
 
         /**
          * Adds an edge that updates a system and tracks its work before the destination barrier.
@@ -108,7 +108,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> addTransition(
+        Builder<@NonNull TFlowGraph> addTransition(
                 @NonNull CleanSystem task,
                 @NonNull String fromNodeID,
                 @NonNull String toNodeID);
@@ -121,7 +121,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> setStartNodeCallback(@Nullable Runnable callback);
+        Builder<@NonNull TFlowGraph> setStartNodeCallback(@Nullable Runnable callback);
 
         /**
          * Sets the action that runs at the end barrier after its dependencies succeed.
@@ -131,7 +131,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> setEndNodeCallback(@Nullable Runnable callback);
+        Builder<@NonNull TFlowGraph> setEndNodeCallback(@Nullable Runnable callback);
 
         /**
          * Sets the terminal success action after the end barrier and tracked work succeed.
@@ -141,7 +141,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> setFinishCallback(@Nullable Runnable callback);
+        Builder<@NonNull TFlowGraph> setFinishCallback(@Nullable Runnable callback);
 
         /**
          * Sets the terminal failure action once started work has drained.
@@ -154,7 +154,7 @@ public interface SystemExeFlowGraph {
          */
         @CanIgnoreReturnValue
         @NonNull
-        Builder<TFlowGraph> setFailureCallback(@Nullable Consumer<Throwable> callback);
+        Builder<@NonNull TFlowGraph> setFailureCallback(@Nullable Consumer<@NonNull Throwable> callback);
 
         /**
          * Validates and snapshots the graph and callback references.

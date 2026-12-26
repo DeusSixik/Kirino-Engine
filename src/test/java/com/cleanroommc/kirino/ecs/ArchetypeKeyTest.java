@@ -51,6 +51,7 @@ class ArchetypeKeyTest {
     void testDistinguishesClassLoaders() throws Exception {
         byte[] bytes;
         try (var input = Value.class.getResourceAsStream("ArchetypeKeyTest$Value.class")) {
+            assertNotNull(input);
             bytes = input.readAllBytes();
         }
 
@@ -68,6 +69,7 @@ class ArchetypeKeyTest {
     void testLookupAcrossKeySizes(int count) throws Exception {
         byte[] bytes;
         try (var input = Value.class.getResourceAsStream("ArchetypeKeyTest$Value.class")) {
+            assertNotNull(input);
             bytes = input.readAllBytes();
         }
 
@@ -113,7 +115,7 @@ class ArchetypeKeyTest {
 
     @Test
     void testFormatsSortedTypeNames() {
-        var types = new ArrayList<Class<? extends CleanComponent>>(List.of(ValueExtra.class, Value.class));
+        var types = new ArrayList<>(List.of(ValueExtra.class, Value.class));
         ArchetypeKey key = new ArchetypeKey(types);
         types.clear();
         assertEquals("ArchetypeKey{" + Value.class.getName() + "," + ValueExtra.class.getName() + "}", key.toString());

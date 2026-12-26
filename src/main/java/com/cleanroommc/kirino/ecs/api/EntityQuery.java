@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs.api;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.anone.value.CanIgnoreReturnValue;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.google.common.base.Preconditions;
@@ -22,11 +23,13 @@ public final class EntityQuery {
     /**
      * Component classes that every match must contain.
      */
+    @ReflectiveAccess
     private final ReferenceSet<Class<? extends CleanComponent>> mustHave;
 
     /**
      * Component classes excluded from all matches.
      */
+    @ReflectiveAccess
     private final ReferenceSet<Class<? extends CleanComponent>> mustNotHave;
 
     private EntityQuery() {
@@ -53,7 +56,7 @@ public final class EntityQuery {
      */
     @CanIgnoreReturnValue
     @NonNull
-    public EntityQuery with(@NonNull Class<? extends CleanComponent> component) {
+    public EntityQuery with(@NonNull Class<? extends @NonNull CleanComponent> component) {
         Preconditions.checkNotNull(component);
 
         mustHave.add(component);
@@ -69,7 +72,7 @@ public final class EntityQuery {
      */
     @CanIgnoreReturnValue
     @NonNull
-    public EntityQuery without(@NonNull Class<? extends CleanComponent> component) {
+    public EntityQuery without(@NonNull Class<? extends @NonNull CleanComponent> component) {
         Preconditions.checkNotNull(component);
 
         mustNotHave.add(component);

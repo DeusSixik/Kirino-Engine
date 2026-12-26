@@ -30,7 +30,7 @@ final class LegacyJobExecutor {
     ExecutionHandle executeParallelJob(
             com.cleanroommc.kirino.ecs.api.EntityManager manager,
             Class<? extends ParallelJob> clazz,
-            @Nullable Map<String, Object> externalData,
+            @Nullable Map<String, @Nullable Object> externalData,
             Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
@@ -58,7 +58,7 @@ final class LegacyJobExecutor {
 
         EntityQuery query = entityManager.newQuery();
         ((ParallelJob) instantiator.instantiate()).query(query);
-        List<CompletableFuture<Void>> futures = new ArrayList<>();
+        List<CompletableFuture<?>> futures = new ArrayList<>();
         EntityManager.ExecutionScope execution = entityManager.beginExecution(query);
         try {
             EntityCommands commands = execution.commands();
@@ -183,11 +183,11 @@ final class LegacyJobExecutor {
         }
     }
 
-    private static CompletableFuture<Void> finishExecution(
-            List<CompletableFuture<Void>> futures,
+    private static CompletableFuture<@Nullable Void> finishExecution(
+            List<CompletableFuture<?>> futures,
             EntityManager.ExecutionScope execution) {
 
-        CompletableFuture<Void> result = new CompletableFuture<>();
+        CompletableFuture<@Nullable Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             Throwable resultFailure = failure;
             try {
@@ -214,7 +214,7 @@ final class LegacyJobExecutor {
             Map<JobDataQuery, JobDataInjector> parallelJobDataQueries,
             Map<String, JobDataInjector> parallelJobExternalDataQueries,
             ArchetypeDataPool archetype,
-            @Nullable Map<String, Object> externalData) {
+            @Nullable Map<String, @Nullable Object> externalData) {
 
         ParallelJob job = (ParallelJob) instantiator.instantiate();
 

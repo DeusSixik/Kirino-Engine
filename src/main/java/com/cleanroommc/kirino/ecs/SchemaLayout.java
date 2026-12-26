@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -101,26 +102,27 @@ final class SchemaLayout {
         Preconditions.checkNotNull(path);
         Preconditions.checkArgument(path.length != 0, "Field path must not be empty for \"%s\".", name);
 
-        PathNode node = null;
-        Map<String, PathNode> children = paths;
         for (String segment : path) {
             Preconditions.checkNotNull(segment);
         }
 
+        Map<String, PathNode> children = paths;
+        Column column = null;
         for (String segment : path) {
-            node = children.get(segment);
+            PathNode node = children.get(segment);
             if (node == null) {
                 throw new IllegalArgumentException("Invalid field path " + String.join(".", path) + " in " + name + ".");
             }
 
             children = node.children;
+            column = node.column;
         }
 
-        if (node.column == null) {
+        if (column == null) {
             throw new IllegalArgumentException("Field path must reach a primitive field: " + String.join(".", path) + " in " + name + ".");
         }
 
-        return node.column;
+        return column;
     }
 
     /**
@@ -132,7 +134,7 @@ final class SchemaLayout {
      * @param unitCount Number of flattened columns in the range
      * @param nested Prepared layout for a struct, or null for a scalar
      */
-    record Member(String name, FieldDef definition, int firstOrdinal, int unitCount, SchemaLayout nested) {
+    record Member(String name, FieldDef definition, int firstOrdinal, int unitCount, @Nullable SchemaLayout nested) {
     }
 
     /**
@@ -162,9 +164,9 @@ final class SchemaLayout {
     static final class PathNode {
 
         private final ImmutableMap<String, PathNode> children;
-        private final Column column;
+        private final @Nullable Column column;
 
-        PathNode(Map<String, PathNode> children, Column column) {
+        PathNode(Map<String, PathNode> children, @Nullable Column column) {
             this.children = ImmutableMap.copyOf(children);
             this.column = column;
         }

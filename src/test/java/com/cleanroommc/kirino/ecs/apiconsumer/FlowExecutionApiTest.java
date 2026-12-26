@@ -100,7 +100,7 @@ class FlowExecutionApiTest {
         final ArrayDeque<Runnable> pending = new ArrayDeque<>();
 
         @Override
-        public void execute(Runnable task) {
+        public void execute(@NonNull Runnable task) {
             pending.addLast(task);
         }
 

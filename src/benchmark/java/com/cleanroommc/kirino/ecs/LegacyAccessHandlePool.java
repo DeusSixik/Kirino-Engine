@@ -4,7 +4,6 @@ import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
@@ -15,7 +14,7 @@ class LegacyAccessHandlePool {
 
     private final Map<Class<?>, Element> membersMap = new Reference2ObjectOpenHashMap<>();
 
-    void register(@NonNull Class<?> clazz, @NonNull MemberLayout memberLayout) {
+    void register(Class<?> clazz, MemberLayout memberLayout) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(memberLayout);
 
@@ -37,14 +36,14 @@ class LegacyAccessHandlePool {
         }
     }
 
-    boolean classRegistered(@NonNull Class<?> clazz) {
+    boolean classRegistered(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return membersMap.containsKey(clazz);
     }
 
     @Nullable
-    Object newClass(@NonNull Class<?> clazz) {
+    Object newClass(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         final Element element = membersMap.get(clazz);
@@ -54,6 +53,10 @@ class LegacyAccessHandlePool {
         }
 
         MethodHandle ctor = element.methodHandle;
+        if (ctor == null) {
+            return null;
+        }
+
         try {
             return ctor.invoke();
         } catch (Throwable e) {
@@ -62,9 +65,9 @@ class LegacyAccessHandlePool {
     }
 
     void setFieldValue(
-            @NonNull Class<?> clazz,
-            @NonNull Object target,
-            @NonNull String fieldName,
+            Class<?> clazz,
+            Object target,
+            String fieldName,
             @Nullable Object value) {
 
         Preconditions.checkNotNull(clazz);
@@ -89,7 +92,7 @@ class LegacyAccessHandlePool {
     }
 
     @Nullable
-    Object getFieldValue(@NonNull Class<?> clazz, @NonNull Object target, @NonNull String fieldName) {
+    Object getFieldValue(Class<?> clazz, Object target, String fieldName) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkNotNull(target);
         Preconditions.checkNotNull(fieldName);
@@ -114,8 +117,8 @@ class LegacyAccessHandlePool {
 
     private static class Element {
 
-        private MemberLayout memberLayout;
-        private MethodHandle methodHandle;
+        private @Nullable MemberLayout memberLayout;
+        private @Nullable MethodHandle methodHandle;
 
         private final Map<String, MethodHandle> setters;
         private final Map<String, MethodHandle> getters;
@@ -126,8 +129,8 @@ class LegacyAccessHandlePool {
         }
 
         private Element(
-                MemberLayout memberLayout,
-                MethodHandle methodHandle,
+                @Nullable MemberLayout memberLayout,
+                @Nullable MethodHandle methodHandle,
                 Map<String, MethodHandle> setters,
                 Map<String, MethodHandle> getters) {
 

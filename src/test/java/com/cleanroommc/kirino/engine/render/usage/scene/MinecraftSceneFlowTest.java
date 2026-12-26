@@ -6,6 +6,7 @@ import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.apiconsumer.RuntimeApiTest;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MinecraftSceneFlowTest {
 
-    private static final MethodHandle FLUSH = ReflectionUtils.getMethod(MinecraftScene.class, "condFlushECS", void.class);
+    private static final MethodHandle FLUSH = Preconditions.checkNotNull(
+            ReflectionUtils.getMethod(MinecraftScene.class, "condFlushECS", void.class));
 
     @TempDir
     Path home;
@@ -33,7 +35,8 @@ class MinecraftSceneFlowTest {
         try (CleanECSRuntime runtime = RuntimeApiTest.runtime(home)) {
             AtomicInteger flushes = new AtomicInteger();
             MinecraftScene scene = scene(flushes, runtime.jobScheduler);
-            MethodHandle getter = ReflectionUtils.getFieldGetter(MinecraftScene.class, field, SingleFlow.class);
+            MethodHandle getter = Preconditions.checkNotNull(
+                    ReflectionUtils.getFieldGetter(MinecraftScene.class, field, SingleFlow.class));
             SingleFlow<?> flow = (SingleFlow<?>) getter.invokeExact(scene);
             var completion = flow.executeAsync(Runnable::run);
             Throwable cause = assertThrows(CompletionException.class, completion::join).getCause();

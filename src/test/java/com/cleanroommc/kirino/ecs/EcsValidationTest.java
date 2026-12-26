@@ -13,6 +13,7 @@ import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,14 +44,14 @@ class EcsValidationTest {
 
     public static class Nested {
 
-        public Leaf leaf;
+        public @Nullable Leaf leaf;
     }
 
     public static class TestComponent implements CleanComponent {
 
         public int id;
-        public Vector3f position;
-        public Leaf leaf;
+        public @Nullable Vector3f position;
+        public @Nullable Leaf leaf;
     }
 
     public static class MissingComponent implements CleanComponent {
@@ -98,6 +99,7 @@ class EcsValidationTest {
         assertThrows(IllegalArgumentException.class, () -> structs.getFieldOrdinal("nested"));
         var error = assertThrows(IllegalArgumentException.class,
                 () -> structs.getFieldOrdinal("leaf", LONG_FIELD + "missing"));
+        assertNotNull(error.getMessage());
         assertTrue(error.getMessage().contains(LONG_FIELD + "missing"));
         assertThrows(NullPointerException.class, () -> structs.getFieldOrdinal("nested", new String[]{null}));
 
@@ -129,7 +131,8 @@ class EcsValidationTest {
         fields.lock();
         components.lock();
         Object[] values = {9, 1.5f, -2f, 3.25f};
-        TestComponent component = assertInstanceOf(TestComponent.class, components.newComponent("test", values));
+        CleanComponent component = components.newComponent("test", values);
+        assertInstanceOf(TestComponent.class, component);
         assertArrayEquals(values, components.flattenComponent(component));
         assertEquals(42, fields.newField("integer", 42));
         assertArrayEquals(new Object[]{42}, fields.flattenField(42));

@@ -9,7 +9,6 @@ import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.*;
@@ -31,11 +30,10 @@ final class JobRegistry {
         this.componentRegistry = componentRegistry;
     }
 
-    @NonNull
     private JobDataInjector genParallelJobDataInjector(
-            @NonNull Class<?> clazz,
-            @NonNull String fieldName,
-            @NonNull Class<?> fieldClass) {
+            Class<?> clazz,
+            String fieldName,
+            Class<?> fieldClass) {
 
         MethodHandle setter = ReflectionUtils.getFieldSetter(clazz, fieldName, fieldClass);
         Preconditions.checkNotNull(setter);
@@ -63,8 +61,7 @@ final class JobRegistry {
         }
     }
 
-    @NonNull
-    private JobInstantiator genParallelJobInstantiator(@NonNull Class<? extends ParallelJob> clazz) {
+    private JobInstantiator genParallelJobInstantiator(Class<? extends ParallelJob> clazz) {
         MethodHandle ctor = ReflectionUtils.getConstructor(clazz);
         Preconditions.checkNotNull(ctor);
 
@@ -94,7 +91,7 @@ final class JobRegistry {
      * @throws NullPointerException If the class is null
      * @throws RuntimeException If the constructor or a requested binding is invalid
      */
-    void registerParallelJob(@NonNull Class<? extends ParallelJob> clazz) {
+    void registerParallelJob(Class<? extends ParallelJob> clazz) {
         Preconditions.checkNotNull(clazz);
         Preconditions.checkArgument(!clazz.isInterface() && !Modifier.isAbstract(clazz.getModifiers()),
                 "Parallel job class \"%s\" must be concrete.", clazz.getName());

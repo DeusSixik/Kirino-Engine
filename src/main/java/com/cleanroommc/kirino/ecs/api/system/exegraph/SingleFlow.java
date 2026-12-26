@@ -1,9 +1,11 @@
 package com.cleanroommc.kirino.ecs.api.system.exegraph;
 
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.world.CleanWorld;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -25,7 +27,8 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
      */
     private final SystemExeFlowGraph execution;
 
-    private SingleFlow(TSys system, SystemExeFlowGraph execution) {
+    @ReflectiveInvocation
+    private SingleFlow(@NonNull TSys system, @NonNull SystemExeFlowGraph execution) {
         this.system = Preconditions.checkNotNull(system);
         this.execution = Preconditions.checkNotNull(execution);
     }
@@ -53,7 +56,7 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
      */
     @Override
     @NonNull
-    public CompletableFuture<Void> executeAsync(@NonNull Executor executor) {
+    public CompletableFuture<@Nullable Void> executeAsync(@NonNull Executor executor) {
         return execution.executeAsync(executor);
     }
 
@@ -75,9 +78,9 @@ public final class SingleFlow<TSys extends CleanSystem> implements SystemExeFlow
      * @throws NullPointerException If the world or class is null
      */
     @NonNull
-    public static <T extends CleanSystem> Builder<SingleFlow<T>> newBuilder(
+    public static <T extends CleanSystem> Builder<@NonNull SingleFlow<@NonNull T>> newBuilder(
             @NonNull CleanWorld world,
-            @NonNull Class<T> clazz) {
+            @NonNull Class<@NonNull T> clazz) {
 
         return Preconditions.checkNotNull(world).newSingleFlowBuilder(Preconditions.checkNotNull(clazz));
     }

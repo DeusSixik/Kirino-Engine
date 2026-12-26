@@ -3,7 +3,6 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
 
 abstract class HeapColumn implements PrimitiveArray {
 
@@ -14,7 +13,6 @@ abstract class HeapColumn implements PrimitiveArray {
     }
 
     @Override
-    @NonNull
     public final PrimitiveArrayType type() {
         return type;
     }

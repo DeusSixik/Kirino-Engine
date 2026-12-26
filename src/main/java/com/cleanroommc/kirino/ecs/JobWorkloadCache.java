@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -12,7 +14,7 @@ final class JobWorkloadCache {
      */
     static final int MAX_RETAINED_ESTIMATES = 1 << 16;
 
-    private final AtomicReference<JobWorkload> available = new AtomicReference<>(new JobWorkload());
+    private final AtomicReference<@Nullable JobWorkload> available = new AtomicReference<>(new JobWorkload());
 
     /**
      * Acquires exclusive use of a preparation buffer.

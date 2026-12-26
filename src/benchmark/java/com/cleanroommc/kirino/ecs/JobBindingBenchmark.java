@@ -16,6 +16,7 @@ import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.io.File;
@@ -45,7 +46,7 @@ public class JobBindingBenchmark {
     private LegacyJobExecutor legacy;
     private JobExecutor prepared;
     private Class<? extends ParallelJob> jobType;
-    private Map<String, Object> externalData;
+    private Map<String, @Nullable Object> externalData;
     private CleanEntityHandle first;
 
     @Setup

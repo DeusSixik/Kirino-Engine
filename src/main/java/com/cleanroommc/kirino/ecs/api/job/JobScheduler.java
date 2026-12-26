@@ -1,6 +1,12 @@
 package com.cleanroommc.kirino.ecs.api.job;
 
+import com.cleanroommc.anone.canon.MustNotCallAt;
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback.ValidationAware;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
@@ -14,6 +20,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
+import static com.cleanroommc.anone.canon.CallPosition.ANYWHERE;
+
 /**
  * Launches registered jobs against the committed storage of one ECS session.
  *
@@ -24,9 +32,11 @@ import java.util.concurrent.Executor;
  */
 public final class JobScheduler {
 
+    @ReflectiveAccess
     private final Object executor;
 
-    private JobScheduler(Object executor) {
+    @ReflectiveInvocation
+    private JobScheduler(@NonNull Object executor) {
         this.executor = Preconditions.checkNotNull(executor);
     }
 
@@ -37,7 +47,10 @@ public final class JobScheduler {
      * @param totalThreadCount Number of partitions, including inline partitions
      * @param async Whether any partition was submitted to the executor
      */
-    public record ExecutionHandle(@NonNull CompletableFuture<Void> future, int totalThreadCount, boolean async) {
+    public record ExecutionHandle(
+            @NonNull CompletableFuture<@Nullable Void> future,
+            int totalThreadCount,
+            boolean async) {
 
         /**
          * Creates a handle for an execution with a completion future.
@@ -74,10 +87,13 @@ public final class JobScheduler {
      * @throws IllegalArgumentException If the manager is foreign or external bindings are missing or incompatible
      * @throws IllegalStateException If the session cannot admit work or the job is unregistered
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     @NonNull
     public ExecutionHandle executeParallelJob(
             @NonNull EntityManager entityManager,
-            @NonNull Class<? extends ParallelJob> job,
+            @NonNull Class<? extends @NonNull ParallelJob> job,
             @Nullable Map<@NonNull String, @Nullable Object> externalData,
             @NonNull Executor workers) {
 
@@ -108,7 +124,7 @@ public final class JobScheduler {
                 Object executor,
                 EntityManager entities,
                 Class<? extends ParallelJob> job,
-                Map<String, Object> externalData,
+                @Nullable Map<@NonNull String, @Nullable Object> externalData,
                 Executor workers) {
 
             try {

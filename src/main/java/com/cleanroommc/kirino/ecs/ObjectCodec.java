@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -46,7 +47,7 @@ final class ObjectCodec {
         return values;
     }
 
-    void flattenInto(Object instance, Object[] values, int offset) {
+    void flattenInto(Object instance, @Nullable Object[] values, int offset) {
         Objects.checkFromIndexSize(offset, layout.unitCount(), values.length);
         validate(instance);
 

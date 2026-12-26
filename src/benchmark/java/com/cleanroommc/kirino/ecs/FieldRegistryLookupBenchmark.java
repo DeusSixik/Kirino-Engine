@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.schemata.collections.Object2ObjectBiMap;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Map;
@@ -52,7 +53,7 @@ public class FieldRegistryLookupBenchmark {
             default -> throw new IllegalArgumentException("Unknown lookup scenario: " + lookup + ".");
         };
         queries = new Class<?>[4096];
-        FieldDef[] expected = new FieldDef[queries.length];
+        @Nullable FieldDef[] expected = new FieldDef[queries.length];
         int hits = queries.length * hitPercent / 100;
         for (int i = 0; i < queries.length; i++) {
             if (i < hits) {
@@ -84,12 +85,14 @@ public class FieldRegistryLookupBenchmark {
 
     @Benchmark
     @SuppressWarnings("ClassEscapesDefinedScope")
+    @Nullable
     public FieldDef previousClassToNameToDefinition() {
         return previousLookup(nextQuery());
     }
 
     @Benchmark
     @SuppressWarnings("ClassEscapesDefinedScope")
+    @Nullable
     public FieldDef indexedClassToDefinition() {
         return registry.getFieldDef(nextQuery());
     }
@@ -98,6 +101,7 @@ public class FieldRegistryLookupBenchmark {
         return queries[cursor++ & (queries.length - 1)];
     }
 
+    @Nullable
     private FieldDef previousLookup(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 

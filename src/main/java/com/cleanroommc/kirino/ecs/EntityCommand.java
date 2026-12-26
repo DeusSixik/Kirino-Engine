@@ -2,6 +2,7 @@ package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Carries one accepted structural command until the manager commits or discards it.
@@ -18,10 +19,10 @@ record EntityCommand(
         int index,
         int generation,
         Type type,
-        ObjectArrayView<CleanComponent> components,
-        CleanComponent component,
-        Class<? extends CleanComponent> componentType,
-        ArchetypeKey target) {
+        @Nullable ObjectArrayView<CleanComponent> components,
+        @Nullable CleanComponent component,
+        @Nullable Class<? extends CleanComponent> componentType,
+        @Nullable ArchetypeKey target) {
 
     enum Type {
         CREATE,

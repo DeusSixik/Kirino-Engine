@@ -1,8 +1,12 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+
+import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
  * Each column owns one primitive array and retains its identity across resizes.
@@ -10,13 +14,14 @@ import java.util.Arrays;
 final class HeapArrayColumn extends HeapColumn implements RowStorage {
 
     private int length;
-    private byte[] byteArray;
-    private short[] shortArray;
-    private int[] intArray;
-    private long[] longArray;
-    private float[] floatArray;
-    private double[] doubleArray;
-    private boolean[] booleanArray;
+    private byte @Nullable [] byteArray;
+    private short @Nullable [] shortArray;
+    @ReflectiveAccess
+    private int @Nullable [] intArray;
+    private long @Nullable [] longArray;
+    private float @Nullable [] floatArray;
+    private double @Nullable [] doubleArray;
+    private boolean @Nullable [] booleanArray;
 
     HeapArrayColumn(byte[] array) {
         super(PrimitiveArrayType.BYTE);
@@ -78,13 +83,13 @@ final class HeapArrayColumn extends HeapColumn implements RowStorage {
     public void copyTo(int sourceRow, RowStorage destination, int targetRow) {
         HeapArrayColumn target = (HeapArrayColumn) destination;
         switch (type()) {
-            case BYTE -> target.byteArray[targetRow] = byteArray[sourceRow];
-            case SHORT -> target.shortArray[targetRow] = shortArray[sourceRow];
-            case INT -> target.intArray[targetRow] = intArray[sourceRow];
-            case LONG -> target.longArray[targetRow] = longArray[sourceRow];
-            case FLOAT -> target.floatArray[targetRow] = floatArray[sourceRow];
-            case DOUBLE -> target.doubleArray[targetRow] = doubleArray[sourceRow];
-            case BOOL -> target.booleanArray[targetRow] = booleanArray[sourceRow];
+            case BYTE -> checkNotNull(target.byteArray)[targetRow] = checkNotNull(byteArray)[sourceRow];
+            case SHORT -> checkNotNull(target.shortArray)[targetRow] = checkNotNull(shortArray)[sourceRow];
+            case INT -> checkNotNull(target.intArray)[targetRow] = checkNotNull(intArray)[sourceRow];
+            case LONG -> checkNotNull(target.longArray)[targetRow] = checkNotNull(longArray)[sourceRow];
+            case FLOAT -> checkNotNull(target.floatArray)[targetRow] = checkNotNull(floatArray)[sourceRow];
+            case DOUBLE -> checkNotNull(target.doubleArray)[targetRow] = checkNotNull(doubleArray)[sourceRow];
+            case BOOL -> checkNotNull(target.booleanArray)[targetRow] = checkNotNull(booleanArray)[sourceRow];
         }
     }
 
@@ -100,19 +105,19 @@ final class HeapArrayColumn extends HeapColumn implements RowStorage {
             case BOOL -> booleanArray;
         };
         replaceStorage(resizedStorage(0), 0);
-        return allocation;
+        return checkNotNull(allocation);
     }
 
     @Override
     public Object resizedStorage(int newLength) {
         return switch (type()) {
-            case BYTE -> Arrays.copyOf(byteArray, newLength);
-            case SHORT -> Arrays.copyOf(shortArray, newLength);
-            case INT -> Arrays.copyOf(intArray, newLength);
-            case LONG -> Arrays.copyOf(longArray, newLength);
-            case FLOAT -> Arrays.copyOf(floatArray, newLength);
-            case DOUBLE -> Arrays.copyOf(doubleArray, newLength);
-            case BOOL -> Arrays.copyOf(booleanArray, newLength);
+            case BYTE -> Arrays.copyOf(checkNotNull(byteArray), newLength);
+            case SHORT -> Arrays.copyOf(checkNotNull(shortArray), newLength);
+            case INT -> Arrays.copyOf(checkNotNull(intArray), newLength);
+            case LONG -> Arrays.copyOf(checkNotNull(longArray), newLength);
+            case FLOAT -> Arrays.copyOf(checkNotNull(floatArray), newLength);
+            case DOUBLE -> Arrays.copyOf(checkNotNull(doubleArray), newLength);
+            case BOOL -> Arrays.copyOf(checkNotNull(booleanArray), newLength);
         };
     }
 
@@ -135,98 +140,98 @@ final class HeapArrayColumn extends HeapColumn implements RowStorage {
     public byte getByte(int index) {
         checkType(PrimitiveArrayType.BYTE);
 
-        return byteArray[index];
+        return checkNotNull(byteArray)[index];
     }
 
     @Override
     public void setByte(int index, byte value) {
         checkType(PrimitiveArrayType.BYTE);
 
-        byteArray[index] = value;
+        checkNotNull(byteArray)[index] = value;
     }
 
     @Override
     public short getShort(int index) {
         checkType(PrimitiveArrayType.SHORT);
 
-        return shortArray[index];
+        return checkNotNull(shortArray)[index];
     }
 
     @Override
     public void setShort(int index, short value) {
         checkType(PrimitiveArrayType.SHORT);
 
-        shortArray[index] = value;
+        checkNotNull(shortArray)[index] = value;
     }
 
     @Override
     public int getInt(int index) {
         checkType(PrimitiveArrayType.INT);
 
-        return intArray[index];
+        return checkNotNull(intArray)[index];
     }
 
     @Override
     public void setInt(int index, int value) {
         checkType(PrimitiveArrayType.INT);
 
-        intArray[index] = value;
+        checkNotNull(intArray)[index] = value;
     }
 
     @Override
     public long getLong(int index) {
         checkType(PrimitiveArrayType.LONG);
 
-        return longArray[index];
+        return checkNotNull(longArray)[index];
     }
 
     @Override
     public void setLong(int index, long value) {
         checkType(PrimitiveArrayType.LONG);
 
-        longArray[index] = value;
+        checkNotNull(longArray)[index] = value;
     }
 
     @Override
     public float getFloat(int index) {
         checkType(PrimitiveArrayType.FLOAT);
 
-        return floatArray[index];
+        return checkNotNull(floatArray)[index];
     }
 
     @Override
     public void setFloat(int index, float value) {
         checkType(PrimitiveArrayType.FLOAT);
 
-        floatArray[index] = value;
+        checkNotNull(floatArray)[index] = value;
     }
 
     @Override
     public double getDouble(int index) {
         checkType(PrimitiveArrayType.DOUBLE);
 
-        return doubleArray[index];
+        return checkNotNull(doubleArray)[index];
     }
 
     @Override
     public void setDouble(int index, double value) {
         checkType(PrimitiveArrayType.DOUBLE);
 
-        doubleArray[index] = value;
+        checkNotNull(doubleArray)[index] = value;
     }
 
     @Override
     public boolean getBool(int index) {
         checkType(PrimitiveArrayType.BOOL);
 
-        return booleanArray[index];
+        return checkNotNull(booleanArray)[index];
     }
 
     @Override
     public void setBool(int index, boolean value) {
         checkType(PrimitiveArrayType.BOOL);
 
-        booleanArray[index] = value;
+        checkNotNull(booleanArray)[index] = value;
     }
 
     @Override

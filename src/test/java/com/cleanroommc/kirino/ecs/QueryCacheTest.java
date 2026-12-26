@@ -290,6 +290,7 @@ class QueryCacheTest {
         ReferenceSet<Class<? extends CleanComponent>> tooWide = new ReferenceArraySet<>();
         byte[] bytes;
         try (var input = M0.class.getResourceAsStream("QueryCacheTest$M0.class")) {
+            assertNotNull(input);
             bytes = input.readAllBytes();
         }
 
@@ -316,6 +317,7 @@ class QueryCacheTest {
     void testKeysDistinguishClassLoaders() throws Exception {
         byte[] bytes;
         try (var input = M0.class.getResourceAsStream("QueryCacheTest$M0.class")) {
+            assertNotNull(input);
             bytes = input.readAllBytes();
         }
 

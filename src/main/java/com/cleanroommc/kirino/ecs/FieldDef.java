@@ -1,15 +1,15 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 final class FieldDef {
 
     final FieldKind fieldKind;
-    final ScalarType scalarType;
-    final String structTypeName;
+    final @Nullable ScalarType scalarType;
+    final @Nullable String structTypeName;
 
-    FieldDef(@NonNull ScalarType scalarType) {
+    FieldDef(ScalarType scalarType) {
         Preconditions.checkNotNull(scalarType);
 
         fieldKind = FieldKind.SCALAR;
@@ -17,7 +17,7 @@ final class FieldDef {
         structTypeName = null;
     }
 
-    FieldDef(@NonNull String structTypeName) {
+    FieldDef(String structTypeName) {
         Preconditions.checkNotNull(structTypeName);
 
         fieldKind = FieldKind.STRUCT;
@@ -25,7 +25,15 @@ final class FieldDef {
         this.structTypeName = structTypeName;
     }
 
-    String toString(@NonNull StructRegistry structRegistry) {
+    ScalarType requireScalarType() {
+        return Preconditions.checkNotNull(scalarType);
+    }
+
+    String requireStructTypeName() {
+        return Preconditions.checkNotNull(structTypeName);
+    }
+
+    String toString(StructRegistry structRegistry) {
         Preconditions.checkNotNull(structRegistry);
 
         switch (fieldKind) {
@@ -33,12 +41,12 @@ final class FieldDef {
                 return "FieldDef{ scalarType=" + scalarType + " }";
             }
             case STRUCT -> {
-                StructDef structDef = structRegistry.getStructDef(structTypeName);
+                StructDef structDef = structRegistry.getStructDef(requireStructTypeName());
                 Preconditions.checkState(structDef != null, "Struct type \"%s\" doesn't exist.", structTypeName);
 
                 return "FieldDef{ structType=(" + structTypeName + ")" + structDef.toString(structRegistry) + " }";
             }
-            case null, default -> {
+            default -> {
                 return "";
             }
         }

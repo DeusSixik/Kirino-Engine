@@ -1,12 +1,18 @@
 package com.cleanroommc.kirino.ecs.api.world;
 
+import com.cleanroommc.anone.canon.MustNotCallAt;
 import com.cleanroommc.kirino.ecs.api.EntityManager;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback.ValidationAware;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
 import com.cleanroommc.kirino.ecs.api.system.CleanSystem;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SingleFlow;
 import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph.Builder;
 import com.google.common.base.Preconditions;
 import org.jspecify.annotations.NonNull;
+
+import static com.cleanroommc.anone.canon.CallPosition.ANYWHERE;
 
 /**
  * Base class for a world that coordinates ECS updates and structural commits.
@@ -38,6 +44,9 @@ public abstract class CleanWorld {
     /**
      * Commits deferred commands through {@link EntityManager#flush()}.
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     protected final void flushECS() {
         entityManager.flush();
     }
@@ -51,7 +60,9 @@ public abstract class CleanWorld {
      * @throws NullPointerException If the type is null
      */
     @NonNull
-    public final <T extends CleanSystem> Builder<SingleFlow<T>> newSingleFlowBuilder(@NonNull Class<T> type) {
+    public final <T extends CleanSystem> Builder<@NonNull SingleFlow<@NonNull T>> newSingleFlowBuilder(
+            @NonNull Class<@NonNull T> type) {
+
         return CleanSystem.newSingleFlowBuilder(entityManager, jobScheduler, type);
     }
 

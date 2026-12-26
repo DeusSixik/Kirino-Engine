@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.config.KirinoConfig;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
@@ -24,14 +26,15 @@ import java.util.concurrent.Executor;
 final class JobExecutor {
 
     private final JobRegistry jobRegistry;
-    private final EntityManager owner;
+    private final @Nullable EntityManager owner;
+    @ReflectiveAccess
     private final JobWorkloadCache workloads = new JobWorkloadCache();
 
     JobExecutor(JobRegistry jobRegistry) {
         this(jobRegistry, null);
     }
 
-    JobExecutor(JobRegistry jobRegistry, EntityManager owner) {
+    JobExecutor(JobRegistry jobRegistry, @Nullable EntityManager owner) {
         this.jobRegistry = jobRegistry;
         this.owner = owner;
         if (owner != null) {
@@ -46,10 +49,11 @@ final class JobExecutor {
         return RuntimeBootstrap.newRuntime(session, new JobExecutor(jobRegistry, session));
     }
 
+    @ReflectiveInvocation
     ExecutionHandle executeParallelJob(
             com.cleanroommc.kirino.ecs.api.EntityManager manager,
             Class<? extends ParallelJob> clazz,
-            @Nullable Map<String, Object> externalData,
+            @Nullable Map<String, @Nullable Object> externalData,
             Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
@@ -92,29 +96,30 @@ final class JobExecutor {
     private ExecutionHandle executeAccepted(
             EntityManager entityManager,
             Class<? extends ParallelJob> clazz,
-            Map<String, Object> externalData,
+            @Nullable Map<String, @Nullable Object> externalData,
             Executor executor,
             RuntimeLifecycle.Lease lease) {
 
         JobDefinition definition = jobRegistry.getDefinition(clazz);
         Preconditions.checkState(definition != null, "Parallel job type \"%s\" isn't registered.", clazz);
 
-        Object[] externalValues = definition.resolveExternalData(externalData);
+        @Nullable Object[] externalValues = definition.resolveExternalData(externalData);
 
         EntityQuery query = entityManager.newQuery();
         ((ParallelJob) definition.instantiator.instantiate()).query(query);
-        List<CompletableFuture<Void>> futures = new ObjectArrayList<>();
+        List<CompletableFuture<?>> futures = new ObjectArrayList<>();
         EntityManager.ExecutionScope execution = entityManager.beginExecution(query);
         JobWorkload preparation = null;
         try {
             EntityCommands commands = execution.commands();
             ArchetypeDataPool[] archetypes = execution.pools();
-            if (archetypes.length != 0) {
-                preparation = workloads.acquire();
-            }
 
             int threadOrdinal = 0;
             for (ArchetypeDataPool archetype : archetypes) {
+                if (preparation == null) {
+                    preparation = workloads.acquire();
+                }
+
                 PrimitiveArray[] columns = definition.resolveColumns(archetype);
                 ParallelJob job = definition.instantiate(columns, externalValues);
 
@@ -213,12 +218,12 @@ final class JobExecutor {
                 }
             }
 
-            CompletableFuture<Void> completion = finishExecution(futures, execution, null);
+            CompletableFuture<@Nullable Void> completion = finishExecution(futures, execution, null);
             lease.follow(completion);
             SystemExecution.track(lease.completion);
             return new ExecutionHandle(new ObservedCompletion(lease.completion), threadOrdinal, !futures.isEmpty());
         } catch (Throwable failure) {
-            CompletableFuture<Void> completion = finishExecution(futures, execution, failure);
+            CompletableFuture<@Nullable Void> completion = finishExecution(futures, execution, failure);
             lease.follow(completion);
             SystemExecution.track(lease.completion);
             Throwables.throwIfUnchecked(failure);
@@ -238,15 +243,15 @@ final class JobExecutor {
      * @param initialFailure Synchronous failure to preserve as the primary cause, or null
      * @return Completion after guard release, with later failures combined with the initial cause
      */
-    private static CompletableFuture<Void> finishExecution(
-            List<CompletableFuture<Void>> futures,
+    private static CompletableFuture<@Nullable Void> finishExecution(
+            List<CompletableFuture<?>> futures,
             EntityManager.ExecutionScope execution,
-            Throwable initialFailure) {
+            @Nullable Throwable initialFailure) {
 
-        CompletableFuture<Void> result = new CompletableFuture<>();
+        CompletableFuture<@Nullable Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             Throwable resultFailure = initialFailure;
-            for (CompletableFuture<Void> future : futures) {
+            for (CompletableFuture<?> future : futures) {
                 try {
                     future.join();
                 } catch (Throwable taskFailure) {

@@ -5,7 +5,6 @@ import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -30,7 +29,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
     /**
      * Scratch indexed by component binding. Clear it before leaving insertion.
      */
-    private final CleanComponent[] insertionValues;
+    private final @Nullable CleanComponent[] insertionValues;
     private final Int2IntOpenHashMap entityRows = new Int2IntOpenHashMap();
 
     /**
@@ -78,7 +77,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
             SchemaLayout layout = registry.getLayout(type);
             ColumnBinding binding = new ColumnBinding(layout, registry.getCodec(type), recycled == null ? initSize : 0, i);
             if (recycled != null) {
-                Object[] buffers = recycled.allocations().get(layout);
+                Object[] buffers = Preconditions.checkNotNull(recycled.allocations().get(layout));
                 for (int j = 0; j < binding.storage.length; j++) {
                     binding.storage[j].replaceStorage(buffers[j], currentSize);
                 }
@@ -124,7 +123,6 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
     }
 
     @Override
-    @NonNull
     CleanComponent getComponent(int entityID, Class<? extends CleanComponent> component) {
         ColumnBinding binding = binding(component);
         return (CleanComponent) binding.codec.read(binding, row(entityID));
@@ -189,7 +187,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
             for (int i = 0; i < bindings.length; i++) {
                 ColumnBinding binding = bindings[i];
 
-                binding.codec.writeValidated(insertionValues[i], binding, row);
+                binding.codec.writeValidated(Preconditions.checkNotNull(insertionValues[i]), binding, row);
             }
 
             publishEntity(entityID, row);
@@ -229,7 +227,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
         int targetRow = nextInsertionRow();
         if (plan.addition != null) {
-            plan.addition.codec.writeValidated(addition, plan.addition, targetRow);
+            plan.addition.codec.writeValidated(Preconditions.checkNotNull(addition), plan.addition, targetRow);
         }
 
         for (int i = 0; i < plan.sources.length; i++) {
@@ -265,7 +263,7 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
         private final RowStorage[] sources;
         private final RowStorage[] targets;
-        private final ColumnBinding addition;
+        private final @Nullable ColumnBinding addition;
 
         private TransferPlan(HeapArrayArchetypePool source, HeapArrayArchetypePool target) {
             ColumnBinding missing = null;
@@ -392,20 +390,17 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
     }
 
     @Override
-    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
         ColumnBinding binding = binding(component);
         return binding.column(binding.layout.resolve(path));
     }
 
     @Override
-    @NonNull
     PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
         return binding(component).column(column);
     }
 
     @Override
-    @NonNull
     PoolRows getRows() {
         return rows;
     }

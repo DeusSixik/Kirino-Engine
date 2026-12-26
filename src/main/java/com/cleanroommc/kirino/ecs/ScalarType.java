@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.schemata.collections.ObjectArrayView;
 import com.google.common.base.Preconditions;
 import org.joml.*;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodType;
 import java.util.*;
@@ -24,7 +25,7 @@ enum ScalarType {
             "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
 
     final Class<?> clazz;
-    final String[] fieldNames;
+    final String @Nullable [] fieldNames;
     final FlattenedScalarType primitiveType;
     final int unitCount;
     final ObjectArrayView<FlattenedScalarType> flattenedTypes;
@@ -74,6 +75,7 @@ enum ScalarType {
         return index < 0 ? -1 : ordinals[index];
     }
 
+    @Nullable
     Object newScalar(Object... args) {
         Preconditions.checkNotNull(args);
 

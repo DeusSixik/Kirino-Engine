@@ -3,7 +3,6 @@ package com.cleanroommc.kirino.ecs;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.*;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -34,10 +33,10 @@ class StructRegistry {
      * @throws NullPointerException If a required argument is null
      */
     synchronized void registerStructType(
-            @NonNull String name,
-            @NonNull Class<?> clazz,
-            @NonNull MemberLayout memberLayout,
-            @NonNull StructDef structDef) {
+            String name,
+            Class<?> clazz,
+            MemberLayout memberLayout,
+            StructDef structDef) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
@@ -67,35 +66,35 @@ class StructRegistry {
         Map<Data, ObjectCodec> prepared = new Reference2ObjectOpenHashMap<>();
         AccessHandlePool handles = new AccessHandlePool();
         for (Data data : structData.values()) {
-            prepared.put(data, data.codec == null ? new ObjectCodec(getLayout(data.name), handles) : data.codec);
+            ObjectCodec codec = data.codec;
+            prepared.put(data, codec == null ? new ObjectCodec(getLayout(data.name), handles) : codec);
         }
 
         prepared.forEach((data, codec) -> {
             data.codec = codec;
-            data.unit = data.layout.unitCount();
+            data.unit = codec.layout.unitCount();
         });
         lockRegistry = true;
     }
 
-    @NonNull
     ImmutableMap<String, Data> getStructDataMap() {
         return ImmutableMap.copyOf(structData);
     }
 
-    boolean structTypeExists(@NonNull Class<?> clazz) {
+    boolean structTypeExists(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return structDataByClass.containsKey(clazz);
     }
 
-    boolean structTypeExists(@NonNull String name) {
+    boolean structTypeExists(String name) {
         Preconditions.checkNotNull(name);
 
         return structData.containsKey(name);
     }
 
     @Nullable
-    MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -107,7 +106,7 @@ class StructRegistry {
     }
 
     @Nullable
-    String getStructTypeName(@NonNull Class<?> clazz) {
+    String getStructTypeName(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = structDataByClass.get(clazz);
@@ -115,7 +114,7 @@ class StructRegistry {
     }
 
     @Nullable
-    Class<?> getStructClass(@NonNull String name) {
+    Class<?> getStructClass(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -123,7 +122,7 @@ class StructRegistry {
     }
 
     @Nullable
-    StructDef getStructDef(@NonNull String name) {
+    StructDef getStructDef(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -135,7 +134,7 @@ class StructRegistry {
     }
     //</editor-fold>
 
-    int flattenedUnitCount(@NonNull String name) {
+    int flattenedUnitCount(String name) {
         Preconditions.checkNotNull(name);
 
         final Data registryData = structData.get(name);
@@ -167,7 +166,7 @@ class StructRegistry {
         Map<String, SchemaLayout> compiled = new Object2ObjectLinkedOpenHashMap<>();
         SchemaLayout layout = compileLayout(name, compiled, new ObjectLinkedOpenHashSet<>());
         compiled.forEach((key, value) -> {
-            Data data = structData.get(key);
+            Data data = Preconditions.checkNotNull(structData.get(key));
             data.unit = value.unitCount();
             data.layout = value;
         });
@@ -178,8 +177,9 @@ class StructRegistry {
         Data data = structData.get(name);
         Preconditions.checkArgument(data != null, "Struct type \"%s\" doesn't exist.", name);
 
-        if (data.layout != null) {
-            return data.layout;
+        SchemaLayout existing = data.layout;
+        if (existing != null) {
+            return existing;
         }
 
         if (compiled.containsKey(name)) {
@@ -203,18 +203,20 @@ class StructRegistry {
     }
 
     private synchronized ObjectCodec prepareCodec(Data data) {
-        if (data.codec == null) {
-            data.codec = new ObjectCodec(getLayout(data.name));
+        ObjectCodec codec = data.codec;
+        if (codec == null) {
+            codec = new ObjectCodec(getLayout(data.name));
+            data.codec = codec;
         }
 
-        return data.codec;
+        return codec;
     }
 
     /**
      * @param name Struct name must be valid
      * @param fieldAccessChain The field access chain must be valid
      */
-    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(String name, String... fieldAccessChain) {
         return getLayout(name).resolve(fieldAccessChain).ordinal();
     }
 
@@ -225,7 +227,7 @@ class StructRegistry {
      * @param args Arguments must match the flattened struct one-by-one
      */
     @Nullable
-    Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newStruct(String name, Object... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -239,7 +241,7 @@ class StructRegistry {
 
     // -----Struct Deconstruction-----
 
-    @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
+    Object[] flattenStruct(Object structInstance) {
         Class<?> structClass = Preconditions.checkNotNull(structInstance).getClass();
         Data data = structDataByClass.get(structClass);
         Preconditions.checkArgument(data != null, "Struct type \"%s\" isn't registered.", structClass);
@@ -254,8 +256,8 @@ class StructRegistry {
         private final StructDef structDef;
         private final MemberLayout memberLayout;
         private volatile int unit;
-        private volatile SchemaLayout layout;
-        private volatile ObjectCodec codec;
+        private volatile @Nullable SchemaLayout layout;
+        private volatile @Nullable ObjectCodec codec;
 
         private Data(String name, Class<?> structClass, StructDef structDef, MemberLayout memberLayout, int unit) {
             this.name = name;

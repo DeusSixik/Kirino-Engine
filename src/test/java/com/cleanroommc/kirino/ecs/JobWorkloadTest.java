@@ -16,6 +16,7 @@ import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -128,9 +129,9 @@ class JobWorkloadTest {
         int failAt = -1;
         boolean changeEstimateScale;
         int estimateScale = 1;
-        CountDownLatch bothPreparing;
+        @Nullable CountDownLatch bothPreparing;
         int onEstimateID = -1;
-        Runnable onEstimate;
+        @Nullable Runnable onEstimate;
 
         Probe(int size) {
             estimates = new int[size];
@@ -159,7 +160,7 @@ class JobWorkloadTest {
             int id = ids.getInt(row);
             assertEquals(1, ++probe.estimates[id], "Repeated estimate for id=" + id);
             if (++probe.totalEstimates == probe.failAt) {
-                return JobWorkloadTest.<RuntimeException>raise(new Exception("checked estimate failure"));
+                return raise(new Exception("checked estimate failure"));
             }
 
             if (id == probe.onEstimateID && probe.onEstimate != null) {
@@ -423,6 +424,7 @@ class JobWorkloadTest {
         CompletionException failure = assertThrows(CompletionException.class,
                 () -> launch(fixture, probe, pending::add));
 
+        assertNotNull(failure.getCause());
         assertEquals("checked estimate failure", failure.getCause().getMessage());
         assertEquals(2, pending.size());
         assertThrows(IllegalStateException.class, fixture.entities::flush);

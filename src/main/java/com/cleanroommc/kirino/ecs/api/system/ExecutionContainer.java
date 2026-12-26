@@ -40,7 +40,7 @@ public final class ExecutionContainer {
      * @throws IllegalStateException If called from outside the thread running the current managed update
      */
     public void noExecutions() {
-        updateExecutions(null, (JobScheduler.ExecutionHandle[]) null);
+        MethodHolder.register(state, null, null);
     }
 
     /**
@@ -63,7 +63,7 @@ public final class ExecutionContainer {
      * @throws IllegalStateException If called from outside the thread running the current managed update
      */
     public void updateExecutions(
-            @NonNull CompletableFuture<Void> @Nullable [] futures,
+            @NonNull CompletableFuture<@Nullable Void> @Nullable [] futures,
             JobScheduler.@NonNull ExecutionHandle @Nullable ... handles) {
 
         MethodHolder.register(state, futures, handles);
@@ -94,7 +94,11 @@ public final class ExecutionContainer {
             }
         }
 
-        static void register(Object state, CompletableFuture<Void>[] futures, JobScheduler.ExecutionHandle[] handles) {
+        static void register(
+                Object state,
+                @NonNull CompletableFuture<@Nullable Void> @Nullable [] futures,
+                JobScheduler.@NonNull ExecutionHandle @Nullable [] handles) {
+
             try {
                 DELEGATE.register.invokeExact(state, (CompletableFuture[]) futures, handles);
             } catch (Throwable failure) {

@@ -3,6 +3,7 @@ package com.cleanroommc.kirino.ecs;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import org.joml.*;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -102,7 +103,7 @@ class ArchetypeMigrationTest {
 
     public static class Added implements CleanComponent {
 
-        public Integer value;
+        public @Nullable Integer value;
     }
 
     public static class Marker implements CleanComponent {

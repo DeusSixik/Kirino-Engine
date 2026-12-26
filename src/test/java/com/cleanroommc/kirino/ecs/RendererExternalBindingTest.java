@@ -96,11 +96,6 @@ class RendererExternalBindingTest {
         return value;
     }
 
-    private static <T extends CleanSystem> void execute(CleanWorld world, Class<T> type, CleanSystem system) {
-        SingleFlow.newBuilder(world, type)
-                .addTransition(type.cast(system), SingleFlow.START_NODE, SingleFlow.END_NODE).build().execute();
-    }
-
     private static final class MethodHolder {
 
         static final MethodHandle DATA = Preconditions.checkNotNull(
@@ -190,7 +185,10 @@ class RendererExternalBindingTest {
                 new MeshletDestroySystem(new CallbackDrivenChunkDelta(), Runnable::run),
                 new MeshletBufferWriteSystem(null, Runnable::run));
         for (CleanSystem producer : producers) {
-            execute(world, producer.getClass(), producer);
+            SingleFlow.newBuilder(world, producer.getClass())
+                    .addTransition(producer, SingleFlow.START_NODE, SingleFlow.END_NODE)
+                    .build()
+                    .execute();
         }
 
         ChunkMeshletGenSystem generation = (ChunkMeshletGenSystem) producers.getFirst();
@@ -200,7 +198,8 @@ class RendererExternalBindingTest {
         generation.releaseWorldReferences();
         assertFalse(generationData.containsKey(RenderJobDataKeys.WORLD));
         assertFalse(generationData.containsKey(RenderJobDataKeys.CHUNK_PROVIDER));
-        assertTrue(((Map<?, ?>) generationData.get(RenderJobDataKeys.TEMP_BUFFERS)).isEmpty());
+        Object buffers = generationData.get(RenderJobDataKeys.TEMP_BUFFERS);
+        assertTrue(assertInstanceOf(Map.class, buffers).isEmpty());
         entities.flush();
     }
 }

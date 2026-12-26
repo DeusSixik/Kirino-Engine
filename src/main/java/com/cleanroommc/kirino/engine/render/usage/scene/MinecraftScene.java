@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.engine.render.usage.scene;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.KirinoClientCore;
 import com.cleanroommc.kirino.KirinoClientDebug;
 import com.cleanroommc.kirino.KirinoCommonCore;
@@ -59,10 +61,15 @@ public class MinecraftScene extends CleanWorld {
     private final WorldControlScheduler worldScheduler;
 
     // system flows
+    @ReflectiveAccess
     private final SingleFlow<ChunkPrioritizationSystem> chunkPrioritizationSystem;
+    @ReflectiveAccess
     private final SingleFlow<ChunkMeshletGenSystem> chunkMeshletGenSystem;
+    @ReflectiveAccess
     private final SingleFlow<MeshletDestroySystem> meshletDestroySystem;
+    @ReflectiveAccess
     private final SingleFlow<MeshletDebugSystem> meshletDebugSystem;
+    @ReflectiveAccess
     private final SingleFlow<MeshletBufferWriteSystem> meshletBufferWriteSystem;
 
     // callbacks
@@ -78,6 +85,7 @@ public class MinecraftScene extends CleanWorld {
                 || meshletBufferWriteSystem.isExecuting();
     }
 
+    @ReflectiveInvocation
     private void condFlushECS() {
         if (!isAnySystemFlowExecuting()) {
             failure.check();

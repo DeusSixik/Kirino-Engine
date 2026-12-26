@@ -49,8 +49,8 @@ public class Object2ObjectBiMapReadBenchmark {
             map.put(keys[i], values[i]);
         }
 
-        if (implementation.equals("locked")) {
-            ((Object2ObjectBiMap<Integer, Integer>) map).lock();
+        if (implementation.equals("locked") && map instanceof Object2ObjectBiMap<Integer, Integer> custom) {
+            custom.lock();
         }
 
         cursor = 0;

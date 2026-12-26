@@ -4,7 +4,6 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -18,10 +17,10 @@ class LegacyStructRegistry {
     private boolean lockRegistry = false;
 
     void registerStructType(
-            @NonNull String name,
-            @NonNull Class<?> clazz,
-            @NonNull MemberLayout memberLayout,
-            @NonNull StructDef structDef) {
+            String name,
+            Class<?> clazz,
+            MemberLayout memberLayout,
+            StructDef structDef) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
@@ -45,25 +44,24 @@ class LegacyStructRegistry {
         lockRegistry = true;
     }
 
-    @NonNull
     ImmutableMap<String, Data> getStructDataMap() {
         return ImmutableMap.copyOf(structData);
     }
 
-    boolean structTypeExists(@NonNull Class<?> clazz) {
+    boolean structTypeExists(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return structDataByClass.containsKey(clazz);
     }
 
-    boolean structTypeExists(@NonNull String name) {
+    boolean structTypeExists(String name) {
         Preconditions.checkNotNull(name);
 
         return structData.containsKey(name);
     }
 
     @Nullable
-    MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -75,7 +73,7 @@ class LegacyStructRegistry {
     }
 
     @Nullable
-    String getStructTypeName(@NonNull Class<?> clazz) {
+    String getStructTypeName(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = structDataByClass.get(clazz);
@@ -83,7 +81,7 @@ class LegacyStructRegistry {
     }
 
     @Nullable
-    Class<?> getStructClass(@NonNull String name) {
+    Class<?> getStructClass(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -91,7 +89,7 @@ class LegacyStructRegistry {
     }
 
     @Nullable
-    StructDef getStructDef(@NonNull String name) {
+    StructDef getStructDef(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = structData.get(name);
@@ -102,7 +100,7 @@ class LegacyStructRegistry {
         return data.structDef;
     }
 
-    int flattenedUnitCount(@NonNull String name) {
+    int flattenedUnitCount(String name) {
         Preconditions.checkNotNull(name);
 
         final Data registryData = structData.get(name);
@@ -122,10 +120,10 @@ class LegacyStructRegistry {
         for (FieldDef fieldDef : registryData.structDef.fields) {
             switch (fieldDef.fieldKind) {
                 case STRUCT -> {
-                    unitCount += flattenedUnitCount(fieldDef.structTypeName);
+                    unitCount += flattenedUnitCount(fieldDef.requireStructTypeName());
                 }
                 case SCALAR -> {
-                    unitCount += FlattenedScalarType.flattenedUnitCount(fieldDef.scalarType);
+                    unitCount += FlattenedScalarType.flattenedUnitCount(fieldDef.requireScalarType());
                 }
             }
         }
@@ -138,8 +136,7 @@ class LegacyStructRegistry {
         return fieldAccessChain.length == 0 ? "\"\"" : "\"." + String.join(".", fieldAccessChain) + "\"";
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(String name, String... fieldAccessChain) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(fieldAccessChain);
 
@@ -183,15 +180,16 @@ class LegacyStructRegistry {
             FieldDef fieldDef = fields.get(i);
 
             if (fieldDef.fieldKind == FieldKind.SCALAR) {
-                ordinal += FlattenedScalarType.flattenedUnitCount(fieldDef.scalarType);
+                ordinal += FlattenedScalarType.flattenedUnitCount(fieldDef.requireScalarType());
             } else {
-                ordinal += flattenedUnitCount(fieldDef.structTypeName);
+                ordinal += flattenedUnitCount(fieldDef.requireStructTypeName());
             }
         }
 
         FieldDef fieldDef = structDef.fields.get(index);
         if (fieldDef.fieldKind == FieldKind.SCALAR) {
-            if (fieldDef.scalarType.isSingular()) {
+            ScalarType scalar = fieldDef.requireScalarType();
+            if (scalar.isSingular()) {
 
                 if (fieldAccessChain.length != 1) {
                     throw new IllegalArgumentException(String.format(
@@ -215,7 +213,7 @@ class LegacyStructRegistry {
                 }
 
                 String accessChain2 = fieldAccessChain[1];
-                int ordinalOffset = fieldDef.scalarType.ordinalOffsetOfField(accessChain2);
+                int ordinalOffset = scalar.ordinalOffsetOfField(accessChain2);
                 if (ordinalOffset != -1) {
                     return ordinal + ordinalOffset;
                 }
@@ -226,10 +224,11 @@ class LegacyStructRegistry {
                         name));
                 errorMsg.append(String.format(" Failed to query the ordinal offset of \"%s\" in the scalar type \"%s\".",
                         fieldAccessChain[1],
-                        fieldDef.scalarType));
-                if (Arrays.stream(fieldDef.scalarType.fieldNames).noneMatch((str -> str.equals(accessChain2)))) {
+                        scalar));
+                String[] fieldNames = Preconditions.checkNotNull(scalar.fieldNames);
+                if (Arrays.stream(fieldNames).noneMatch(str -> str.equals(accessChain2))) {
                     errorMsg.append(String.format(" The scalar type \"%s\" doesn't contain field \"%s\".",
-                            fieldDef.scalarType,
+                            scalar,
                             fieldAccessChain[1]));
                 }
 
@@ -245,15 +244,14 @@ class LegacyStructRegistry {
 
             String[] newFieldAccessChain = new String[fieldAccessChain.length - 1];
             System.arraycopy(fieldAccessChain, 1, newFieldAccessChain, 0, newFieldAccessChain.length);
-            return ordinal + getFieldOrdinal(structDef.fields.get(index).structTypeName, newFieldAccessChain);
+            return ordinal + getFieldOrdinal(structDef.fields.get(index).requireStructTypeName(), newFieldAccessChain);
         }
     }
 
     private final LegacyAccessHandlePool structLegacyAccessHandlePool = new LegacyAccessHandlePool();
 
     @Nullable
-    @SuppressWarnings("DataFlowIssue")
-    Object newStruct(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newStruct(String name, Object... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -274,7 +272,7 @@ class LegacyStructRegistry {
             structLegacyAccessHandlePool.register(structClass, memberLayout);
         }
 
-        Object output = structLegacyAccessHandlePool.newClass(structClass);
+        Object output = Preconditions.checkNotNull(structLegacyAccessHandlePool.newClass(structClass));
 
         int index = 0;
         for (int i = 0; i < structDef.fields.size(); i++) {
@@ -286,12 +284,14 @@ class LegacyStructRegistry {
 
             switch (fieldDef.fieldKind) {
                 case SCALAR -> {
-                    unitCount = FlattenedScalarType.flattenedUnitCount(fieldDef.scalarType);
-                    value = fieldDef.scalarType.newScalar(Arrays.copyOfRange(args, index, index + unitCount));
+                    ScalarType scalar = fieldDef.requireScalarType();
+                    unitCount = FlattenedScalarType.flattenedUnitCount(scalar);
+                    value = scalar.newScalar(Arrays.copyOfRange(args, index, index + unitCount));
                 }
                 case STRUCT -> {
-                    unitCount = flattenedUnitCount(fieldDef.structTypeName);
-                    value = newStruct(fieldDef.structTypeName, Arrays.copyOfRange(args, index, index + unitCount));
+                    String nested = fieldDef.requireStructTypeName();
+                    unitCount = flattenedUnitCount(nested);
+                    value = newStruct(nested, Arrays.copyOfRange(args, index, index + unitCount));
                 }
             }
 
@@ -303,8 +303,7 @@ class LegacyStructRegistry {
         return output;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    @NonNull Object @NonNull [] flattenStruct(@NonNull Object structInstance) {
+    Object[] flattenStruct(Object structInstance) {
         Preconditions.checkNotNull(structInstance);
 
         Class<?> structClass = structInstance.getClass();
@@ -327,21 +326,22 @@ class LegacyStructRegistry {
             FieldDef fieldDef = structDef.fields.get(i);
             String fieldName = memberLayout.fieldNames.get(i);
 
-            int unitCount = 0;
-            Object[] _args = null;
-            switch (fieldDef.fieldKind) {
+            int unitCount;
+            Object[] values = switch (fieldDef.fieldKind) {
                 case SCALAR -> {
-                    unitCount = FlattenedScalarType.flattenedUnitCount(fieldDef.scalarType);
-                    _args = fieldDef.scalarType.flattenScalar(
-                            structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName));
+                    ScalarType scalar = fieldDef.requireScalarType();
+                    unitCount = FlattenedScalarType.flattenedUnitCount(scalar);
+                    Object field = structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName);
+                    yield scalar.flattenScalar(Preconditions.checkNotNull(field));
                 }
                 case STRUCT -> {
-                    unitCount = flattenedUnitCount(fieldDef.structTypeName);
-                    _args = flattenStruct(structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName));
+                    unitCount = flattenedUnitCount(fieldDef.requireStructTypeName());
+                    Object field = structLegacyAccessHandlePool.getFieldValue(structClass, structInstance, fieldName);
+                    yield flattenStruct(Preconditions.checkNotNull(field));
                 }
-            }
+            };
 
-            System.arraycopy(_args, 0, args, index, unitCount);
+            System.arraycopy(values, 0, args, index, unitCount);
             index += unitCount;
         }
 

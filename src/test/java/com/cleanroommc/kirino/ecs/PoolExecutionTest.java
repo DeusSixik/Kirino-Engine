@@ -155,7 +155,8 @@ class PoolExecutionTest {
 
     public static class Job implements ParallelJob {
 
-        @JobDataQuery(componentClass = Value.class, fieldAccessChain = {"value"}) public PrimitiveArray values;
+        @JobDataQuery(componentClass = Value.class, fieldAccessChain = {"value"})
+        public PrimitiveArray values;
         @Override
         public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
             values.setFloat(index, values.getFloat(index) + 1);
@@ -195,7 +196,7 @@ class PoolExecutionTest {
         @Override
         public int estimateWorkload(int index) {
             if (++estimates == 2) {
-                return PoolExecutionTest.<RuntimeException>raise(new Exception("checked workload failure"));
+                return raise(new Exception("checked workload failure"));
             }
 
             return super.estimateWorkload(index);
@@ -210,7 +211,7 @@ class PoolExecutionTest {
 
         @Override
         public void execute(@NonNull EntityCommands manager, int index, int entity, int thread) {
-            PoolExecutionTest.<RuntimeException>raise(new Exception("checked task failure"));
+            raise(new Exception("checked task failure"));
         }
     }
 
@@ -360,6 +361,7 @@ class PoolExecutionTest {
         CompletionException failure = assertThrows(CompletionException.class,
                 () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedWorkloadJob.class, null, pending::add));
 
+        assertNotNull(failure.getCause());
         assertEquals("checked workload failure", failure.getCause().getMessage());
         assertTrue(pending.isEmpty());
         fixture.entities.flush();
@@ -374,6 +376,7 @@ class PoolExecutionTest {
         CompletionException failure = assertThrows(CompletionException.class,
                 () -> fixture.scheduler.executeParallelJob(fixture.entities, CheckedTaskJob.class, null, Runnable::run));
 
+        assertNotNull(failure.getCause());
         assertEquals("checked task failure", failure.getCause().getMessage());
         fixture.entities.flush();
         fixture.pool.removeEntity(1);

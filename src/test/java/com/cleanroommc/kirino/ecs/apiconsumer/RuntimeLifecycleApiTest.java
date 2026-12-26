@@ -81,7 +81,7 @@ class RuntimeLifecycleApiTest {
         final ArrayDeque<Runnable> tasks = new ArrayDeque<>();
 
         @Override
-        public void execute(Runnable task) {
+        public void execute(@NonNull Runnable task) {
             tasks.addLast(task);
         }
 

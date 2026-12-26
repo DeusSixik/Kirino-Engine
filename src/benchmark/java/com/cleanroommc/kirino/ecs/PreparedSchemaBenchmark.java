@@ -1,6 +1,8 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.google.common.base.Preconditions;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Arrays;
@@ -41,7 +43,7 @@ public class PreparedSchemaBenchmark {
         prepared.lock();
         legacy.lock();
         values = new Object[]{7, 9, 1f, 2f, 3f, 11, 4f, 5f, 6f, 8f};
-        instance = (Root) prepared.newStruct("root", values);
+        instance = (Root) Preconditions.checkNotNull(prepared.newStruct("root", values));
         if (!Arrays.equals(legacy.flattenStruct(instance), prepared.flattenStruct(instance))) {
             throw new IllegalStateException("Different conversion order.");
         }
@@ -77,11 +79,13 @@ public class PreparedSchemaBenchmark {
     }
 
     @Benchmark
+    @Nullable
     public Object legacyCreate() {
         return legacy.newStruct("root", values);
     }
 
     @Benchmark
+    @Nullable
     public Object preparedCreate() {
         return prepared.newStruct("root", values);
     }
@@ -89,14 +93,14 @@ public class PreparedSchemaBenchmark {
     public static class Leaf {
 
         public int count;
-        public Vector3f position;
+        public @Nullable Vector3f position;
     }
 
     public static class Root {
 
         public int id;
-        public Leaf first;
-        public Leaf second;
+        public @Nullable Leaf first;
+        public @Nullable Leaf second;
         public float mass;
     }
 }

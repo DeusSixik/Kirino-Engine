@@ -8,7 +8,6 @@ import io.github.classgraph.ClassInfo;
 import io.github.classgraph.FieldInfo;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 
 import java.lang.invoke.MethodHandle;
 import java.util.*;
@@ -53,7 +52,7 @@ final class StructScanningHelper {
 
         for (Map.Entry<String, List<FieldInfo>> entry : structs.entrySet()) {
             String structClass = entry.getKey();
-            String structName = structNames.get(entry.getKey());
+            String structName = Preconditions.checkNotNull(structNames.get(structClass));
             MemberLayout memberLayout = new MemberLayout(entry.getValue().stream().map(FieldInfo::getName).toList());
             List<FieldDef> fieldDefs = new ArrayList<>();
             for (FieldInfo field : entry.getValue()) {
@@ -61,7 +60,9 @@ final class StructScanningHelper {
                 if (structNames.containsKey(fieldClassName)) {
                     fieldDefs.add(new FieldDef(structNames.get(fieldClassName)));
                 } else {
-                    fieldDefs.add(fieldRegistry.getFieldDef(fieldRegistry.getFieldTypeNameByClassName(fieldClassName)));
+                    String fieldType = Preconditions.checkNotNull(
+                            fieldRegistry.getFieldTypeNameByClassName(fieldClassName));
+                    fieldDefs.add(Preconditions.checkNotNull(fieldRegistry.getFieldDef(fieldType)));
                 }
             }
 
@@ -80,10 +81,9 @@ final class StructScanningHelper {
      * @param fieldRegistry The field registry
      * @return A list of struct register plans
      */
-    @NonNull
-    static List<@NonNull StructRegisterPlan> scanStructClasses(
-            @NonNull StructScanningEvent event,
-            @NonNull FieldRegistry fieldRegistry) {
+    static List<StructRegisterPlan> scanStructClasses(
+            StructScanningEvent event,
+            FieldRegistry fieldRegistry) {
 
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);
@@ -104,9 +104,8 @@ final class StructScanningHelper {
         private static final Delegate DELEGATE;
 
         static {
-            DELEGATE = new Delegate(ReflectionUtils.getFieldGetter(StructScanningEvent.class, "scanPackageNames", List.class));
-
-            Preconditions.checkNotNull(DELEGATE.scanPackageNamesGetter);
+            DELEGATE = new Delegate(Preconditions.checkNotNull(
+                    ReflectionUtils.getFieldGetter(StructScanningEvent.class, "scanPackageNames", List.class)));
         }
 
         @SuppressWarnings("unchecked")

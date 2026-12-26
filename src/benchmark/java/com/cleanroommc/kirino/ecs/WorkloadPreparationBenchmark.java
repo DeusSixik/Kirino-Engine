@@ -16,6 +16,7 @@ import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.io.File;
@@ -43,7 +44,7 @@ public class WorkloadPreparationBenchmark {
     private JobExecutor prepared;
     private RepeatedWorkloadJobExecutor repeated;
     private FreshWorkloadJobExecutor fresh;
-    private Map<String, Object> inputs;
+    private Map<String, @Nullable Object> inputs;
     private int[] expectedPartitions;
 
     @Setup

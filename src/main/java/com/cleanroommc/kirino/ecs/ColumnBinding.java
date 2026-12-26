@@ -1,8 +1,9 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.GeneratedAccess;
+import com.cleanroommc.anone.reveal.GeneratedInvocation;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.google.common.base.Preconditions;
-import org.jspecify.annotations.NonNull;
 
 /**
  * Logical column ordinals are independent of the physical units copied and resized by the pool.
@@ -13,6 +14,7 @@ final class ColumnBinding implements PrimitiveValues {
     final ObjectCodec codec;
 
     private final PrimitiveArray[] columns;
+    @GeneratedAccess
     final RowStorage[] storage;
     final int componentIndex;
 
@@ -65,7 +67,6 @@ final class ColumnBinding implements PrimitiveValues {
      * @return The live wrapper for the ordinal
      * @throws IllegalArgumentException If the descriptor does not belong to the layout
      */
-    @NonNull
     PrimitiveArray column(SchemaLayout.Column column) {
         Preconditions.checkNotNull(column);
         Preconditions.checkArgument(
@@ -77,71 +78,85 @@ final class ColumnBinding implements PrimitiveValues {
     }
 
     @Override
+    @GeneratedInvocation
     public byte getByte(int column, int row) {
         return columns[column].getByte(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setByte(int column, int row, byte value) {
         columns[column].setByte(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public short getShort(int column, int row) {
         return columns[column].getShort(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setShort(int column, int row, short value) {
         columns[column].setShort(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public int getInt(int column, int row) {
         return columns[column].getInt(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setInt(int column, int row, int value) {
         columns[column].setInt(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public long getLong(int column, int row) {
         return columns[column].getLong(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setLong(int column, int row, long value) {
         columns[column].setLong(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public float getFloat(int column, int row) {
         return columns[column].getFloat(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setFloat(int column, int row, float value) {
         columns[column].setFloat(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public double getDouble(int column, int row) {
         return columns[column].getDouble(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setDouble(int column, int row, double value) {
         columns[column].setDouble(row, value);
     }
 
     @Override
+    @GeneratedInvocation
     public boolean getBool(int column, int row) {
         return columns[column].getBool(row);
     }
 
     @Override
+    @GeneratedInvocation
     public void setBool(int column, int row, boolean value) {
         columns[column].setBool(row, value);
     }

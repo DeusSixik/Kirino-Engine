@@ -173,8 +173,12 @@ class EntityLoadTest {
     @Test
     void testMeshletOverrides() throws Throwable {
         ComponentRegistry registry = meshletRegistry();
-        ResourceStorage storage = (ResourceStorage) ReflectionUtils.getConstructor(ResourceStorage.class).invokeExact();
-        ResourceLayout layout = (ResourceLayout) ReflectionUtils.getConstructor(ResourceLayout.class).invokeExact();
+        var storageConstructor = ReflectionUtils.getConstructor(ResourceStorage.class);
+        var layoutConstructor = ReflectionUtils.getConstructor(ResourceLayout.class);
+        assertNotNull(storageConstructor);
+        assertNotNull(layoutConstructor);
+        ResourceStorage storage = (ResourceStorage) storageConstructor.invokeExact();
+        ResourceLayout layout = (ResourceLayout) layoutConstructor.invokeExact();
         var slot = layout.slot(MeshletGpuRegistry.class);
         List<String> calls = new ArrayList<>();
         storage.put(slot, new MeshletGpuRegistry() {

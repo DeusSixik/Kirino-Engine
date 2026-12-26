@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -17,8 +18,8 @@ class SchemaArrayMetadataTest {
 
     public static class Root {
 
-        public Leaf leaf;
-        public org.joml.Vector3f position;
+        public @Nullable Leaf leaf;
+        public org.joml.@Nullable Vector3f position;
     }
 
     public static class Empty {
@@ -80,7 +81,9 @@ class SchemaArrayMetadataTest {
         assertSame(columns[0], layout.resolve("leaf", "value"));
         assertSame(columns[3], layout.resolve("position", "z"));
         Object[] values = {42, 1f, 2f, 3f};
-        assertArrayEquals(values, structs.flattenStruct(structs.newStruct("root", values)));
+        Object created = structs.newStruct("root", values);
+        assertNotNull(created);
+        assertArrayEquals(values, structs.flattenStruct(created));
         for (ScalarType type : ScalarType.values()) {
             FlattenedScalarType[] types = type.flattenedTypes.elements();
             assertEquals(type.unitCount, types.length);
@@ -109,7 +112,9 @@ class SchemaArrayMetadataTest {
         SchemaLayout.Column[] columns = layout.columns().elements();
         assertEquals(0, members.length);
         assertEquals(0, columns.length);
-        assertArrayEquals(new Object[0], structs.flattenStruct(structs.newStruct("empty")));
+        Object created = structs.newStruct("empty");
+        assertNotNull(created);
+        assertArrayEquals(new Object[0], structs.flattenStruct(created));
         ComponentRegistry registry = new ComponentRegistry(new FieldRegistry(structs));
         HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(), 1);
         Class<?>[] components = pool.components.elements();

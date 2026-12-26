@@ -5,7 +5,6 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
@@ -41,10 +40,10 @@ class ComponentRegistry {
      * @throws NullPointerException If a required argument or field type name is null
      */
     synchronized void registerComponent(
-            @NonNull String name,
-            @NonNull Class<? extends CleanComponent> clazz,
-            @NonNull MemberLayout memberLayout,
-            @NonNull String @NonNull ... fieldTypeNames) {
+            String name,
+            Class<? extends CleanComponent> clazz,
+            MemberLayout memberLayout,
+            String... fieldTypeNames) {
 
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
@@ -89,7 +88,8 @@ class ComponentRegistry {
         Map<Data, ObjectCodec> prepared = new IdentityHashMap<>();
         AccessHandlePool handles = new AccessHandlePool();
         for (Data data : componentData.values()) {
-            prepared.put(data, data.codec == null ? new ObjectCodec(data.layout, handles) : data.codec);
+            ObjectCodec codec = data.codec;
+            prepared.put(data, codec == null ? new ObjectCodec(data.layout, handles) : codec);
         }
 
         prepared.forEach((data, codec) -> data.codec = codec);
@@ -97,25 +97,24 @@ class ComponentRegistry {
     }
 
     //<editor-fold desc="getters & queries">
-    @NonNull
     ImmutableMap<String, Data> getComponentDataMap() {
         return ImmutableMap.copyOf(componentData);
     }
 
-    boolean componentExists(@NonNull Class<? extends CleanComponent> clazz) {
+    boolean componentExists(Class<? extends CleanComponent> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return componentDataByClass.containsKey(clazz);
     }
 
-    boolean componentExists(@NonNull String name) {
+    boolean componentExists(String name) {
         Preconditions.checkNotNull(name);
 
         return componentData.containsKey(name);
     }
 
     @Nullable
-    MemberLayout getClassMemberLayout(@NonNull String name) {
+    MemberLayout getClassMemberLayout(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -127,7 +126,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    String getComponentName(@NonNull Class<? extends CleanComponent> clazz) {
+    String getComponentName(Class<? extends CleanComponent> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = componentDataByClass.get(clazz);
@@ -139,7 +138,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    Class<? extends CleanComponent> getComponentClass(@NonNull String name) {
+    Class<? extends CleanComponent> getComponentClass(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -151,7 +150,7 @@ class ComponentRegistry {
     }
 
     @Nullable
-    ComponentDesc getComponentDesc(@NonNull String name) {
+    ComponentDesc getComponentDesc(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = componentData.get(name);
@@ -168,7 +167,7 @@ class ComponentRegistry {
      * @param name Component name must be valid
      * @param fieldAccessChain The field access chain must be valid
      */
-    int getFieldOrdinal(@NonNull String name, @NonNull String @NonNull ... fieldAccessChain) {
+    int getFieldOrdinal(String name, String... fieldAccessChain) {
         return getLayout(name).resolve(fieldAccessChain).ordinal();
     }
 
@@ -200,11 +199,13 @@ class ComponentRegistry {
     }
 
     private synchronized ObjectCodec prepareCodec(Data data) {
-        if (data.codec == null) {
-            data.codec = new ObjectCodec(data.layout);
+        ObjectCodec codec = data.codec;
+        if (codec == null) {
+            codec = new ObjectCodec(data.layout);
+            data.codec = codec;
         }
 
-        return data.codec;
+        return codec;
     }
 
     // -----Component Construction-----
@@ -214,7 +215,7 @@ class ComponentRegistry {
      * @param args Arguments must match the flattened component one-by-one
      */
     @Nullable
-    CleanComponent newComponent(@NonNull String name, @NonNull Object @NonNull ... args) {
+    CleanComponent newComponent(String name, Object... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -228,7 +229,7 @@ class ComponentRegistry {
 
     // -----Component Deconstruction-----
 
-    @NonNull Object @NonNull [] flattenComponent(@NonNull CleanComponent component) {
+    Object[] flattenComponent(CleanComponent component) {
         Class<?> componentClass = Preconditions.checkNotNull(component).getClass();
         Data data = componentDataByClass.get(componentClass);
 
@@ -244,7 +245,7 @@ class ComponentRegistry {
         final ComponentDesc componentDesc;
         final MemberLayout memberLayout;
         final SchemaLayout layout;
-        private volatile ObjectCodec codec;
+        private volatile @Nullable ObjectCodec codec;
 
         private Data(
                 String name,

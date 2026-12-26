@@ -6,6 +6,7 @@ import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -54,7 +55,8 @@ final class SchemaCompiler {
                     "Duplicate field \"%s\" in \"%s\".", fieldName, name);
 
             FieldDef definition = definitions.get(i);
-            SchemaLayout nested = definition.fieldKind == FieldKind.STRUCT ? structs.apply(definition.structTypeName) : null;
+            SchemaLayout nested = definition.fieldKind == FieldKind.STRUCT
+                    ? structs.apply(definition.requireStructTypeName()) : null;
             Field javaField = AccessHandlePool.findField(javaClass, fieldName);
             Packed packed = javaField == null ? null : javaField.getAnnotation(Packed.class);
             int group = packed == null ? PackedLayout.UNPACKED : packed.group();
@@ -72,13 +74,13 @@ final class SchemaCompiler {
                     addColumn(ObjectArrayView.copyOf(path), column.type(), leafGroup, columns, counts, paths);
                 }
             } else if (definition.fieldKind == FieldKind.SCALAR) {
-                ScalarType scalar = definition.scalarType;
+                ScalarType scalar = definition.requireScalarType();
                 FlattenedScalarType[] types = scalar.flattenedTypes.elements();
                 if (scalar.isSingular()) {
                     addColumn(ObjectArrayView.of(fieldName), types[0], group, columns, counts, paths);
                 } else {
                     String[] fieldsByOrdinal = new String[types.length];
-                    for (String field : scalar.fieldNames) {
+                    for (String field : Preconditions.checkNotNull(scalar.fieldNames)) {
                         fieldsByOrdinal[scalar.ordinalOffsetOfField(field)] = field;
                     }
 
@@ -114,7 +116,7 @@ final class SchemaCompiler {
             children = node.children;
         }
 
-        node.column = column;
+        Preconditions.checkNotNull(node).column = column;
     }
 
     private static Map<String, SchemaLayout.PathNode> freeze(Map<String, MutableNode> nodes) {
@@ -127,6 +129,6 @@ final class SchemaCompiler {
     private static final class MutableNode {
 
         private final Map<String, MutableNode> children = new Object2ObjectLinkedOpenHashMap<>();
-        private SchemaLayout.Column column;
+        private SchemaLayout.@Nullable Column column;
     }
 }

@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs.api.component.scan.event;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.google.common.base.Preconditions;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import org.jspecify.annotations.NonNull;
@@ -15,6 +16,7 @@ public final class StructScanningEvent extends Event {
     /**
      * Package names consumed by the scanner after event dispatch.
      */
+    @ReflectiveAccess
     private final List<String> scanPackageNames = new ArrayList<>();
 
     /**

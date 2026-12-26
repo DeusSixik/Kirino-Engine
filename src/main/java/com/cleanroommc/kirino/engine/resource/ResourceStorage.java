@@ -1,5 +1,7 @@
 package com.cleanroommc.kirino.engine.resource;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
@@ -9,9 +11,11 @@ import org.jspecify.annotations.NonNull;
 
 public final class ResourceStorage {
 
+    @ReflectiveAccess
     private final Int2ObjectMap<Object> storage = new Int2ObjectOpenHashMap<>();
     private final Int2BooleanMap resourceSealed = new Int2BooleanOpenHashMap();
 
+    @ReflectiveInvocation
     private ResourceStorage() {
     }
 
@@ -21,6 +25,7 @@ public final class ResourceStorage {
         return sealed;
     }
 
+    @ReflectiveInvocation
     private void seal() {
         sealed = true;
     }
@@ -32,7 +37,7 @@ public final class ResourceStorage {
         return isResourceSealedInternal(slot);
     }
 
-    private <T> boolean isResourceSealedInternal(@NonNull ResourceSlot<T> slot) {
+    private boolean isResourceSealedInternal(@NonNull ResourceSlot<?> slot) {
         if (sealed) {
             return true;
         }

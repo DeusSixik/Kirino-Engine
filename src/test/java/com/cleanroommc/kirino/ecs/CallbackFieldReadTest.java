@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,7 +11,7 @@ class CallbackFieldReadTest {
     public static class Counted implements CleanComponent {
 
         static int constructions;
-        public Integer value;
+        public @Nullable Integer value;
 
         public Counted() {
             constructions++;

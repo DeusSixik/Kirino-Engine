@@ -10,7 +10,6 @@ import com.cleanroommc.kirino.engine.resource.ResourceStorage;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.world.IBlockAccess;
@@ -125,7 +124,7 @@ class ChunkMeshletGenJobTest {
         List<Call> calls;
 
         private RecordingGenerator() {
-            super((Minecraft) null);
+            super(null);
         }
 
         @Override

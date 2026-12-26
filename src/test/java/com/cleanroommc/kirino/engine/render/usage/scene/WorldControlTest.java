@@ -8,6 +8,7 @@ import com.cleanroommc.kirino.engine.render.usage.scene.fsm.TerrainCpuPipelineFS
 import com.cleanroommc.kirino.engine.render.usage.scene.fsm.WorldControlFSM;
 import com.cleanroommc.kirino.engine.render.usage.scene.scheduler.RendererTestSupport;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.client.multiplayer.ChunkProviderClient;
 import net.minecraft.util.math.ChunkPos;
@@ -28,14 +29,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldControlTest {
 
-    private static final MethodHandle LOAD = ReflectionUtils.getFieldGetter(
-            ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
-    private static final MethodHandle UNLOAD = ReflectionUtils.getFieldGetter(
-            ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class);
-    private static final MethodHandle SET_LOAD = ReflectionUtils.getFieldSetter(
-            ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class);
-    private static final MethodHandle CHUNKS = ReflectionUtils.getFieldGetter(
-            ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class);
+    private static final MethodHandle LOAD = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter( ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class));
+    private static final MethodHandle UNLOAD = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter( ChunkProviderClient.class, "unloadChunkCallback", BiConsumer.class));
+    private static final MethodHandle SET_LOAD = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldSetter( ChunkProviderClient.class, "loadChunkCallback", BiConsumer.class));
+    private static final MethodHandle CHUNKS = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter( ChunkProviderClient.class, "loadedChunks", Long2ObjectMap.class));
 
     @TempDir
     Path home;

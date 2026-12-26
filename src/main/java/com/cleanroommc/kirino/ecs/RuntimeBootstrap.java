@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEvent;
@@ -12,6 +13,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
@@ -45,7 +47,7 @@ final class RuntimeBootstrap {
 
     private final JobScheduler jobScheduler;
 
-    @SuppressWarnings({"DataFlowIssue", "LoggingSimilarMessage"})
+    @SuppressWarnings("LoggingSimilarMessage")
     private RuntimeBootstrap(EventBus eventBus, Logger logger) {
         structRegistry = new StructRegistry();
         fieldRegistry = new FieldRegistry(structRegistry);
@@ -154,7 +156,7 @@ final class RuntimeBootstrap {
         List<Class<? extends ParallelJob>> parallelJobs = MethodHolder.getParallelJobs(jobRegistrationEvent);
         for (Class<? extends ParallelJob> clazz : parallelJobs) {
             jobRegistry.registerParallelJob(clazz);
-            JobDefinition definition = jobRegistry.getDefinition(clazz);
+            JobDefinition definition = Preconditions.checkNotNull(jobRegistry.getDefinition(clazz));
             logger.debug("Parallel job \"{}\" registered. Data queries are as follows:{}", clazz.getName(),
                     definition.dataBindings.length == 0 && definition.externalBindings.length == 0 ? " (Empty)" : "");
 
@@ -189,6 +191,7 @@ final class RuntimeBootstrap {
      * @param logger Bootstrap diagnostics
      * @return The published runtime with prepared definitions
      */
+    @ReflectiveInvocation
     static CleanECSRuntime create(EventBus eventBus, Logger logger) {
         RuntimeBootstrap bootstrap = new RuntimeBootstrap(eventBus, logger);
         return MethodHolder.newRuntime(bootstrap.entityManager, bootstrap.jobScheduler);
@@ -202,18 +205,22 @@ final class RuntimeBootstrap {
         return MethodHolder.newRuntime(manager, MethodHolder.newJobScheduler(executor));
     }
 
+    @ReflectiveInvocation
     static CleanECSRuntime newSession(com.cleanroommc.kirino.ecs.api.EntityManager manager, JobScheduler scheduler) {
         return MethodHolder.executor(scheduler).newSession((EntityManager) manager);
     }
 
+    @ReflectiveInvocation
     static CleanECSRuntime.State state(com.cleanroommc.kirino.ecs.api.EntityManager manager) {
         return ((EntityManager) manager).lifecycle.state();
     }
 
-    static CompletableFuture<Void> quiesce(com.cleanroommc.kirino.ecs.api.EntityManager manager) {
+    @ReflectiveInvocation
+    static CompletableFuture<@Nullable Void> quiesce(com.cleanroommc.kirino.ecs.api.EntityManager manager) {
         return ((EntityManager) manager).lifecycle.quiesce();
     }
 
+    @ReflectiveInvocation
     static void finish(com.cleanroommc.kirino.ecs.api.EntityManager manager, boolean reset) {
         ((EntityManager) manager).lifecycle.finish(reset);
     }
@@ -223,13 +230,13 @@ final class RuntimeBootstrap {
         private static final Delegate DELEGATE;
 
         static {
-            DELEGATE = new Delegate(ReflectionUtils.getFieldGetter(JobRegistrationEvent.class, "parallelJobClasses", List.class),
+            DELEGATE = new Delegate(
+                    Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(
+                            JobRegistrationEvent.class, "parallelJobClasses", List.class)),
                     Preconditions.checkNotNull(ReflectionUtils.getConstructor(JobScheduler.class, Object.class)),
                     Preconditions.checkNotNull(ReflectionUtils.getConstructor(CleanECSRuntime.class,
                             com.cleanroommc.kirino.ecs.api.EntityManager.class, JobScheduler.class)),
                     Preconditions.checkNotNull(ReflectionUtils.getFieldGetter(JobScheduler.class, "executor", Object.class)));
-
-            Preconditions.checkNotNull(DELEGATE.parallelJobsGetter);
         }
 
         @SuppressWarnings("unchecked")

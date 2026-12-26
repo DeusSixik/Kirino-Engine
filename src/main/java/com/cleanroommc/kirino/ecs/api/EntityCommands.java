@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs.api;
 
+import com.cleanroommc.anone.value.CanIgnoreReturnValue;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
 import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
@@ -28,6 +29,7 @@ public interface EntityCommands {
      * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
      * @throws IllegalStateException If the launch has ended or the manager is unavailable
      */
+    @CanIgnoreReturnValue
     @NonNull
     CleanEntityHandle createEntity(@NonNull CleanComponent @NonNull ... components);
 
@@ -42,6 +44,7 @@ public interface EntityCommands {
      * @throws IllegalArgumentException If a component is unregistered, duplicated, or violates its schema
      * @throws IllegalStateException If the launch has ended or the manager is unavailable
      */
+    @CanIgnoreReturnValue
     @NonNull
     CleanEntityHandle createEntity(
             @Nullable EntityDestroyCallback destroyCallback,
@@ -90,5 +93,5 @@ public interface EntityCommands {
      * @throws NullPointerException If an eligible target receives a null argument
      * @throws IllegalStateException If the launch has ended or the manager is unavailable
      */
-    boolean tryRemoveComponent(int entityID, @NonNull Class<? extends CleanComponent> component);
+    boolean tryRemoveComponent(int entityID, @NonNull Class<? extends @NonNull CleanComponent> component);
 }

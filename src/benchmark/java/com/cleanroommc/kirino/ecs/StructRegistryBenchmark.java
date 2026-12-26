@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.Map;
@@ -39,13 +40,14 @@ public class StructRegistryBenchmark {
             registry.registerStructType(names[i], classes[i], layout, definition);
             registry.flattenedUnitCount(names[i]);
             previousTypes.put(names[i], classes[i]);
-            previousData.put(names[i], registry.getStructDataMap().get(names[i]).copy());
+            previousData.put(names[i], Preconditions.checkNotNull(registry.getStructDataMap().get(names[i])).copy());
         }
 
         registry.lock();
     }
 
     @Benchmark
+    @Nullable
     public String previousClassToName() {
         Class<?> type = classes[cursor++ & 15];
         Preconditions.checkNotNull(type);
@@ -54,6 +56,7 @@ public class StructRegistryBenchmark {
     }
 
     @Benchmark
+    @Nullable
     public String indexedClassToName() {
         return registry.getStructTypeName(classes[cursor++ & 15]);
     }
@@ -64,7 +67,7 @@ public class StructRegistryBenchmark {
         Preconditions.checkNotNull(name);
         Preconditions.checkArgument(previousTypes.containsKey(name), "Struct type \"%s\" doesn't exist.", name);
 
-        return previousData.get(name).getUnit();
+        return Preconditions.checkNotNull(previousData.get(name)).getUnit();
     }
 
     @Benchmark

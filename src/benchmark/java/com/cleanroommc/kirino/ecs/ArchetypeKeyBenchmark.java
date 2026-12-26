@@ -4,6 +4,7 @@ import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.ArrayList;
@@ -68,11 +69,13 @@ public class ArchetypeKeyBenchmark {
     }
 
     @Benchmark
+    @Nullable
     public Object legacyLookup() {
         return legacy.get(new LegacyKey(types));
     }
 
     @Benchmark
+    @Nullable
     public Object currentLookup() {
         return current.get(new ArchetypeKey(types));
     }
@@ -108,7 +111,7 @@ public class ArchetypeKeyBenchmark {
         }
 
         @Override
-        public boolean equals(Object other) {
+        public boolean equals(@Nullable Object other) {
             return this == other || other instanceof LegacyKey that
                     && components.size() == that.components.size() && components.containsAll(that.components);
         }

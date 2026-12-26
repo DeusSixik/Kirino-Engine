@@ -8,7 +8,6 @@ import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.*;
@@ -30,11 +29,10 @@ class LegacyJobRegistry {
         this.componentRegistry = componentRegistry;
     }
 
-    @NonNull
     private JobDataInjector genParallelJobDataInjector(
-            @NonNull Class<? extends ParallelJob> clazz,
-            @NonNull String fieldName,
-            @NonNull Class<?> fieldClass) {
+            Class<? extends ParallelJob> clazz,
+            String fieldName,
+            Class<?> fieldClass) {
 
         MethodHandle setter = ReflectionUtils.getFieldSetter(clazz, fieldName, fieldClass);
         Preconditions.checkNotNull(setter);
@@ -62,8 +60,7 @@ class LegacyJobRegistry {
         }
     }
 
-    @NonNull
-    private JobInstantiator genParallelJobInstantiator(@NonNull Class<? extends ParallelJob> clazz) {
+    private JobInstantiator genParallelJobInstantiator(Class<? extends ParallelJob> clazz) {
         MethodHandle ctor = ReflectionUtils.getConstructor(clazz);
         Preconditions.checkNotNull(ctor);
 
@@ -135,7 +132,9 @@ class LegacyJobRegistry {
                                             + jobDataQuery.componentClass().getName() + "\" isn't registered in the component registry."));
                 }
 
-                String componentName = componentRegistry.getComponentName(jobDataQuery.componentClass().asSubclass(CleanComponent.class));
+                Class<? extends CleanComponent> component =
+                        jobDataQuery.componentClass().asSubclass(CleanComponent.class);
+                String componentName = Preconditions.checkNotNull(componentRegistry.getComponentName(component));
                 try {
                     columns.put(jobDataQuery, componentRegistry.getLayout(componentName).resolve(jobDataQuery.fieldAccessChain()));
                 } catch (Throwable e) {
@@ -164,7 +163,7 @@ class LegacyJobRegistry {
         return parallelJobDataQueryMap.get(clazz);
     }
 
-    SchemaLayout.Column getParallelJobColumn(Class<? extends ParallelJob> clazz, JobDataQuery query) {
+    SchemaLayout.@Nullable Column getParallelJobColumn(Class<? extends ParallelJob> clazz, JobDataQuery query) {
         Map<JobDataQuery, SchemaLayout.Column> columns = parallelJobColumns.get(clazz);
         return columns == null ? null : columns.get(query);
     }

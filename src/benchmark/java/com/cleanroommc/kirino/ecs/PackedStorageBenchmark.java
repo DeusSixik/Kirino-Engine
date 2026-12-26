@@ -7,6 +7,7 @@ import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import net.minecraftforge.fml.relauncher.Side;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.SplittableRandom;
@@ -135,8 +136,8 @@ public class PackedStorageBenchmark {
     static class Separate implements CleanComponent {
 
         int id;
-        Vector3f position;
-        Matrix4f matrix;
+        @Nullable Vector3f position;
+        @Nullable Matrix4f matrix;
     }
 
     static class Together implements CleanComponent {
@@ -144,9 +145,9 @@ public class PackedStorageBenchmark {
         @Packed
         int id;
         @Packed
-        Vector3f position;
+        @Nullable Vector3f position;
         @Packed
-        Matrix4f matrix;
+        @Nullable Matrix4f matrix;
     }
 
     static class Grouped implements CleanComponent {
@@ -154,9 +155,9 @@ public class PackedStorageBenchmark {
         @Packed(group = 1)
         int id;
         @Packed(group = 1)
-        Vector3f position;
+        @Nullable Vector3f position;
         @Packed(group = 2)
-        Matrix4f matrix;
+        @Nullable Matrix4f matrix;
     }
 
     static class Hybrid implements CleanComponent {
@@ -164,7 +165,7 @@ public class PackedStorageBenchmark {
         @Packed
         int id;
         @Packed
-        Vector3f position;
-        Matrix4f matrix;
+        @Nullable Vector3f position;
+        @Nullable Matrix4f matrix;
     }
 }

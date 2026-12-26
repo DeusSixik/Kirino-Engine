@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.ecs;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
 
 /**
@@ -7,6 +8,7 @@ import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
  */
 final class HeapByteBufferColumn extends HeapColumn {
 
+    @ReflectiveAccess
     private final HeapByteBufferPackedPool pool;
     private final int offset;
 

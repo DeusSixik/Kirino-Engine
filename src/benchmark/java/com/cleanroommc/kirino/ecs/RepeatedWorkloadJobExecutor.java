@@ -27,7 +27,7 @@ final class RepeatedWorkloadJobExecutor {
     ExecutionHandle executeParallelJob(
             com.cleanroommc.kirino.ecs.api.EntityManager manager,
             Class<? extends ParallelJob> clazz,
-            @Nullable Map<String, Object> externalData,
+            @Nullable Map<String, @Nullable Object> externalData,
             Executor executor) {
 
         if (!(manager instanceof EntityManager entityManager)) {
@@ -39,11 +39,11 @@ final class RepeatedWorkloadJobExecutor {
             throw new IllegalStateException("Parallel job class " + clazz.getName() + " isn't registered.");
         }
 
-        Object[] externalValues = definition.resolveExternalData(externalData);
+        @Nullable Object[] externalValues = definition.resolveExternalData(externalData);
 
         EntityQuery query = entityManager.newQuery();
         ((ParallelJob) definition.instantiator.instantiate()).query(query);
-        List<CompletableFuture<Void>> futures = new ArrayList<>();
+        List<CompletableFuture<?>> futures = new ArrayList<>();
         EntityManager.ExecutionScope execution = entityManager.beginExecution(query);
         try {
             EntityCommands commands = execution.commands();
@@ -163,11 +163,11 @@ final class RepeatedWorkloadJobExecutor {
         }
     }
 
-    private static CompletableFuture<Void> finishExecution(
-            List<CompletableFuture<Void>> futures,
+    private static CompletableFuture<@Nullable Void> finishExecution(
+            List<CompletableFuture<?>> futures,
             EntityManager.ExecutionScope execution) {
 
-        CompletableFuture<Void> result = new CompletableFuture<>();
+        CompletableFuture<@Nullable Void> result = new CompletableFuture<>();
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             Throwable resultFailure = failure;
             try {

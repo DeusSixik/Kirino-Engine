@@ -10,6 +10,7 @@ import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import org.joml.*;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -99,15 +100,15 @@ class PreparedSchemaTest {
 
     public static class Pair {
 
-        public Leaf first;
-        public Leaf second;
+        public @Nullable Leaf first;
+        public @Nullable Leaf second;
     }
 
     public static class Root {
 
         public int id;
-        public Leaf leaf;
-        public Vector3f position;
+        public @Nullable Leaf leaf;
+        public @Nullable Vector3f position;
         public float mass;
     }
 
@@ -150,11 +151,11 @@ class PreparedSchemaTest {
         public float f;
         public double d;
         public boolean bool;
-        public Vector2f v2;
-        public Vector3f v3;
-        public Vector4f v4;
-        public Matrix3f m3;
-        public Matrix4f m4;
+        public @Nullable Vector2f v2;
+        public @Nullable Vector3f v3;
+        public @Nullable Vector4f v4;
+        public @Nullable Matrix3f m3;
+        public @Nullable Matrix4f m4;
     }
 
     public static class TestJob implements ParallelJob {
@@ -229,11 +230,17 @@ class PreparedSchemaTest {
         assertSame(FlattenedScalarType.FLOAT, layout.resolve("normal", "z").type());
         var instance = new com.cleanroommc.kirino.engine.render.usage.ecs.component.MeshletComponent();
         Object[] values = components.flattenComponent(instance);
-        assertArrayEquals(values, components.flattenComponent(components.newComponent(components.getComponentName(meshlet), values)));
+        String name = components.getComponentName(meshlet);
+        assertNotNull(name);
+        CleanComponent copy = components.newComponent(name, values);
+        assertNotNull(copy);
+        assertArrayEquals(values, components.flattenComponent(copy));
         JobRegistry jobs = new JobRegistry(components);
         jobs.registerParallelJob(com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class);
-        for (JobDefinition.DataBinding binding : jobs.getDefinition(
-                com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class).dataBindings) {
+        JobDefinition definition = jobs.getDefinition(
+                com.cleanroommc.kirino.engine.render.usage.task.job.ChunkMeshletGenJob.class);
+        assertNotNull(definition);
+        for (JobDefinition.DataBinding binding : definition.dataBindings) {
             assertSame(components.getLayout(binding.component).resolve(binding.column.path().elements()), binding.column);
         }
     }
@@ -289,11 +296,13 @@ class PreparedSchemaTest {
         StructRegistry direct = new StructRegistry();
         direct.registerStructType("self", Root.class, new MemberLayout("leaf"), new StructDef(new FieldDef("self")));
         var selfError = assertThrows(IllegalArgumentException.class, direct::lock);
+        assertNotNull(selfError.getMessage());
         assertTrue(selfError.getMessage().contains("self -> self"));
         StructRegistry indirect = new StructRegistry();
         indirect.registerStructType("a", Root.class, new MemberLayout("leaf"), new StructDef(new FieldDef("b")));
         indirect.registerStructType("b", Leaf.class, new MemberLayout("count"), new StructDef(new FieldDef("a")));
         var error = assertThrows(IllegalArgumentException.class, indirect::lock);
+        assertNotNull(error.getMessage());
         assertTrue(error.getMessage().contains("a"));
         assertTrue(error.getMessage().contains("b"));
     }
@@ -347,11 +356,14 @@ class PreparedSchemaTest {
         }
 
         Object instance = registry.newStruct("all", values);
+        assertNotNull(instance);
         assertArrayEquals(values, registry.flattenStruct(instance));
         AllTypes all = (AllTypes) instance;
         assertEquals(new Vector4f(12, 13, 14, 15), all.v4);
+        assertNotNull(all.m3);
         assertEquals(16f, all.m3.m00(), 0f);
         assertEquals(24f, all.m3.m22(), 0f);
+        assertNotNull(all.m4);
         assertEquals(25f, all.m4.m00(), 0f);
         assertEquals(40f, all.m4.m33(), 0f);
     }
@@ -362,6 +374,7 @@ class PreparedSchemaTest {
         structs.lock();
         Object[] values = {9, true, 17, 1f, -2f, 3f, 4f};
         Root root = (Root) structs.newStruct("root", values);
+        assertNotNull(root);
         assertArrayEquals(values, structs.flattenStruct(root));
         ObjectCodec codec = new ObjectCodec(structs.getLayout("root"));
         Object[] output = new Object[values.length + 2];
@@ -388,8 +401,11 @@ class PreparedSchemaTest {
         structs.lock();
         Object[] values = {true, 11, false, 22};
         Pair pair = (Pair) structs.newStruct("pair", values);
+        assertNotNull(pair);
         assertNotSame(pair.first, pair.second);
+        assertNotNull(pair.first);
         assertEquals(11, pair.first.count);
+        assertNotNull(pair.second);
         assertEquals(22, pair.second.count);
         assertArrayEquals(values, structs.flattenStruct(pair));
     }
@@ -406,7 +422,9 @@ class PreparedSchemaTest {
         structs.registerStructType("leaf", Leaf.class, new MemberLayout("count"), new StructDef(new FieldDef(ScalarType.INT)));
         structs.lock();
         forward.lock();
-        assertArrayEquals(new Object[]{9}, forward.flattenField(forward.newField("leaf", 9)));
+        Object leaf = forward.newField("leaf", 9);
+        assertNotNull(leaf);
+        assertArrayEquals(new Object[]{9}, forward.flattenField(leaf));
         assertThrows(IllegalStateException.class,
                 () -> forward.registerFieldType("other", int.class, new FieldDef(ScalarType.INT)));
     }
@@ -426,7 +444,9 @@ class PreparedSchemaTest {
         assertThrows(IllegalArgumentException.class, () -> pool.resolve(invalid));
         assertSame(access, pool.resolve(valid));
         assertThrows(IllegalArgumentException.class, structs::lock);
-        assertArrayEquals(new Object[]{19}, structs.flattenStruct(structs.newStruct("valid", 19)));
+        Object instance = structs.newStruct("valid", 19);
+        assertNotNull(instance);
+        assertArrayEquals(new Object[]{19}, structs.flattenStruct(instance));
     }
 
     @Test
@@ -436,6 +456,7 @@ class PreparedSchemaTest {
         structs.lock();
 
         IllegalStateException failure = assertThrows(IllegalStateException.class, () -> structs.newStruct("throwing"));
+        assertNotNull(failure.getCause());
         assertEquals("expected", failure.getCause().getMessage());
     }
 
@@ -447,6 +468,7 @@ class PreparedSchemaTest {
         structs.lock();
 
         PrivateFields instance = (PrivateFields) structs.newStruct("private", 11L, 7);
+        assertNotNull(instance);
         assertArrayEquals(new Object[]{11L, 7}, structs.flattenStruct(instance));
         assertEquals(7, ((PrivateFieldsBase) instance).inherited);
         assertEquals(11L, instance.value);
@@ -483,6 +505,7 @@ class PreparedSchemaTest {
         assertEquals(8, pool.getArray(TestComponent.class, layout.resolve("id")).getInt(1));
         TestComponent roundTrip = (TestComponent) pool.getComponent(10, TestComponent.class);
         assertEquals(7, roundTrip.id);
+        assertNotNull(roundTrip.position);
         assertEquals(99f, roundTrip.position.y, 0f);
         assertThrows(IllegalArgumentException.class,
                 () -> pool.getArray(TestComponent.class, components.getLayout(OtherComponent.class).resolve("value")));
@@ -497,6 +520,7 @@ class PreparedSchemaTest {
         JobRegistry jobs = new JobRegistry(components);
         jobs.registerParallelJob(TestJob.class);
         JobDefinition definition = jobs.getDefinition(TestJob.class);
+        assertNotNull(definition);
         assertEquals(1, definition.dataBindings.length);
         SchemaLayout.Column column = definition.dataBindings[0].column;
         assertSame(components.getLayout(TestComponent.class).resolve("leaf", "count"), column);
@@ -514,20 +538,22 @@ class PreparedSchemaTest {
         structs.lock();
         SchemaLayout layout = structs.getLayout("root");
         try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
-            List<Callable<Void>> tasks = new ArrayList<>();
+            List<Callable<@Nullable Void>> tasks = new ArrayList<>();
             for (int i = 0; i < 8; i++) {
                 tasks.add(() -> {
                     for (int j = 0; j < 100; j++) {
                         assertSame(layout, structs.getLayout("root"));
                         Object[] values = {j, true, 17, 1f, 2f, 3f, 4f};
-                        assertArrayEquals(values, structs.flattenStruct(structs.newStruct("root", values)));
+                        Object created = structs.newStruct("root", values);
+                        assertNotNull(created);
+                        assertArrayEquals(values, structs.flattenStruct(created));
                     }
 
                     return null;
                 });
             }
 
-            for (Future<Void> future : executor.invokeAll(tasks)) {
+            for (Future<@Nullable Void> future : executor.invokeAll(tasks)) {
                 future.get();
             }
         }

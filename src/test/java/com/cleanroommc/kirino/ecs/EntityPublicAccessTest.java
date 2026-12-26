@@ -178,7 +178,7 @@ class EntityPublicAccessTest {
             CleanComponent[] input = {position(5)};
             created = scope.commands().createEntity(context -> events.add(2), context -> {
                 events.add(1);
-                ((Position) context.getComponent(Position.class)).value = 7;
+                context.getComponent(Position.class).value = 7;
             }, input);
             input[0] = extra(99);
             assertTrue(created.valid());

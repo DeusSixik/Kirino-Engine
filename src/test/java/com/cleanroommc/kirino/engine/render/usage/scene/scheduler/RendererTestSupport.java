@@ -16,6 +16,7 @@ import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import net.minecraftforge.fml.relauncher.Side;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.lang.invoke.MethodHandle;
@@ -28,13 +29,16 @@ import java.util.concurrent.Executor;
 
 public final class RendererTestSupport {
 
-    private static final MethodHandle NEW_STORAGE = ReflectionUtils.getConstructor(ResourceStorage.class);
-    private static final MethodHandle NEW_LAYOUT = ReflectionUtils.getConstructor(ResourceLayout.class);
-    private static final MethodHandle NEW_DEBUG = ReflectionUtils.getConstructor(DebugDataServiceLocator.class);
-    private static final MethodHandle GET_TIMELINE = ReflectionUtils.getFieldGetter(KirinoClientDebug.class,
-            "meshletGpuTimeline", DebugDataHandle.class);
-    private static final MethodHandle SET_TIMELINE = ReflectionUtils.getFieldSetter(KirinoClientDebug.class,
-            "meshletGpuTimeline", DebugDataHandle.class);
+    private static final MethodHandle NEW_STORAGE = Preconditions.checkNotNull(
+            ReflectionUtils.getConstructor(ResourceStorage.class));
+    private static final MethodHandle NEW_LAYOUT = Preconditions.checkNotNull(
+            ReflectionUtils.getConstructor(ResourceLayout.class));
+    private static final MethodHandle NEW_DEBUG = Preconditions.checkNotNull(
+            ReflectionUtils.getConstructor(DebugDataServiceLocator.class));
+    private static final MethodHandle GET_TIMELINE = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter(KirinoClientDebug.class, "meshletGpuTimeline", DebugDataHandle.class));
+    private static final MethodHandle SET_TIMELINE = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldSetter(KirinoClientDebug.class, "meshletGpuTimeline", DebugDataHandle.class));
 
     public static void initializeConfig(Path home) throws Exception {
         CleanroomEnvironment.setSide(Side.CLIENT);
@@ -84,7 +88,7 @@ public final class RendererTestSupport {
 
     static final class Flow implements SystemExeFlowGraph {
 
-        final List<CompletableFuture<Void>> runs = new ArrayList<>();
+        final List<CompletableFuture<@Nullable Void>> runs = new ArrayList<>();
         int synchronousRuns;
         Throwable launchFailure;
         Throwable synchronousFailure;
@@ -102,12 +106,12 @@ public final class RendererTestSupport {
 
         @Override
         @NonNull
-        public CompletableFuture<Void> executeAsync(@NonNull Executor executor) {
+        public CompletableFuture<@Nullable Void> executeAsync(@NonNull Executor executor) {
             if (launchFailure != null) {
                 rethrow(launchFailure);
             }
 
-            CompletableFuture<Void> run = new CompletableFuture<>();
+            CompletableFuture<@Nullable Void> run = new CompletableFuture<>();
             runs.add(run);
             return run;
         }
@@ -117,7 +121,7 @@ public final class RendererTestSupport {
             return false;
         }
 
-        CompletableFuture<Void> current() {
+        CompletableFuture<@Nullable Void> current() {
             return runs.getLast();
         }
     }

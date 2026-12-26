@@ -21,5 +21,5 @@ public interface EntityCreateContext {
      * @throws NullPointerException If the class is null
      */
     @NonNull
-    <T extends CleanComponent> T getComponent(@NonNull Class<T> component);
+    <T extends CleanComponent> T getComponent(@NonNull Class<@NonNull T> component);
 }

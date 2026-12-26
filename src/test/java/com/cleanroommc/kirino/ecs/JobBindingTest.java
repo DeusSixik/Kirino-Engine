@@ -103,17 +103,17 @@ class JobBindingTest {
 
         @Override
         @NonNull
-        CleanComponent getComponent(int entity, Class<? extends CleanComponent> component) {
+        CleanComponent getComponent(int entity, @NonNull Class<? extends @NonNull CleanComponent> component) {
             return delegate.getComponent(entity, component);
         }
 
         @Override
-        void setComponent(int entity, CleanComponent component) {
+        void setComponent(int entity, @NonNull CleanComponent component) {
             delegate.setComponent(entity, component);
         }
 
         @Override
-        void addEntity(int entity, CleanComponent[] components) {
+        void addEntity(int entity, @NonNull CleanComponent @NonNull [] components) {
             delegate.addEntity(entity, components);
             currentSize = delegate.getCurrentSize();
         }
@@ -124,7 +124,7 @@ class JobBindingTest {
         }
 
         @Override
-        void addEntityFrom(int entity, ArchetypeDataPool source, @Nullable CleanComponent addition) {
+        void addEntityFrom(int entity, @NonNull ArchetypeDataPool source, @Nullable CleanComponent addition) {
             delegate.addEntityFrom(entity, source instanceof CountingPool pool ? pool.delegate : source, addition);
             currentSize = delegate.getCurrentSize();
         }
@@ -147,13 +147,19 @@ class JobBindingTest {
 
         @Override
         @NonNull
-        PrimitiveArray getArray(Class<? extends CleanComponent> component, String... path) {
+        PrimitiveArray getArray(
+                @NonNull Class<? extends @NonNull CleanComponent> component,
+                @NonNull String @NonNull ... path) {
+
             return delegate.getArray(component, path);
         }
 
         @Override
         @NonNull
-        PrimitiveArray getArray(Class<? extends CleanComponent> component, SchemaLayout.Column column) {
+        PrimitiveArray getArray(
+                @NonNull Class<? extends @NonNull CleanComponent> component,
+                SchemaLayout.@NonNull Column column) {
+
             beforeResolve.run();
             columnResolutions++;
             return delegate.getArray(component, column);
@@ -171,6 +177,7 @@ class JobBindingTest {
         }
 
         @Override
+        @NonNull
         String getSnapshot() {
             return delegate.getSnapshot();
         }
@@ -266,20 +273,20 @@ class JobBindingTest {
         @JobExternalDataQuery
         private int number;
         @JobExternalDataQuery
-        private Object nullable;
+        private @Nullable Object nullable;
     }
 
     public static class InvalidPathJob extends BaseJob {
 
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "absent")
-        private PrimitiveArray invalid;
+        private @Nullable PrimitiveArray invalid;
     }
 
     public static class ConflictingAnnotationsJob extends BaseJob {
 
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
         @JobExternalDataQuery
-        private PrimitiveArray invalid;
+        private @Nullable PrimitiveArray invalid;
     }
 
     public static class FinalFieldJob extends BaseJob {
@@ -291,19 +298,19 @@ class JobBindingTest {
     public static class BlankExternalKeyJob extends BaseJob {
 
         @JobExternalDataQuery(" \t")
-        private Object invalid;
+        private @Nullable Object invalid;
     }
 
     public static class WrongTypeJob extends BaseJob {
 
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "value")
-        private String invalid;
+        private @Nullable String invalid;
     }
 
     public static class UnregisteredComponentJob extends BaseJob {
 
         @JobDataQuery(componentClass = CleanComponent.class, fieldAccessChain = "value")
-        private PrimitiveArray invalid;
+        private @Nullable PrimitiveArray invalid;
     }
 
     public abstract static class AbstractJob extends BaseJob {
@@ -318,9 +325,9 @@ class JobBindingTest {
     public static class StaticJob implements ParallelJob {
 
         @JobDataQuery(componentClass = Value.class, fieldAccessChain = "absent")
-        private static String ignored;
+        private static @Nullable String ignored;
         @JobExternalDataQuery
-        private static final Object alsoIgnored = null;
+        private static final @Nullable Object alsoIgnored = null;
 
         @Override
         public void execute(@NonNull EntityCommands commands, int row, int entity, int partition) {
@@ -524,11 +531,12 @@ class JobBindingTest {
         JobRegistry jobs = new JobRegistry(components);
         jobs.registerParallelJob(ExternalJob.class);
         JobDefinition definition = jobs.getDefinition(ExternalJob.class);
-        Map<String, Object> input = new HashMap<>();
+        assertNotNull(definition);
+        Map<String, @Nullable Object> input = new HashMap<>();
         input.put("number", 42);
         input.put("nullable", null);
         input.put("shared", "value");
-        Object[] values = definition.resolveExternalData(input);
+        @Nullable Object[] values = definition.resolveExternalData(input);
         input.put("number", 99);
         input.put("shared", "replacement");
         ExternalJob job = (ExternalJob) definition.instantiate(
@@ -554,7 +562,9 @@ class JobBindingTest {
 
         assertNull(registry.getDefinition(AliasJob.class));
         registry.registerParallelJob(AliasJob.class);
-        assertEquals(2, registry.getDefinition(AliasJob.class).dataBindings.length);
+        JobDefinition definition = registry.getDefinition(AliasJob.class);
+        assertNotNull(definition);
+        assertEquals(2, definition.dataBindings.length);
     }
 
     @Test
@@ -563,6 +573,7 @@ class JobBindingTest {
         JobRegistry registry = new JobRegistry(components);
         registry.registerParallelJob(StaticJob.class);
         JobDefinition definition = registry.getDefinition(StaticJob.class);
+        assertNotNull(definition);
         assertEquals(0, definition.dataBindings.length);
         assertEquals(0, definition.externalBindings.length);
         EntityManager entities = new EntityManager(components);

@@ -1,5 +1,6 @@
 package com.cleanroommc.kirino.engine;
 
+import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.google.common.base.Preconditions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -15,8 +16,11 @@ public class ShutdownManager {
 
     private static final Logger LOGGER = LogManager.getLogger("Kirino ShutdownManager");
 
+    @ReflectiveAccess
     private static final List<Runnable> mainThreadHooks = new CopyOnWriteArrayList<>();
+    @ReflectiveAccess
     private static final List<Runnable> beforeResourceHooks = new CopyOnWriteArrayList<>();
+    @ReflectiveAccess
     private static final List<Runnable> workerThreadHooks = new CopyOnWriteArrayList<>();
     private static final AtomicBoolean installed = new AtomicBoolean(false);
 

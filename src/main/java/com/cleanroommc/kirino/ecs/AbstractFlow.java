@@ -7,7 +7,6 @@ import com.cleanroommc.kirino.ecs.api.system.exegraph.SystemExeFlowGraph;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -66,14 +65,14 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
     private final EntityManager entityManager;
     private final JobScheduler jobScheduler;
     private final List<BarrierNode> topo;
-    private final RuntimeLifecycle lifecycle;
+    private final @Nullable RuntimeLifecycle lifecycle;
     private final long epoch;
     private final AtomicBoolean executing = new AtomicBoolean();
 
     AbstractFlow(
             EntityManager entityManager,
             JobScheduler jobScheduler,
-            @NonNull List<@NonNull BarrierNode> topo,
+            List<BarrierNode> topo,
             @Nullable Runnable finishCallback,
             @Nullable Consumer<Throwable> failureCallback) {
 
@@ -93,8 +92,8 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
 
         for (BarrierNode node : topo) {
             for (Transition edge : node.outgoing) {
-                BarrierNode from = copies.get(edge.from);
-                BarrierNode to = copies.get(edge.to);
+                BarrierNode from = Preconditions.checkNotNull(copies.get(edge.from));
+                BarrierNode to = Preconditions.checkNotNull(copies.get(edge.to));
                 Transition copy = new Transition(edge.system, edge.execution, from, to);
                 from.outgoing.add(copy);
                 to.incoming.add(copy);
@@ -122,13 +121,12 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
         try {
             run.completion.join();
         } catch (Throwable completionFailure) {
-            ExecutionFailures.rethrow(ExecutionFailures.unwrap(completionFailure));
+            ExecutionFailures.rethrow(Preconditions.checkNotNull(ExecutionFailures.unwrap(completionFailure)));
         }
     }
 
     @Override
-    @NonNull
-    public CompletableFuture<Void> executeAsync(@NonNull Executor executor) {
+    public CompletableFuture<@Nullable Void> executeAsync(Executor executor) {
         Preconditions.checkNotNull(executor);
 
         Run run = start();
@@ -174,8 +172,8 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
 
         private final Map<CleanSystem, SystemExecution> systems = new Reference2ObjectOpenHashMap<>();
         private final List<SystemExecution> acquired = new ObjectArrayList<>();
-        private final CompletableFuture<Void> completion = new CompletableFuture<>();
-        private final RuntimeLifecycle.Lease lease;
+        private final CompletableFuture<@Nullable Void> completion = new CompletableFuture<>();
+        private final RuntimeLifecycle.@Nullable Lease lease;
 
         private Run() {
             lease = lifecycle == null ? null : lifecycle.acquire(epoch);
@@ -184,8 +182,8 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        private CompletableFuture<Void> dependencies(BarrierNode node) {
-            List<CompletableFuture<Void>> pending = new ObjectArrayList<>();
+        private CompletableFuture<?> dependencies(BarrierNode node) {
+            List<CompletableFuture<?>> pending = new ObjectArrayList<>();
             for (Transition edge : node.incoming) {
                 if (edge.system != null) {
                     SystemExecution execution = systems.get(edge.system);
@@ -217,7 +215,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
 
             for (Transition edge : node.outgoing) {
                 if (edge.system != null) {
-                    SystemExecution execution = edge.execution;
+                    SystemExecution execution = Preconditions.checkNotNull(edge.execution);
                     execution.acquire();
                     acquired.add(execution);
                     systems.put(edge.system, execution);
@@ -226,7 +224,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        private CompletableFuture<Void> drain() {
+        private CompletableFuture<?> drain() {
             CompletableFuture<?>[] pending = new CompletableFuture<?>[acquired.size()];
             for (int i = 0; i < pending.length; i++) {
                 pending[i] = acquired.get(i).completion();
@@ -237,7 +235,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
 
         private void executeAsync(Executor executor) {
             try {
-                CompletableFuture<Void> pipeline = CompletableFuture.completedFuture(null);
+                CompletableFuture<?> pipeline = CompletableFuture.completedFuture(null);
                 for (BarrierNode node : topo) {
                     pipeline = pipeline.thenCompose(unused -> dependencies(node))
                             .thenRunAsync(() -> visit(node), executor);
@@ -249,12 +247,12 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             }
         }
 
-        private void finishAsync(Throwable failure) {
+        private void finishAsync(@Nullable Throwable failure) {
             drain().whenComplete((unused, drainFailure) ->
                     complete(ExecutionFailures.unwrap(failure)));
         }
 
-        private void complete(Throwable failure) {
+        private void complete(@Nullable Throwable failure) {
             if (lease == null) {
                 completeOwned(failure);
             } else {
@@ -268,7 +266,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
          *
          * @param failure Primary graph failure, or null if the graph reached its end
          */
-        private void completeOwned(Throwable failure) {
+        private void completeOwned(@Nullable Throwable failure) {
             for (SystemExecution execution : acquired) {
                 try {
                     execution.completion().join();

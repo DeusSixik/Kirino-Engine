@@ -1,7 +1,7 @@
 package com.cleanroommc.kirino.ecs;
 
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -40,7 +40,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
      * {@inheritDoc}
      */
     @Override
-    public boolean contains(@NonNull Class<? extends CleanComponent> component) {
+    public boolean contains(Class<? extends CleanComponent> component) {
         return entityManager.contains(index, generation, component);
     }
 
@@ -48,8 +48,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
      * {@inheritDoc}
      */
     @Override
-    @NonNull
-    public <T extends CleanComponent> Optional<T> readComponent(@NonNull Class<T> component) {
+    public <T extends CleanComponent> Optional<T> readComponent(Class<T> component) {
         return entityManager.readComponent(index, generation, component);
     }
 
@@ -65,7 +64,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
      * {@inheritDoc}
      */
     @Override
-    public boolean trySetComponent(@NonNull CleanComponent component) {
+    public boolean trySetComponent(CleanComponent component) {
         return entityManager.trySetComponent(index, generation, component);
     }
 
@@ -73,7 +72,7 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
      * {@inheritDoc}
      */
     @Override
-    public boolean tryAddComponent(@NonNull CleanComponent component) {
+    public boolean tryAddComponent(CleanComponent component) {
         return entityManager.tryAddComponent(index, generation, component);
     }
 
@@ -81,12 +80,12 @@ final class CleanEntityHandle implements com.cleanroommc.kirino.ecs.api.CleanEnt
      * {@inheritDoc}
      */
     @Override
-    public boolean tryRemoveComponent(@NonNull Class<? extends CleanComponent> component) {
+    public boolean tryRemoveComponent(Class<? extends CleanComponent> component) {
         return entityManager.tryRemoveComponent(index, generation, component);
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

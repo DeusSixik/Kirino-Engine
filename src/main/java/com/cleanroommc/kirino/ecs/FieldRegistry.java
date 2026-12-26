@@ -5,7 +5,6 @@ import com.cleanroommc.kirino.utils.PrimitiveTypeUtils;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -39,7 +38,7 @@ class FieldRegistry {
      * @throws IllegalArgumentException If the class is already registered
      * @throws NullPointerException If an argument is null
      */
-    void registerFieldType(@NonNull String name, @NonNull Class<?> clazz, @NonNull FieldDef fieldDef) {
+    void registerFieldType(String name, Class<?> clazz, FieldDef fieldDef) {
         Preconditions.checkState(!lockRegistry, "The registry is already locked.");
         Preconditions.checkNotNull(name);
         Preconditions.checkState(!fieldData.containsKey(name),
@@ -67,8 +66,8 @@ class FieldRegistry {
 
         for (Data data : fieldData.values()) {
             FieldDef definition = data.definition;
-            Class<?> expected = definition.fieldKind == FieldKind.SCALAR ? definition.scalarType.clazz
-                    : structRegistry.getLayout(definition.structTypeName).javaClass();
+            Class<?> expected = definition.fieldKind == FieldKind.SCALAR ? definition.requireScalarType().clazz
+                    : structRegistry.getLayout(definition.requireStructTypeName()).javaClass();
             Preconditions.checkArgument(data.clazz == expected,
                     "Field type \"%s\" has an incompatible Java class.", data.name);
         }
@@ -81,19 +80,19 @@ class FieldRegistry {
     /**
      * Similar to {@link #fieldTypeExists(Class)} but accepts a class string instead to avoid class loading.
      */
-    boolean fieldTypeExistsByClassName(@NonNull String className) {
+    boolean fieldTypeExistsByClassName(String className) {
         Preconditions.checkNotNull(className);
 
         return getFieldTypeNameByClassName(className) != null;
     }
 
-    boolean fieldTypeExists(@NonNull Class<?> clazz) {
+    boolean fieldTypeExists(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         return fieldDataByClass.containsKey(clazz);
     }
 
-    boolean fieldTypeExists(@NonNull String name) {
+    boolean fieldTypeExists(String name) {
         Preconditions.checkNotNull(name);
 
         return fieldData.containsKey(name);
@@ -103,7 +102,7 @@ class FieldRegistry {
      * Similar to {@link #getFieldTypeName(Class)} but accepts a class string instead to avoid class loading.
      */
     @Nullable
-    String getFieldTypeNameByClassName(@NonNull String className) {
+    String getFieldTypeNameByClassName(String className) {
         Preconditions.checkNotNull(className);
 
         for (Data data : fieldDataByClass.values()) {
@@ -116,7 +115,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    String getFieldTypeName(@NonNull Class<?> clazz) {
+    String getFieldTypeName(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = fieldDataByClass.get(clazz);
@@ -124,7 +123,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    Class<?> getFieldClass(@NonNull String name) {
+    Class<?> getFieldClass(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = fieldData.get(name);
@@ -132,7 +131,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    FieldDef getFieldDef(@NonNull String name) {
+    FieldDef getFieldDef(String name) {
         Preconditions.checkNotNull(name);
 
         Data data = fieldData.get(name);
@@ -140,7 +139,7 @@ class FieldRegistry {
     }
 
     @Nullable
-    FieldDef getFieldDef(@NonNull Class<?> clazz) {
+    FieldDef getFieldDef(Class<?> clazz) {
         Preconditions.checkNotNull(clazz);
 
         Data data = fieldDataByClass.get(clazz);
@@ -155,8 +154,7 @@ class FieldRegistry {
      * @param args Arguments must match the flattened field one-by-one
      */
     @Nullable
-    @SuppressWarnings("DataFlowIssue")
-    Object newField(@NonNull String name, @NonNull Object @NonNull ... args) {
+    Object newField(String name, Object... args) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(args);
 
@@ -170,9 +168,9 @@ class FieldRegistry {
         }
 
         if (fieldDef.fieldKind == FieldKind.SCALAR) {
-            return fieldDef.scalarType.newScalar(args);
+            return fieldDef.requireScalarType().newScalar(args);
         } else if (fieldDef.fieldKind == FieldKind.STRUCT) {
-            return structRegistry.newStruct(fieldDef.structTypeName, args);
+            return structRegistry.newStruct(fieldDef.requireStructTypeName(), args);
         }
 
         return null;
@@ -180,14 +178,13 @@ class FieldRegistry {
 
     // -----Field Deconstruction-----
 
-    @SuppressWarnings("DataFlowIssue")
-    @NonNull Object @NonNull [] flattenField(@NonNull Object fieldInstance) {
+    Object[] flattenField(Object fieldInstance) {
         Preconditions.checkNotNull(fieldInstance);
 
         Class<?> fieldClass = fieldInstance.getClass();
         if (PrimitiveTypeUtils.isWrappedPrimitive(fieldClass)) {
             // use the primitive type registered during ECS bootstrap
-            fieldClass = PrimitiveTypeUtils.toPrimitive(fieldInstance.getClass());
+            fieldClass = Preconditions.checkNotNull(PrimitiveTypeUtils.toPrimitive(fieldClass));
         }
 
         FieldDef fieldDef = getFieldDef(fieldClass);
@@ -195,7 +192,7 @@ class FieldRegistry {
                 "Field type \"%s\" isn't registered.", fieldInstance.getClass());
 
         if (fieldDef.fieldKind == FieldKind.SCALAR) {
-            return fieldDef.scalarType.flattenScalar(fieldInstance);
+            return fieldDef.requireScalarType().flattenScalar(fieldInstance);
         } else if (fieldDef.fieldKind == FieldKind.STRUCT) {
             return structRegistry.flattenStruct(fieldInstance);
         }

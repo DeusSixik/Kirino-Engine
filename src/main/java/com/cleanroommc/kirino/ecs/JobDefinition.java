@@ -15,7 +15,7 @@ import java.util.Map;
 final class JobDefinition {
 
     private static final PrimitiveArray[] NO_COLUMNS = new PrimitiveArray[0];
-    private static final Object[] NO_EXTERNAL_DATA = new Object[0];
+    private static final @Nullable Object[] NO_EXTERNAL_DATA = new Object[0];
 
     final JobInstantiator instantiator;
     final DataBinding[] dataBindings;
@@ -48,7 +48,7 @@ final class JobDefinition {
      * @return References in binding order to objects that remain shared with their owners
      * @throws IllegalArgumentException If a required key is absent or its value has the wrong type
      */
-    Object[] resolveExternalData(@Nullable Map<String, Object> externalData) {
+    @Nullable Object[] resolveExternalData(@Nullable Map<String, @Nullable Object> externalData) {
         if (externalBindings.length == 0) {
             return NO_EXTERNAL_DATA;
         }
@@ -56,7 +56,7 @@ final class JobDefinition {
         Preconditions.checkArgument(externalData != null,
                 "Argument \"externalData\" must not be null since there are %s external data queries.", externalBindings.length);
 
-        Object[] values = new Object[externalBindings.length];
+        @Nullable Object[] values = new Object[externalBindings.length];
         for (int i = 0; i < externalBindings.length; i++) {
             ExternalBinding binding = externalBindings[i];
             String key = binding.key;
@@ -75,7 +75,7 @@ final class JobDefinition {
         return values;
     }
 
-    ParallelJob instantiate(PrimitiveArray[] columns, Object[] externalData) {
+    ParallelJob instantiate(PrimitiveArray[] columns, @Nullable Object[] externalData) {
         ParallelJob job = (ParallelJob) instantiator.instantiate();
         for (int i = 0; i < dataBindings.length; i++) {
             dataBindings[i].injector.inject(job, columns[i]);

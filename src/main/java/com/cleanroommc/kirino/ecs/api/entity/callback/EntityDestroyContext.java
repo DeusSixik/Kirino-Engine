@@ -22,7 +22,7 @@ public interface EntityDestroyContext {
      * @throws NullPointerException If the component class is null
      */
     @NonNull
-    <T extends CleanComponent> T getComponent(@NonNull Class<T> component);
+    <T extends CleanComponent> T getComponent(@NonNull Class<@NonNull T> component);
 
     /**
      * Reads a byte field from committed storage.
@@ -34,7 +34,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    byte getByte(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    byte getByte(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a short field from committed storage.
@@ -46,7 +46,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    short getShort(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    short getShort(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a int field from committed storage.
@@ -58,7 +58,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    int getInt(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    int getInt(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a long field from committed storage.
@@ -70,7 +70,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    long getLong(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    long getLong(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a float field from committed storage.
@@ -82,7 +82,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    float getFloat(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    float getFloat(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a double field from committed storage.
@@ -94,7 +94,7 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    double getDouble(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    double getDouble(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 
     /**
      * Reads a boolean field from committed storage.
@@ -106,5 +106,5 @@ public interface EntityDestroyContext {
      * @throws IllegalArgumentException If the component, path, or primitive type is invalid
      * @throws NullPointerException If the component class, path, or any path segment is null
      */
-    boolean getBool(@NonNull Class<? extends CleanComponent> component, @NonNull String @NonNull ... path);
+    boolean getBool(@NonNull Class<? extends @NonNull CleanComponent> component, @NonNull String @NonNull ... path);
 }

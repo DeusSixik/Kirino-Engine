@@ -19,7 +19,7 @@ final class ArchetypeKey {
 
     private static final int LINEAR_LIMIT = 8;
     private final Class<?>[] components;
-    private final ReferenceOpenHashSet<Class<?>> membership;
+    private final @Nullable ReferenceOpenHashSet<Class<?>> membership;
     private final int hash;
 
     /**

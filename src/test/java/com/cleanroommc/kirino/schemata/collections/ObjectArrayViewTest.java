@@ -43,7 +43,7 @@ class ObjectArrayViewTest {
 
         Object[] genericElements = ObjectArrayView.copyOf(List.of("value")).elements();
         assertArrayEquals(new Object[]{"value"}, genericElements);
-        String[] emptyElements = ObjectArrayView.<String>copyOf(new String[0]).elements();
+        String[] emptyElements = ObjectArrayView.copyOf(new String[0]).elements();
         assertEquals(String[].class, emptyElements.getClass());
     }
 

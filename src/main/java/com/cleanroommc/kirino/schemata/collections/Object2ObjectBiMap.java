@@ -69,7 +69,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     private abstract class MapView<E> extends AbstractSet<E> {
 
         @Override
-        public boolean addAll(Collection<? extends E> collection) {
+        public boolean addAll(@NonNull Collection<? extends E> collection) {
             checkWritable();
             return super.addAll(collection);
         }
@@ -85,19 +85,19 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
         }
 
         @Override
-        public boolean removeAll(Collection<?> collection) {
+        public boolean removeAll(@NonNull Collection<?> collection) {
             checkWritable();
             return super.removeAll(collection);
         }
 
         @Override
-        public boolean retainAll(Collection<?> collection) {
+        public boolean retainAll(@NonNull Collection<?> collection) {
             checkWritable();
             return super.retainAll(collection);
         }
 
         @Override
-        public boolean removeIf(Predicate<? super E> predicate) {
+        public boolean removeIf(@NonNull Predicate<? super E> predicate) {
             checkWritable();
             return super.removeIf(predicate);
         }
@@ -233,7 +233,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     }
 
     @Override
-    public void putAll(Map<? extends TKey, ? extends TValue> map) {
+    public void putAll(@NonNull Map<? extends TKey, ? extends TValue> map) {
         checkWritable();
         for (Entry<? extends TKey, ? extends TValue> entry : map.entrySet()) {
             put(entry.getKey(), entry.getValue());
@@ -242,6 +242,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
 
     @Override
     public void replaceAll(@NonNull BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+
         checkWritable();
         Preconditions.checkNotNull(function);
 
@@ -315,25 +316,33 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
     }
 
     @Override
-    public TValue computeIfAbsent(TKey key, Function<? super TKey, ? extends TValue> function) {
+    public TValue computeIfAbsent(TKey key, @NonNull Function<? super TKey, ? extends TValue> function) {
         checkWritable();
         return super.computeIfAbsent(key, function);
     }
 
     @Override
-    public TValue computeIfPresent(TKey key, BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+    public TValue computeIfPresent(
+            TKey key,
+            @NonNull BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+
         checkWritable();
         return super.computeIfPresent(key, function);
     }
 
     @Override
-    public TValue compute(TKey key, BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+    public TValue compute(TKey key, @NonNull BiFunction<? super TKey, ? super TValue, ? extends TValue> function) {
+
         checkWritable();
         return super.compute(key, function);
     }
 
     @Override
-    public TValue merge(TKey key, TValue value, BiFunction<? super TValue, ? super TValue, ? extends TValue> function) {
+    public TValue merge(
+            TKey key,
+            @NonNull TValue value,
+            @NonNull BiFunction<? super TValue, ? super TValue, ? extends TValue> function) {
+
         checkWritable();
         return super.merge(key, value, function);
     }
@@ -399,7 +408,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 }
 
                 @Override
-                public Iterator<TKey> iterator() {
+                public @NonNull Iterator<TKey> iterator() {
                     Snapshot current = snapshot;
                     if (current != null) {
                         return denseIterator(current.keys);
@@ -480,7 +489,7 @@ public class Object2ObjectBiMap<TKey, TValue> extends AbstractMap<TKey, TValue> 
                 }
 
                 @Override
-                public Iterator<Entry<TKey, TValue>> iterator() {
+                public @NonNull Iterator<Entry<TKey, TValue>> iterator() {
                     Snapshot current = snapshot;
                     if (current != null) {
                         return new Iterator<>() {

@@ -11,7 +11,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.jspecify.annotations.NonNull;
 
 import java.lang.invoke.MethodHandle;
 import java.util.*;
@@ -56,12 +55,12 @@ final class ComponentScanningHelper {
 
         for (Map.Entry<String, ObjectArrayList<FieldInfo>> entry : components.entrySet()) {
             String componentClass = entry.getKey();
-            String componentName = componentNames.get(entry.getKey());
+            String componentName = Preconditions.checkNotNull(componentNames.get(componentClass));
             MemberLayout memberLayout = new MemberLayout(entry.getValue().stream().map(FieldInfo::getName).toList());
             String[] fieldTypeNames = new String[entry.getValue().size()];
             for (int i = 0; i < fieldTypeNames.length; i++) {
                 String fieldClassName = entry.getValue().get(i).getTypeDescriptor().toString();
-                fieldTypeNames[i] = fieldRegistry.getFieldTypeNameByClassName(fieldClassName);
+                fieldTypeNames[i] = Preconditions.checkNotNull(fieldRegistry.getFieldTypeNameByClassName(fieldClassName));
             }
 
             plans.add(new ComponentRegisterPlan(componentName, componentClass, memberLayout, fieldTypeNames));
@@ -77,10 +76,9 @@ final class ComponentScanningHelper {
      * @param fieldRegistry The field registry
      * @return A list of component register plans
      */
-    @NonNull
-    static List<@NonNull ComponentRegisterPlan> scanComponentClasses(
-            @NonNull ComponentScanningEvent event,
-            @NonNull FieldRegistry fieldRegistry) {
+    static List<ComponentRegisterPlan> scanComponentClasses(
+            ComponentScanningEvent event,
+            FieldRegistry fieldRegistry) {
 
         Preconditions.checkNotNull(event);
         Preconditions.checkNotNull(fieldRegistry);
@@ -103,9 +101,8 @@ final class ComponentScanningHelper {
         private static final Delegate DELEGATE;
 
         static {
-            DELEGATE = new Delegate(ReflectionUtils.getFieldGetter(ComponentScanningEvent.class, "scanPackageNames", List.class));
-
-            Preconditions.checkNotNull(DELEGATE.scanPackageNamesGetter);
+            DELEGATE = new Delegate(Preconditions.checkNotNull(
+                    ReflectionUtils.getFieldGetter(ComponentScanningEvent.class, "scanPackageNames", List.class)));
         }
 
         @SuppressWarnings("unchecked")

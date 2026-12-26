@@ -1,16 +1,25 @@
 package com.cleanroommc.kirino.ecs.api;
 
+import com.cleanroommc.anone.canon.MustNotCallAt;
+import com.cleanroommc.anone.reveal.ReflectiveInvocation;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityCreateCallback.ValidationAware;
+import com.cleanroommc.kirino.ecs.api.entity.callback.EntityDestroyCallback;
 import com.cleanroommc.kirino.ecs.api.job.JobScheduler;
+import com.cleanroommc.kirino.ecs.api.job.ParallelJob;
 import com.cleanroommc.kirino.utils.ReflectionUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
 import net.minecraftforge.fml.common.eventhandler.EventBus;
 import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+
+import static com.cleanroommc.anone.canon.CallPosition.ANYWHERE;
 
 /**
  * Owns one ECS session and coordinates its entity manager and job scheduler.
@@ -53,7 +62,8 @@ public final class CleanECSRuntime implements AutoCloseable {
      */
     public final @NonNull JobScheduler jobScheduler;
 
-    private CleanECSRuntime(EntityManager entityManager, JobScheduler jobScheduler) {
+    @ReflectiveInvocation
+    private CleanECSRuntime(@NonNull EntityManager entityManager, @NonNull JobScheduler jobScheduler) {
         this.entityManager = Preconditions.checkNotNull(entityManager);
         this.jobScheduler = Preconditions.checkNotNull(jobScheduler);
     }
@@ -88,6 +98,9 @@ public final class CleanECSRuntime implements AutoCloseable {
      * @return A running session with independent entities, scheduler, and lifecycle
      * @throws IllegalStateException If this manager is unavailable or the call reenters a lifecycle callback
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     @NonNull
     public CleanECSRuntime newSession() {
         return MethodHolder.newSession(entityManager, jobScheduler);
@@ -104,8 +117,11 @@ public final class CleanECSRuntime implements AutoCloseable {
      * @return An observer that reports successful or exceptional completion of the drain
      * @throws IllegalStateException If called from a lifecycle callback on this manager
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {EntityCreateCallback.class, ValidationAware.class, EntityDestroyCallback.class})
     @NonNull
-    public CompletableFuture<Void> quiesce() {
+    public CompletableFuture<@Nullable Void> quiesce() {
         return MethodHolder.quiesce(entityManager);
     }
 
@@ -120,6 +136,14 @@ public final class CleanECSRuntime implements AutoCloseable {
      * @throws IllegalStateException If called from this runtime's execution or callback, or if the runtime cannot be reset
      * @throws RuntimeException If accepted work or cleanup fails
      */
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {
+                    EntityCreateCallback.class,
+                    ValidationAware.class,
+                    EntityDestroyCallback.class,
+                    ParallelJob.class
+            })
     public void reset() {
         MethodHolder.finish(entityManager, true);
     }
@@ -135,6 +159,14 @@ public final class CleanECSRuntime implements AutoCloseable {
      * @throws RuntimeException If accepted work or cleanup fails
      */
     @Override
+    @MustNotCallAt(
+            position = ANYWHERE,
+            scopeRoot = {
+                    EntityCreateCallback.class,
+                    ValidationAware.class,
+                    EntityDestroyCallback.class,
+                    ParallelJob.class
+            })
     public void close() {
         MethodHolder.finish(entityManager, false);
     }
@@ -191,9 +223,9 @@ public final class CleanECSRuntime implements AutoCloseable {
         }
 
         @SuppressWarnings("unchecked")
-        static CompletableFuture<Void> quiesce(EntityManager manager) {
+        static CompletableFuture<@Nullable Void> quiesce(EntityManager manager) {
             try {
-                return (CompletableFuture<Void>) DELEGATE.quiesce.invokeExact(manager);
+                return (CompletableFuture<@Nullable Void>) DELEGATE.quiesce.invokeExact(manager);
             } catch (Throwable failure) {
                 Throwables.throwIfUnchecked(failure);
                 throw new CompletionException(failure);

@@ -1,6 +1,7 @@
 package com.cleanroommc.kirino.engine;
 
 import com.cleanroommc.kirino.utils.ReflectionUtils;
+import com.google.common.base.Preconditions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,9 +15,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ShutdownManagerTest {
 
-    private static final MethodHandle MAIN = ReflectionUtils.getFieldGetter(ShutdownManager.class, "mainThreadHooks", List.class);
-    private static final MethodHandle BEFORE = ReflectionUtils.getFieldGetter(ShutdownManager.class, "beforeResourceHooks", List.class);
-    private static final MethodHandle WORKER = ReflectionUtils.getFieldGetter(ShutdownManager.class, "workerThreadHooks", List.class);
+    private static final MethodHandle MAIN = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter(ShutdownManager.class, "mainThreadHooks", List.class));
+    private static final MethodHandle BEFORE = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter(ShutdownManager.class, "beforeResourceHooks", List.class));
+    private static final MethodHandle WORKER = Preconditions.checkNotNull(
+            ReflectionUtils.getFieldGetter(ShutdownManager.class, "workerThreadHooks", List.class));
     private List<Runnable> savedMain;
     private List<Runnable> savedBefore;
     private List<Runnable> savedWorker;
