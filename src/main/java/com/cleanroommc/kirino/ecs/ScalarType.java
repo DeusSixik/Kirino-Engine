@@ -5,24 +5,26 @@ import com.google.common.base.Preconditions;
 import org.joml.*;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.invoke.MethodType;
 import java.util.*;
 
 enum ScalarType {
-    BYTE(byte.class, FlattenedScalarType.BYTE, 1),
-    SHORT(short.class, FlattenedScalarType.SHORT, 1),
-    INT(int.class, FlattenedScalarType.INT, 1),
-    LONG(long.class, FlattenedScalarType.LONG, 1),
-    FLOAT(float.class, FlattenedScalarType.FLOAT, 1),
-    DOUBLE(double.class, FlattenedScalarType.DOUBLE, 1),
-    BOOL(boolean.class, FlattenedScalarType.BOOL, 1),
-    VEC2(Vector2f.class, FlattenedScalarType.FLOAT, 2, "x", "y"),
-    VEC3(Vector3f.class, FlattenedScalarType.FLOAT, 3, "x", "y", "z"),
-    VEC4(Vector4f.class, FlattenedScalarType.FLOAT, 4, "x", "y", "z", "w"),
-    MAT3(Matrix3f.class, FlattenedScalarType.FLOAT, 9, "m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22"),
-    MAT4(Matrix4f.class, FlattenedScalarType.FLOAT, 16,
+    BYTE(FlattenedScalarType.BYTE),
+    SHORT(FlattenedScalarType.SHORT),
+    INT(FlattenedScalarType.INT),
+    LONG(FlattenedScalarType.LONG),
+    FLOAT(FlattenedScalarType.FLOAT),
+    DOUBLE(FlattenedScalarType.DOUBLE),
+    BOOL(FlattenedScalarType.BOOL),
+    VEC2(Vector2f.class, FlattenedScalarType.FLOAT, "x", "y"),
+    VEC3(Vector3f.class, FlattenedScalarType.FLOAT, "x", "y", "z"),
+    VEC4(Vector4f.class, FlattenedScalarType.FLOAT, "x", "y", "z", "w"),
+    MAT3(Matrix3f.class, FlattenedScalarType.FLOAT, "m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22"),
+    MAT4(Matrix4f.class, FlattenedScalarType.FLOAT,
             "m00", "m01", "m02", "m03", "m10", "m11", "m12", "m13",
-            "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33");
+            "m20", "m21", "m22", "m23", "m30", "m31", "m32", "m33"),
+    IVEC2(Vector2i.class, FlattenedScalarType.INT, "x", "y"),
+    IVEC3(Vector3i.class, FlattenedScalarType.INT, "x", "y", "z"),
+    IVEC4(Vector4i.class, FlattenedScalarType.INT, "x", "y", "z", "w");
 
     final Class<?> clazz;
     final String @Nullable [] fieldNames;
@@ -33,11 +35,15 @@ enum ScalarType {
     private final String[] sortedNames;
     private final int[] ordinals;
 
-    ScalarType(Class<?> clazz, FlattenedScalarType primitiveType, int unitCount, String... fields) {
+    ScalarType(FlattenedScalarType primitiveType) {
+        this(primitiveType.clazz, primitiveType);
+    }
+
+    ScalarType(Class<?> clazz, FlattenedScalarType primitiveType, String... fields) {
         this.clazz = clazz;
-        boxedClass = MethodType.methodType(clazz).wrap().returnType();
+        boxedClass = clazz.isPrimitive() ? primitiveType.boxedClass : clazz;
         this.primitiveType = primitiveType;
-        this.unitCount = unitCount;
+        unitCount = fields.length == 0 ? 1 : fields.length;
         FlattenedScalarType[] types = new FlattenedScalarType[unitCount];
         Arrays.fill(types, primitiveType);
         flattenedTypes = ObjectArrayView.copyOf(types);
@@ -53,19 +59,6 @@ enum ScalarType {
 
     boolean isSingular() {
         return ordinals.length == 0;
-    }
-
-    String accessorSuffix() {
-        return switch (this) {
-            case BYTE -> "Byte";
-            case SHORT -> "Short";
-            case INT -> "Int";
-            case LONG -> "Long";
-            case FLOAT -> "Float";
-            case DOUBLE -> "Double";
-            case BOOL -> "Bool";
-            default -> throw new IllegalArgumentException("Expected a primitive type.");
-        };
     }
 
     int ordinalOffsetOfField(String field) {

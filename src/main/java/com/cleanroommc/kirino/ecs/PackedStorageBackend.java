@@ -14,7 +14,7 @@ interface PackedStorageBackend {
 
     void emitGroupArguments(CodeBuilder code, int slot);
 
-    void emitLoad(CodeBuilder code, ScalarType type);
+    void emitLoad(CodeBuilder code, FlattenedScalarType type);
 
-    void emitStore(CodeBuilder code, ScalarType type);
+    void emitStore(CodeBuilder code, FlattenedScalarType type);
 }

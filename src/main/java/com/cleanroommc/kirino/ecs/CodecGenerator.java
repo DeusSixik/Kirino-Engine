@@ -428,23 +428,24 @@ final class CodecGenerator {
                 Storage storage,
                 int offset) {
 
-            int stride = storage == Storage.PACKED ? Float.BYTES : 1;
+            FlattenedScalarType primitive = type.primitiveType;
+            int stride = storage == Storage.PACKED ? primitive.bytes : 1;
             if (reading) {
                 loadHandle(code, field.setter());
                 code.aload(0);
                 if (type.isSingular()) {
                     emitAddress(code, storage, offset);
-                    emitAccess(code, storage, type);
+                    emitAccess(code, storage, primitive);
                 } else {
                     ClassDesc owner = descriptor(type.clazz);
                     code.new_(owner).dup();
                     for (int i = 0; i < type.unitCount; i++) {
                         emitAddress(code, storage, offset + i * stride);
-                        emitAccess(code, storage, ScalarType.FLOAT);
+                        emitAccess(code, storage, primitive);
                     }
 
                     ClassDesc[] parameters = new ClassDesc[type.unitCount];
-                    Arrays.fill(parameters, CD_float);
+                    Arrays.fill(parameters, descriptor(primitive.clazz));
                     code.invokespecial(owner, INIT_NAME, of(CD_void, parameters));
                 }
 
@@ -455,11 +456,12 @@ final class CodecGenerator {
             if (type.isSingular()) {
                 emitAddress(code, storage, offset);
                 emitGetter(code, field.getter());
-                emitAccess(code, storage, type);
+                emitAccess(code, storage, primitive);
                 return;
             }
 
             ClassDesc owner = descriptor(type.clazz);
+            ClassDesc element = descriptor(primitive.clazz);
             int value = code.allocateLocal(TypeKind.REFERENCE);
             emitGetter(code, field.getter());
             code.astore(value);
@@ -470,12 +472,12 @@ final class CodecGenerator {
                 if (type == ScalarType.MAT3 || type == ScalarType.MAT4) {
                     int dimension = type == ScalarType.MAT3 ? 3 : 4;
                     code.loadConstant(index / dimension).loadConstant(index % dimension)
-                            .invokevirtual(owner, "get", of(CD_float, CD_int, CD_int));
+                            .invokevirtual(owner, "get", of(element, CD_int, CD_int));
                 } else {
-                    code.getfield(owner, name, CD_float);
+                    code.getfield(owner, name, element);
                 }
 
-                emitAccess(code, storage, ScalarType.FLOAT);
+                emitAccess(code, storage, primitive);
             }
         }
 
@@ -496,7 +498,7 @@ final class CodecGenerator {
             }
         }
 
-        private void emitAccess(CodeBuilder code, Storage storage, ScalarType type) {
+        private void emitAccess(CodeBuilder code, Storage storage, FlattenedScalarType type) {
             if (storage == Storage.PACKED) {
                 if (reading) {
                     packedBackend.emitLoad(code, type);
@@ -508,7 +510,7 @@ final class CodecGenerator {
             }
 
             ClassDesc primitive = descriptor(type.clazz);
-            String name = (reading ? "get" : "set") + type.accessorSuffix();
+            String name = (reading ? "get" : "set") + type.accessorSuffix;
             MethodTypeDesc method = reading ? of(primitive, CD_int, CD_int) : of(CD_void, CD_int, CD_int, primitive);
             if (storage == Storage.COLUMNS) {
                 code.invokevirtual(BINDING, name, method);

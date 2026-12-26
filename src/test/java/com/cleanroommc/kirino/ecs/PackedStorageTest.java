@@ -181,14 +181,14 @@ class PackedStorageTest {
         }
 
         @Override
-        public void emitLoad(@NonNull CodeBuilder code, @NonNull ScalarType type) {
-            assertSame(ScalarType.INT, type);
+        public void emitLoad(@NonNull CodeBuilder code, @NonNull FlattenedScalarType type) {
+            assertSame(FlattenedScalarType.INT, type);
             code.invokevirtual(POOL, "get", of(CD_int, CD_int));
         }
 
         @Override
-        public void emitStore(@NonNull CodeBuilder code, @NonNull ScalarType type) {
-            assertSame(ScalarType.INT, type);
+        public void emitStore(@NonNull CodeBuilder code, @NonNull FlattenedScalarType type) {
+            assertSame(FlattenedScalarType.INT, type);
             code.invokevirtual(POOL, "put", of(CD_void, CD_int, CD_int));
         }
     }

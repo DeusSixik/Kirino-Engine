@@ -24,13 +24,13 @@ class DirectStorageTest {
         fields.lock();
         ComponentRegistry registry = new ComponentRegistry(fields);
         registry.registerComponent("all", All.class,
-                new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4"), names);
+                new MemberLayout("b", "s", "i", "l", "f", "d", "flag", "v2", "v3", "v4", "m3", "m4", "iv2", "iv3", "iv4"), names);
         registry.lock();
         return registry;
     }
 
     private static Object[] values(int seed) {
-        Object[] values = new Object[41];
+        Object[] values = new Object[50];
         values[0] = (byte) seed;
         values[1] = (short) (seed + 100);
         values[2] = seed + 1000;
@@ -38,8 +38,12 @@ class DirectStorageTest {
         values[4] = seed + 0.25f;
         values[5] = seed + 0.125d;
         values[6] = seed % 2 == 0;
-        for (int i = 7; i < values.length; i++) {
+        for (int i = 7; i < 41; i++) {
             values[i] = seed * 100f + i;
+        }
+
+        for (int i = 41; i < values.length; i++) {
+            values[i] = Integer.MIN_VALUE + seed * 100 + i;
         }
 
         return values;
@@ -65,6 +69,9 @@ class DirectStorageTest {
         public @Nullable Vector4f v4;
         public @Nullable Matrix3f m3;
         public @Nullable Matrix4f m4;
+        public @Nullable Vector2i iv2;
+        public @Nullable Vector3i iv3;
+        public @Nullable Vector4i iv4;
     }
 
     public static class Child {
@@ -147,6 +154,7 @@ class DirectStorageTest {
             All original = (All) value;
             All copy = (All) output;
             assertNotSame(original.v3, copy.v3);
+            assertNotSame(original.iv3, copy.iv3);
             assertNotSame(original.m4, copy.m4);
             assertNotNull(original.m4);
             assertNotNull(copy.m4);
@@ -164,6 +172,24 @@ class DirectStorageTest {
         assertArrayEquals(special, registry.flattenComponent(pool.getComponent(1001, All.class)));
         assertThrows(IllegalStateException.class, () -> pool.getArray(All.class, "i").getFloat(0));
         assertThrows(IllegalStateException.class, () -> pool.getArray(All.class, "i").setFloat(0, 1f));
+    }
+
+    @Test
+    void testIntegerVectorColumns() {
+        ComponentRegistry registry = registry();
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry, List.of(All.class), 1);
+        pool.addEntity(1, allPayload(registry, values(0)));
+        pool.getArray(All.class, "iv2", "y").setInt(0, Integer.MAX_VALUE);
+        pool.getArray(All.class, "iv3", "z").setInt(0, -16_777_217);
+        pool.getArray(All.class, "iv4", "w").setInt(0, Integer.MIN_VALUE);
+        All copy = (All) pool.getComponent(1, All.class);
+        assertNotNull(copy.iv2);
+        assertNotNull(copy.iv3);
+        assertNotNull(copy.iv4);
+        assertEquals(Integer.MAX_VALUE, copy.iv2.y);
+        assertEquals(-16_777_217, copy.iv3.z);
+        assertEquals(Integer.MIN_VALUE, copy.iv4.w);
+        assertThrows(IllegalStateException.class, () -> pool.getArray(All.class, "iv3", "x").getFloat(0));
     }
 
     @Test
@@ -319,6 +345,7 @@ class DirectStorageTest {
         assertNull(ScalarType.INT.newScalar(1L));
         assertNull(ScalarType.VEC3.newScalar(1f, 2f));
         assertNull(ScalarType.VEC3.newScalar(1f, "wrong", 3f));
+        assertNull(ScalarType.IVEC3.newScalar(1, 2f, 3));
         Vector4f vector = (Vector4f) ScalarType.VEC4.newScalar(1f, 2f, 3f, 4f);
         assertNotNull(vector);
         assertEquals(1f, vector.x, 0f);

@@ -156,6 +156,9 @@ class PreparedSchemaTest {
         public @Nullable Vector4f v4;
         public @Nullable Matrix3f m3;
         public @Nullable Matrix4f m4;
+        public @Nullable Vector2i iv2;
+        public @Nullable Vector3i iv3;
+        public @Nullable Vector4i iv4;
     }
 
     public static class TestJob implements ParallelJob {
@@ -339,11 +342,11 @@ class PreparedSchemaTest {
     void testCodecPreservesScalarOrder() {
         StructRegistry registry = new StructRegistry();
         ScalarType[] types = ScalarType.values();
-        String[] names = {"b", "s", "i", "l", "f", "d", "bool", "v2", "v3", "v4", "m3", "m4"};
+        String[] names = {"b", "s", "i", "l", "f", "d", "bool", "v2", "v3", "v4", "m3", "m4", "iv2", "iv3", "iv4"};
         FieldDef[] definitions = Arrays.stream(types).map(FieldDef::new).toArray(FieldDef[]::new);
         registry.registerStructType("all", AllTypes.class, new MemberLayout(names), new StructDef(definitions));
         registry.lock();
-        Object[] values = new Object[41];
+        Object[] values = new Object[50];
         values[0] = (byte) 1;
         values[1] = (short) 2;
         values[2] = 3;
@@ -351,8 +354,12 @@ class PreparedSchemaTest {
         values[4] = 5.5f;
         values[5] = 6.5d;
         values[6] = true;
-        for (int i = 7; i < values.length; i++) {
+        for (int i = 7; i < 41; i++) {
             values[i] = (float) i;
+        }
+
+        for (int i = 41; i < values.length; i++) {
+            values[i] = i;
         }
 
         Object instance = registry.newStruct("all", values);
@@ -366,6 +373,9 @@ class PreparedSchemaTest {
         assertNotNull(all.m4);
         assertEquals(25f, all.m4.m00(), 0f);
         assertEquals(40f, all.m4.m33(), 0f);
+        assertEquals(new Vector2i(41, 42), all.iv2);
+        assertEquals(new Vector3i(43, 44, 45), all.iv3);
+        assertEquals(new Vector4i(46, 47, 48, 49), all.iv4);
     }
 
     @Test

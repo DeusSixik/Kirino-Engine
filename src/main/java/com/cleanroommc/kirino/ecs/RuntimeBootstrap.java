@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -52,19 +53,9 @@ final class RuntimeBootstrap {
         structRegistry = new StructRegistry();
         fieldRegistry = new FieldRegistry(structRegistry);
 
-        // hard coded fields
-        fieldRegistry.registerFieldType("byte", ScalarType.BYTE.clazz, new FieldDef(ScalarType.BYTE));
-        fieldRegistry.registerFieldType("short", ScalarType.SHORT.clazz, new FieldDef(ScalarType.SHORT));
-        fieldRegistry.registerFieldType("int", ScalarType.INT.clazz, new FieldDef(ScalarType.INT));
-        fieldRegistry.registerFieldType("long", ScalarType.LONG.clazz, new FieldDef(ScalarType.LONG));
-        fieldRegistry.registerFieldType("float", ScalarType.FLOAT.clazz, new FieldDef(ScalarType.FLOAT));
-        fieldRegistry.registerFieldType("double", ScalarType.DOUBLE.clazz, new FieldDef(ScalarType.DOUBLE));
-        fieldRegistry.registerFieldType("bool", ScalarType.BOOL.clazz, new FieldDef(ScalarType.BOOL));
-        fieldRegistry.registerFieldType("vec2", ScalarType.VEC2.clazz, new FieldDef(ScalarType.VEC2));
-        fieldRegistry.registerFieldType("vec3", ScalarType.VEC3.clazz, new FieldDef(ScalarType.VEC3));
-        fieldRegistry.registerFieldType("vec4", ScalarType.VEC4.clazz, new FieldDef(ScalarType.VEC4));
-        fieldRegistry.registerFieldType("mat3", ScalarType.MAT3.clazz, new FieldDef(ScalarType.MAT3));
-        fieldRegistry.registerFieldType("mat4", ScalarType.MAT4.clazz, new FieldDef(ScalarType.MAT4));
+        for (ScalarType type : ScalarType.values()) {
+            fieldRegistry.registerFieldType(type.name().toLowerCase(Locale.ROOT), type.clazz, new FieldDef(type));
+        }
 
         StructScanningEvent structScanningEvent = new StructScanningEvent();
         eventBus.post(structScanningEvent);

@@ -150,7 +150,8 @@ class EcsValidationTest {
                 {(byte) 1}, {(short) 2}, {3}, {4L}, {1.5f}, {2.5d}, {true},
                 {1f, 2f}, {1f, 2f, 3f}, {1f, 2f, 3f, 4f},
                 {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f},
-                {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f}
+                {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f},
+                {Integer.MIN_VALUE, Integer.MAX_VALUE}, {-1, 0, 16_777_217}, {1, -2, 3, -4}
         };
         ScalarType[] types = ScalarType.values();
         assertEquals(types.length, values.length);

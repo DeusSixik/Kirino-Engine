@@ -21,6 +21,11 @@ final class ScalarCodec {
             case VEC4 -> new Vector4f(
                     values.getFloat(start, row), values.getFloat(start + 1, row),
                     values.getFloat(start + 2, row), values.getFloat(start + 3, row));
+            case IVEC2 -> new Vector2i(values.getInt(start, row), values.getInt(start + 1, row));
+            case IVEC3 -> new Vector3i(values.getInt(start, row), values.getInt(start + 1, row), values.getInt(start + 2, row));
+            case IVEC4 -> new Vector4i(
+                    values.getInt(start, row), values.getInt(start + 1, row),
+                    values.getInt(start + 2, row), values.getInt(start + 3, row));
             case MAT3 -> new Matrix3f(
                     values.getFloat(start, row), values.getFloat(start + 1, row), values.getFloat(start + 2, row),
                     values.getFloat(start + 3, row), values.getFloat(start + 4, row), values.getFloat(start + 5, row),
@@ -63,6 +68,24 @@ final class ScalarCodec {
                 values.setFloat(start + 1, row, vector.y);
                 values.setFloat(start + 2, row, vector.z);
                 values.setFloat(start + 3, row, vector.w);
+            }
+            case IVEC2 -> {
+                Vector2i vector = (Vector2i) value;
+                values.setInt(start, row, vector.x);
+                values.setInt(start + 1, row, vector.y);
+            }
+            case IVEC3 -> {
+                Vector3i vector = (Vector3i) value;
+                values.setInt(start, row, vector.x);
+                values.setInt(start + 1, row, vector.y);
+                values.setInt(start + 2, row, vector.z);
+            }
+            case IVEC4 -> {
+                Vector4i vector = (Vector4i) value;
+                values.setInt(start, row, vector.x);
+                values.setInt(start + 1, row, vector.y);
+                values.setInt(start + 2, row, vector.z);
+                values.setInt(start + 3, row, vector.w);
             }
             case MAT3 -> {
                 Matrix3f matrix = (Matrix3f) value;

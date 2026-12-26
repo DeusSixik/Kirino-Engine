@@ -37,25 +37,23 @@ final class HeapByteBufferBackend implements PackedStorageBackend {
     }
 
     @Override
-    public void emitLoad(CodeBuilder code, ScalarType type) {
-        if (type == ScalarType.BOOL || type == ScalarType.BYTE) {
+    public void emitLoad(CodeBuilder code, FlattenedScalarType type) {
+        if (type == FlattenedScalarType.BOOL || type == FlattenedScalarType.BYTE) {
             code.invokevirtual(BUFFER, "get", of(CD_byte, CD_int));
-            if (type == ScalarType.BOOL) {
+            if (type == FlattenedScalarType.BOOL) {
                 code.ifThenElse(CodeBuilder::iconst_1, CodeBuilder::iconst_0);
             }
         } else {
-            ClassDesc primitive = type.clazz.describeConstable().orElseThrow();
-            code.invokevirtual(BUFFER, "get" + type.accessorSuffix(), of(primitive, CD_int));
+            code.invokevirtual(BUFFER, "get" + type.accessorSuffix, of(descriptor(type.clazz), CD_int));
         }
     }
 
     @Override
-    public void emitStore(CodeBuilder code, ScalarType type) {
-        if (type == ScalarType.BOOL || type == ScalarType.BYTE) {
+    public void emitStore(CodeBuilder code, FlattenedScalarType type) {
+        if (type == FlattenedScalarType.BOOL || type == FlattenedScalarType.BYTE) {
             code.invokevirtual(BUFFER, "put", of(BUFFER, CD_int, CD_byte));
         } else {
-            ClassDesc primitive = type.clazz.describeConstable().orElseThrow();
-            code.invokevirtual(BUFFER, "put" + type.accessorSuffix(), of(BUFFER, CD_int, primitive));
+            code.invokevirtual(BUFFER, "put" + type.accessorSuffix, of(BUFFER, CD_int, descriptor(type.clazz)));
         }
 
         code.pop();

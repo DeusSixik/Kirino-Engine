@@ -411,12 +411,15 @@ class EntityLoadTest {
         var handles = new CleanEntityHandle[count];
         MeshletComponent meshlet = new MeshletComponent();
         meshlet.meshletId = 713;
+        meshlet.block31.position.set(5, 9, 13);
+        meshlet.block31.compressPositionAndFaceMask();
         meshlet.block31.blockInfo.zMinusFaceTexCoord3 = Integer.MAX_VALUE;
         meshlet.normal.x = Float.intBitsToFloat(0x7fc01234);
         AtomicInteger destroyed = new AtomicInteger();
         for (int i = 0; i < count; i++) {
             handles[i] = entities.createEntity(context -> {
                 assertEquals(713, context.getInt(MeshletComponent.class, "meshletId"));
+                assertEquals(13, context.getInt(MeshletComponent.class, "block31", "position", "z"));
                 assertEquals(Integer.MAX_VALUE, context.getInt(MeshletComponent.class, "block31", "blockInfo", "zMinusFaceTexCoord3"));
                 assertEquals(0x7fc01234, Float.floatToRawIntBits(context.getFloat(MeshletComponent.class, "normal", "x")));
                 destroyed.incrementAndGet();
