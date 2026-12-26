@@ -24,6 +24,7 @@ class EntityPublicAccessTest {
         ComponentRegistry components = new ComponentRegistry(fields);
         components.registerComponent("position", Position.class, new MemberLayout("value"), "int");
         components.registerComponent("extra", Extra.class, new MemberLayout("value"), "int");
+        components.registerComponent("reentrant", Reentrant.class, new MemberLayout("value"), "int");
         components.lock();
         return new EntityManager(components);
     }
@@ -48,6 +49,18 @@ class EntityPublicAccessTest {
     public static class Extra implements CleanComponent {
 
         public int value;
+    }
+
+    public static class Reentrant implements CleanComponent {
+
+        private static final ScopedValue<Runnable> ON_READ = ScopedValue.newInstance();
+        public int value;
+
+        public Reentrant() {
+            if (ON_READ.isBound()) {
+                ON_READ.get().run();
+            }
+        }
     }
 
     @Test
@@ -88,6 +101,52 @@ class EntityPublicAccessTest {
         assertEquals(3, handle.readComponent(Position.class).orElseThrow().value);
         entities.flush();
         assertEquals(99, handle.readComponent(Position.class).orElseThrow().value);
+    }
+
+    @Test
+    void testReadBlocksReentry() {
+        EntityManager entities = entities();
+        Reentrant component = new Reentrant();
+        component.value = 42;
+        CleanEntityHandle handle = entities.createEntity(component);
+        entities.flush();
+
+        Runnable onRead = () -> {
+            assertThrows(IllegalStateException.class, handle::tryDestroy);
+            assertThrows(IllegalStateException.class, () -> entities.createEntity(component));
+            assertThrows(IllegalStateException.class, entities::flush);
+            assertThrows(IllegalStateException.class, () -> handle.readComponent(Reentrant.class));
+            assertThrows(IllegalStateException.class, () -> entities.beginExecution(entities.newQuery()));
+            assertThrows(IllegalStateException.class, () -> entities.lifecycle.acquire(entities.lifecycle.epoch()));
+            assertThrows(IllegalStateException.class, entities.lifecycle::quiesce);
+            assertThrows(IllegalStateException.class, () -> entities.lifecycle.finish(true));
+            assertThrows(IllegalStateException.class, () -> entities.lifecycle.finish(false));
+        };
+
+        ScopedValue.where(Reentrant.ON_READ, onRead).run(() ->
+                assertEquals(42, handle.readComponent(Reentrant.class).orElseThrow().value));
+        assertTrue(handle.tryDestroy());
+        entities.flush();
+        assertFalse(handle.isAlive());
+    }
+
+    @Test
+    void testFailedReadReleasesGuard() {
+        EntityManager entities = entities();
+        CleanEntityHandle handle = entities.createEntity(new Reentrant());
+        entities.flush();
+        RuntimeException failure = new IllegalArgumentException("constructor failed");
+        Runnable onRead = () -> {
+            throw failure;
+        };
+        ScopedValue.where(Reentrant.ON_READ, onRead).run(() -> {
+            var thrown = assertThrows(IllegalStateException.class, () -> handle.readComponent(Reentrant.class));
+            assertSame(failure, thrown.getCause());
+        });
+
+        assertTrue(handle.readComponent(Reentrant.class).isPresent());
+        assertTrue(handle.tryDestroy());
+        entities.flush();
     }
 
     @Test

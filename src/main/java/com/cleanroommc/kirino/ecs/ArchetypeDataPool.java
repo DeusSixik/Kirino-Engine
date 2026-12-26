@@ -65,7 +65,7 @@ abstract class ArchetypeDataPool {
     }
 
     /**
-     * A fresh pool may use the first run of <code>CREATE</code> commands as a capacity hint.
+     * The count covers consecutive insertions into this pool, excluding rows already committed.
      */
     void prepareInsertions(int count) {
     }

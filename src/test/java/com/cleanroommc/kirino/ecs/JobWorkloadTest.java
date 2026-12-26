@@ -194,6 +194,28 @@ class JobWorkloadTest {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void testInvalidWorkloadTarget(int target) {
+        Fixture fixture = fixture();
+        fixture.entities.createEntity(value(0, 1));
+        fixture.entities.flush();
+        Probe probe = new Probe(1);
+        int previous = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        try {
+            KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread = target;
+            var failure = assertThrows(IllegalStateException.class, () -> launch(fixture, probe, Runnable::run));
+            assertTrue(failure.getMessage().contains("targetWorkloadPerThread"));
+            assertEquals(0, probe.totalEstimates);
+        } finally {
+            KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread = previous;
+        }
+
+        launch(fixture, probe, Runnable::run).future().join();
+        assertEquals(1, probe.visits[0]);
+        fixture.entities.flush();
+    }
+
+    @ParameterizedTest
     @CsvSource({"false, false", "false, true", "true, false", "true, true"})
     void testEstimatesEachLiveRowOnce(boolean async, boolean mixed) {
         if (async) {

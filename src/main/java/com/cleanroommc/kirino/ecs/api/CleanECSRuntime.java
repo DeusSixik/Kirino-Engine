@@ -110,12 +110,13 @@ public final class CleanECSRuntime implements AutoCloseable {
      * Closes admission and returns an observer for the drain of accepted work.
      *
      * <p>The runtime reaches {@link State#QUIESCENT} when accepted work finishes, even if
-     * that work fails. Cancelling the observer does not stop the work or release its guards.
+     * that work fails. The observer completes after the accepted jobs and flows publish
+     * their results. Cancelling the observer does not stop the work or release its guards.
      * A running flow may fail at its next barrier when it detects closed admission.
      * Pending commands remain queued until cleanup discards them.</p>
      *
      * @return An observer that reports successful or exceptional completion of the drain
-     * @throws IllegalStateException If called from a lifecycle callback on this manager
+     * @throws IllegalStateException If a lifecycle callback or component constructor reenters this manager
      */
     @MustNotCallAt(
             position = ANYWHERE,

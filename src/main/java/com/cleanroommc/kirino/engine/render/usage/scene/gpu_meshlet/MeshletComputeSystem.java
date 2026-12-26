@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.KirinoCommonCore;
 import com.cleanroommc.kirino.engine.render.core.debug.shader.ShaderDebugResource;
 import com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet.buffer.MeshletConstants;
@@ -34,19 +33,15 @@ public class MeshletComputeSystem {
         private int maxDispatchCount;
 
         // record global vertex/index count
-        @ReflectiveAccess
         private SSBOView counterSsbo;
 
         // record dirty meshlet slot indices
-        @ReflectiveAccess
         private TextureBufferAccessor dirtyListTbo;
-        @ReflectiveAccess
         private VBOView tboWorkspace;
         private ByteBuffer tboTempByteBuffer;
         private int currentTboWorkspaceSize;
 
         // record meshlet ranges of output vertex/index
-        @ReflectiveAccess
         private SSBOView rangeSsbo;
 
         void lateInit() {
@@ -164,16 +159,13 @@ public class MeshletComputeSystem {
     private final ResourceSlot<ShaderProgram> vertexGenCompute;
     private final ResourceSlot<ShaderProgram> drawIndexGenCompute;
 
-    @ReflectiveAccess
     private boolean shaderRunning = false;
     private long fence;
     private final InternalBuffers buffers;
 
     // integer is big enough for vertex and index count
     // see MeshletConstants.WORST_CASE_MESHLET_COUNT_IN_R8_16CUBIC_CHUNKS
-    @ReflectiveAccess
     private int vertexCount = 0;
-    @ReflectiveAccess
     private int indexCount = 0;
 
     /**

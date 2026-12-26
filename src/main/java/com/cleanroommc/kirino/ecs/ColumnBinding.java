@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.GeneratedAccess;
 import com.cleanroommc.anone.reveal.GeneratedInvocation;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArray;
 import com.google.common.base.Preconditions;
@@ -14,7 +13,6 @@ final class ColumnBinding implements PrimitiveValues {
     final ObjectCodec codec;
 
     private final PrimitiveArray[] columns;
-    @GeneratedAccess
     final RowStorage[] storage;
     final int componentIndex;
 

@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.storage.PrimitiveArrayType;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +15,6 @@ final class HeapArrayColumn extends HeapColumn implements RowStorage {
     private int length;
     private byte @Nullable [] byteArray;
     private short @Nullable [] shortArray;
-    @ReflectiveAccess
     private int @Nullable [] intArray;
     private long @Nullable [] longArray;
     private float @Nullable [] floatArray;

@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.cleanroommc.kirino.config.KirinoConfig;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
@@ -27,7 +26,6 @@ final class JobExecutor {
 
     private final JobRegistry jobRegistry;
     private final @Nullable EntityManager owner;
-    @ReflectiveAccess
     private final JobWorkloadCache workloads = new JobWorkloadCache();
 
     JobExecutor(JobRegistry jobRegistry) {
@@ -103,6 +101,9 @@ final class JobExecutor {
         JobDefinition definition = jobRegistry.getDefinition(clazz);
         Preconditions.checkState(definition != null, "Parallel job type \"%s\" isn't registered.", clazz);
 
+        int workloadTarget = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+        Preconditions.checkState(workloadTarget > 0, "\"targetWorkloadPerThread\" must be positive, got %s.", workloadTarget);
+
         @Nullable Object[] externalValues = definition.resolveExternalData(externalData);
 
         EntityQuery query = entityManager.newQuery();
@@ -130,7 +131,7 @@ final class JobExecutor {
                 long workload = preparation.prepare(job, rows);
 
                 // future count
-                long targetWorkloadPerThread = KirinoConfig.NEEDS_RESTART.targetWorkloadPerThread;
+                long targetWorkloadPerThread = workloadTarget;
                 long requestedCount = Math.ceilDivExact(workload, targetWorkloadPerThread);
                 int futureCount = (int) Math.min(requestedCount, Runtime.getRuntime().availableProcessors());
                 if (requestedCount > futureCount) {
@@ -221,7 +222,7 @@ final class JobExecutor {
             CompletableFuture<@Nullable Void> completion = finishExecution(futures, execution, null);
             lease.follow(completion);
             SystemExecution.track(lease.completion);
-            return new ExecutionHandle(new ObservedCompletion(lease.completion), threadOrdinal, !futures.isEmpty());
+            return new ExecutionHandle(lease.observer, threadOrdinal, !futures.isEmpty());
         } catch (Throwable failure) {
             CompletableFuture<@Nullable Void> completion = finishExecution(futures, execution, failure);
             lease.follow(completion);

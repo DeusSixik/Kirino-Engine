@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.GeneratedInvocation;
 import com.cleanroommc.kirino.ecs.api.component.CleanComponent;
 import com.cleanroommc.kirino.ecs.api.component.Packed;
 import com.cleanroommc.kirino.ecs.api.component.scan.event.ComponentScanningEvent;
@@ -120,12 +119,10 @@ class PackedStorageTest {
 
     record IntPool(HeapArrayColumn column) implements PackedDataPool {
 
-        @GeneratedInvocation
         int get(int offset) {
             return column.getInt(offset / Integer.BYTES);
         }
 
-        @GeneratedInvocation
         void put(int offset, int value) {
             column.setInt(offset / Integer.BYTES, value);
         }

@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,7 +23,8 @@ final class RuntimeLifecycle {
     private final EntityManager manager;
 
     /**
-     * Accepted leases that have not retired. Guarded by the manager monitor.
+     * Keep retired leases visible until their results have been published.
+     * A flow can finish inside a job's completion before the job's public handle is ready.
      */
     private final List<Lease> active = new ObjectArrayList<>();
     private CleanECSRuntime.State state = CleanECSRuntime.State.RUNNING;
@@ -32,7 +32,6 @@ final class RuntimeLifecycle {
     /**
      * Generation checked by bound flows. A successful reset advances it without wrapping.
      */
-    @ReflectiveAccess
     private long epoch;
     private @Nullable Stop stop;
     private Runnable clearScratch = () -> {
@@ -78,6 +77,7 @@ final class RuntimeLifecycle {
      */
     Lease acquire(long expectedEpoch) {
         synchronized (manager) {
+            manager.requireNoReentry();
             requireRunning();
             Preconditions.checkState(expectedEpoch == epoch, "This execution belongs to an expired runtime epoch.");
 
@@ -99,27 +99,15 @@ final class RuntimeLifecycle {
     }
 
     private Stop beginStop() {
-        Stop result;
-        boolean complete;
         synchronized (manager) {
-            manager.requireLifecycleAccess();
-            if (stop != null) {
-                return stop;
+            manager.requireNoReentry();
+            if (stop == null) {
+                stop = new Stop(active);
+                state = stop.remaining == 0 ? CleanECSRuntime.State.QUIESCENT : CleanECSRuntime.State.QUIESCING;
             }
 
-            state = CleanECSRuntime.State.QUIESCING;
-            stop = result = new Stop();
-            complete = active.isEmpty();
-            if (complete) {
-                state = CleanECSRuntime.State.QUIESCENT;
-            }
+            return stop;
         }
-
-        if (complete) {
-            result.completion.complete(null);
-        }
-
-        return result;
     }
 
     /**
@@ -143,10 +131,10 @@ final class RuntimeLifecycle {
         }
 
         Stop expected = beginStop();
-        expected.completion.handle((unused, failure) -> null).join();
+        expected.drained.handle((unused, failure) -> null).join();
         Throwable failure;
         synchronized (manager) {
-            manager.requireLifecycleAccess();
+            manager.requireNoReentry();
             Preconditions.checkState(stop == expected, "The runtime lifecycle changed while waiting for shutdown.");
 
             if (!expected.cleaned) {
@@ -165,6 +153,7 @@ final class RuntimeLifecycle {
 
                 expected.failure = ExecutionFailures.merge(expected.failure, cleanupFailure);
                 expected.cleaned = true;
+                active.clear();
                 state = CleanECSRuntime.State.CLOSED;
                 if (canReset && cleanupFailure == null) {
                     epoch++;
@@ -185,25 +174,11 @@ final class RuntimeLifecycle {
         }
     }
 
-    private void retired(Lease lease) {
-        Stop completed = null;
-        synchronized (manager) {
-            active.remove(lease);
-            if (stop != null && !stop.cleaned) {
-                stop.failure = ExecutionFailures.mergeEnclosing(stop.failure, lease.failure);
-                if (active.isEmpty()) {
-                    state = CleanECSRuntime.State.QUIESCENT;
-                    completed = stop;
-                }
-            }
-        }
-
-        if (completed != null) {
-            if (completed.failure == null) {
-                completed.completion.complete(null);
-            } else {
-                completed.completion.completeExceptionally(completed.failure);
-            }
+    private static void publish(CompletableFuture<@Nullable Void> future, @Nullable Throwable failure) {
+        if (failure == null) {
+            future.complete(null);
+        } else {
+            future.completeExceptionally(failure);
         }
     }
 
@@ -213,6 +188,7 @@ final class RuntimeLifecycle {
     final class Lease {
 
         final CompletableFuture<@Nullable Void> completion = new CompletableFuture<>();
+        final ObservedCompletion observer = new ObservedCompletion(completion);
         private boolean prepared;
         private boolean finished;
         private boolean followed;
@@ -241,17 +217,15 @@ final class RuntimeLifecycle {
         }
 
         void leave(@Nullable Lease previous) {
-            if (previous == null) {
-                CURRENT.set(null);
-            } else {
+            if (previous != null) {
                 List<Lease> ancestors = Preconditions.checkNotNull(ANCESTORS.get());
                 ancestors.removeLast();
                 if (ancestors.isEmpty()) {
-                    ANCESTORS.remove();
+                    ANCESTORS.set(null);
                 }
-
-                CURRENT.set(previous);
             }
+
+            CURRENT.set(previous);
         }
 
         void run(Runnable action) {
@@ -291,27 +265,66 @@ final class RuntimeLifecycle {
         }
 
         private void retireIfReady() {
+            Stop completed = null;
             synchronized (manager) {
                 if (!prepared || !finished || retired) {
                     return;
                 }
 
                 retired = true;
+                if (stop != null) {
+                    stop.failure = ExecutionFailures.mergeEnclosing(stop.failure, failure);
+                    if (--stop.remaining == 0) {
+                        state = CleanECSRuntime.State.QUIESCENT;
+                        completed = stop;
+                    }
+                }
             }
 
-            RuntimeLifecycle.this.retired(this);
-            if (failure == null) {
-                completion.complete(null);
-            } else {
-                completion.completeExceptionally(failure);
+            if (completed != null) {
+                publish(completed.drained, completed.failure);
+            }
+
+            publish(completion, failure);
+            synchronized (manager) {
+                active.remove(this);
             }
         }
     }
 
     private static final class Stop {
 
-        private final CompletableFuture<@Nullable Void> completion = new CompletableFuture<>();
+        private final CompletableFuture<@Nullable Void> drained;
+        private final CompletableFuture<@Nullable Void> completion;
+        private int remaining;
         private @Nullable Throwable failure;
         private boolean cleaned;
+
+        /**
+         * Close and reset wait only for actual work. Quiesce observers may join the job
+         * and flow handles, so publish their results first and ignore observer cancellation.
+         */
+        private Stop(List<Lease> active) {
+            if (active.isEmpty()) {
+                drained = CompletableFuture.completedFuture(null);
+                completion = drained;
+                return;
+            }
+
+            CompletableFuture<?>[] observers = new CompletableFuture<?>[active.size()];
+            for (int i = 0; i < observers.length; i++) {
+                Lease lease = active.get(i);
+                observers[i] = lease.observer;
+                if (!lease.retired) {
+                    remaining++;
+                }
+            }
+
+            drained = remaining == 0 ? CompletableFuture.completedFuture(null) : new CompletableFuture<>();
+            completion = new CompletableFuture<>();
+            drained.whenComplete((unused, drainFailure) ->
+                    CompletableFuture.allOf(observers).whenComplete((ignored, observerFailure) ->
+                            publish(completion, drainFailure)));
+        }
     }
 }

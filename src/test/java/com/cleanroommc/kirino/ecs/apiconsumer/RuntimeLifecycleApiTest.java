@@ -390,6 +390,72 @@ class RuntimeLifecycleApiTest {
     }
 
     @Test
+    void testQuiesceCanJoinJob() throws Exception {
+        CleanECSRuntime runtime = runtime();
+        rows(runtime);
+        QueueExecutor workers = new QueueExecutor();
+        var job = launch(runtime, workers, new Probe()).future();
+        var stopped = runtime.quiesce().thenRun(() -> {
+            assertTrue(job.isDone());
+            job.join();
+        });
+        assertFalse(stopped.isDone());
+        workers.drain();
+        stopped.join();
+        runtime.close();
+    }
+
+    @Test
+    void testQuiesceSeesNestedResults() throws Exception {
+        CleanECSRuntime runtime = runtime();
+        rows(runtime);
+        QueueExecutor workers = new QueueExecutor();
+        var job = new AtomicReference<JobScheduler.ExecutionHandle>();
+        var graph = flow(runtime, new System(() -> job.set(launch(runtime, workers, new Probe()))));
+        var result = graph.executeAsync(Runnable::run);
+        var stopped = runtime.quiesce().handle((unused, failure) -> {
+            assertInstanceOf(IllegalStateException.class, failure);
+            assertTrue(job.get().future().isDone());
+            assertTrue(result.isDone());
+            return null;
+        });
+        workers.drain();
+        stopped.join();
+        assertThrows(IllegalStateException.class, runtime::close);
+    }
+
+    @Test
+    void testQuiesceFromFlowObserver() throws Exception {
+        CleanECSRuntime runtime = runtime();
+        rows(runtime);
+        QueueExecutor workers = new QueueExecutor();
+        var job = new AtomicReference<JobScheduler.ExecutionHandle>();
+        var graph = flow(runtime, new System(() -> job.set(launch(runtime, workers, new Probe()))));
+        var result = graph.executeAsync(Runnable::run);
+        var stopped = result.thenCompose(unused -> runtime.quiesce()).thenRun(() -> {
+            assertTrue(job.get().future().isDone());
+            job.get().future().join();
+        });
+        workers.drain();
+        stopped.join();
+        runtime.close();
+    }
+
+    @Test
+    void testJobCanCloseWhileQuiescing() throws Exception {
+        CleanECSRuntime runtime = runtime();
+        rows(runtime);
+        QueueExecutor workers = new QueueExecutor();
+        var job = launch(runtime, workers, new Probe()).future();
+        var stopped = runtime.quiesce();
+        var closed = job.thenRun(runtime::close);
+        workers.drain();
+        closed.join();
+        stopped.join();
+        assertEquals(CLOSED, runtime.state());
+    }
+
+    @Test
     void testJobObserverCanCloseRuntime() throws Exception {
         CleanECSRuntime runtime = runtime();
         rows(runtime);
@@ -444,9 +510,13 @@ class RuntimeLifecycleApiTest {
         probe.action = () -> {
             throw error;
         };
-        launch(runtime, workers, probe);
+        var job = launch(runtime, workers, probe);
         var drained = runtime.quiesce();
+        var observedFailure = drained.handle((unused, failure) -> failure);
+        job.future().complete(null);
+        assertFalse(drained.isDone());
         workers.drain();
+        assertSame(error, observedFailure.join());
         assertSame(error, assertThrows(CompletionException.class, drained::join).getCause());
         assertSame(error, assertThrows(IllegalArgumentException.class, runtime::reset));
         assertEquals(RUNNING, runtime.state());

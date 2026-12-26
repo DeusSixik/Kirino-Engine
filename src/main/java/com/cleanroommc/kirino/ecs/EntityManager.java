@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.ecs;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.anone.value.CanIgnoreReturnValue;
 import com.cleanroommc.kirino.ecs.api.CleanECSRuntime;
 import com.cleanroommc.kirino.ecs.api.EntityCommands;
@@ -54,24 +53,19 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         /**
          * Identity version of this slot. Slots retire at the maximum generation.
          */
-        @ReflectiveAccess
         private int generation;
         private State state = State.FREE;
 
         /**
          * Archetype storing the entity, or null before publication or after removal.
          */
-        @ReflectiveAccess
         private @Nullable Archetype committed;
 
         /**
          * Composition after accepted commands, used to validate the next command.
          */
-        @ReflectiveAccess
         private @Nullable Archetype projected;
-        @ReflectiveAccess
         private @Nullable EntityCreateCallback createCallback;
-        @ReflectiveAccess
         private @Nullable EntityDestroyCallback destroyCallback;
 
         private Archetype committed() {
@@ -104,28 +98,22 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     private final ComponentRegistry componentRegistry;
     final RuntimeLifecycle lifecycle = new RuntimeLifecycle(this);
     private final @Nullable Function<List<Class<? extends CleanComponent>>, ArchetypeDataPool> poolFactory;
-    @ReflectiveAccess
     private final Object2ObjectOpenHashMap<ArchetypeKey, @Nullable Archetype> archetypes =
             new Object2ObjectOpenHashMap<>();
-    @ReflectiveAccess
     private final Object2ObjectOpenHashMap<ArchetypeKey, @Nullable SoftReference<HeapArrayArchetypePool.Storage>> recycled =
             new Object2ObjectOpenHashMap<>();
     private @Nullable Archetype lastCreateTarget;
-    @ReflectiveAccess
     private @Nullable QueryCache queryCache;
     private int poolCount;
 
     /**
      * Commands in admission order, protected by the manager monitor.
      */
-    @ReflectiveAccess
     private final ObjectArrayList<EntityCommand> commands = new ObjectArrayList<>();
     private final ReferenceOpenHashSet<ArchetypeDataPool> shrinkCandidates = new ReferenceOpenHashSet<>();
     private final IntArrayList freeSlots = new IntArrayList();
     private final CreateContext createContext = new CreateContext();
-    @ReflectiveAccess
     private final DestroyContext destroyContext = new DestroyContext();
-    @ReflectiveAccess
     private @Nullable Slot[] slots = new Slot[16];
     private int slotCount;
 
@@ -135,9 +123,10 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
     private int executions;
 
     /**
-     * True while commit or cleanup owns the reusable callback contexts.
+     * Constructors and lifecycle callbacks run under the reentrant manager monitor.
+     * They must not change the storage or session being accessed.
      */
-    private boolean flushing;
+    private boolean reentryBlocked;
 
     /**
      * Saved partial-commit or guard-release failure. Further work is rejected until cleanup.
@@ -306,8 +295,9 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
         return scope;
     }
 
-    synchronized void requireLifecycleAccess() {
-        Preconditions.checkState(!flushing, "Runtime lifecycle operations are forbidden inside entity callbacks.");
+    void requireNoReentry() {
+        Preconditions.checkState(!reentryBlocked,
+                "Cannot reenter the entity manager from a lifecycle callback or component constructor.");
     }
 
     /**
@@ -322,9 +312,10 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      */
     @Nullable
     synchronized Throwable clearEntities(boolean reset) {
+        requireNoReentry();
         Preconditions.checkState(executions == 0, "Cannot clear entities while jobs use their storage.");
 
-        flushing = true;
+        reentryBlocked = true;
         Throwable cleanupFailure = null;
         try {
             commands.clear();
@@ -392,7 +383,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
                 freeSlots.trim();
             }
 
-            flushing = false;
+            reentryBlocked = false;
         }
 
         return cleanupFailure;
@@ -576,10 +567,12 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
             return;
         }
 
-        flushing = true;
+        reentryBlocked = true;
         try {
             Object[] objElements = commands.elements();
             boolean validationIntact = true;
+            Archetype createTarget = null;
+            int preparedUntil = 0;
             for (int i = 0; i < size; i++) {
                 EntityCommand command = (EntityCommand) objElements[i];
                 Slot slot = slot(command.index());
@@ -591,7 +584,17 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
                         "Expired entity command at \"index\"=%s.", command.index());
 
                 switch (command.type()) {
-                    case CREATE -> validationIntact = create(slot, command, i, validationIntact);
+                    case CREATE -> {
+                        if (createTarget == null || i >= preparedUntil) {
+                            ArchetypeKey key = Preconditions.checkNotNull(command.target());
+                            createTarget = Preconditions.checkNotNull(archetypes.get(key));
+                            int count = consecutiveCreates(i, key);
+                            pool(createTarget, count).prepareInsertions(count);
+                            preparedUntil = i + count;
+                        }
+
+                        validationIntact = create(slot, command, createTarget, validationIntact);
+                    }
                     case DESTROY -> {
                         validationIntact &= slot.destroyCallback == null;
                         destroy(slot, command.index());
@@ -617,7 +620,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
             createContext.components = null;
             destroyContext.pool = null;
             destroyContext.entityID = -1;
-            flushing = false;
+            reentryBlocked = false;
         }
     }
 
@@ -640,20 +643,12 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
      *
      * @param slot Reserved slot owned by this command
      * @param command <code>CREATE</code> command with validated component classes and borrowed payloads
-     * @param index Current position in the command queue
+     * @param target Archetype prepared for this run of consecutive creations
      * @param validationIntact Whether earlier callbacks preserved all borrowed references
      * @return Whether later commands may still rely on admission validation
      */
-    private boolean create(Slot slot, EntityCommand command, int index, boolean validationIntact) {
-        ArchetypeKey key = Preconditions.checkNotNull(command.target());
-        Archetype target = Preconditions.checkNotNull(archetypes.get(key));
-        ArchetypeDataPool pool = target.pool;
-        if (pool == null) {
-            int count = consecutiveCreates(index, key);
-            pool = pool(target, count);
-            pool.prepareInsertions(count);
-        }
-
+    private boolean create(Slot slot, EntityCommand command, Archetype target, boolean validationIntact) {
+        ArchetypeDataPool pool = target.pool();
         CleanComponent[] components = Preconditions.checkNotNull(command.components()).elements();
         if (slot.createCallback != null) {
             createContext.components = components;
@@ -929,7 +924,12 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
             return Optional.empty();
         }
 
-        return Optional.of(component.cast(committed.pool().getComponent(index, component)));
+        reentryBlocked = true;
+        try {
+            return Optional.of(component.cast(committed.pool().getComponent(index, component)));
+        } finally {
+            reentryBlocked = false;
+        }
     }
 
     synchronized boolean isAlive(int index, int generation) {
@@ -1055,9 +1055,7 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
 
     private static final class DestroyContext implements EntityDestroyContext {
 
-        @ReflectiveAccess
         private int entityID = -1;
-        @ReflectiveAccess
         private @Nullable ArchetypeDataPool pool;
 
         @Override
@@ -1143,6 +1141,6 @@ final class EntityManager implements com.cleanroommc.kirino.ecs.api.EntityManage
             throw new IllegalStateException("Entity manager failed during commit or execution release.", failure);
         }
 
-        Preconditions.checkState(!flushing, "Entity manager cannot be accessed from lifecycle callbacks.");
+        requireNoReentry();
     }
 }

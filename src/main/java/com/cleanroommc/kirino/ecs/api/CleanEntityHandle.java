@@ -50,11 +50,14 @@ public interface CleanEntityHandle {
     /**
      * Reconstructs a copy from committed storage. Writes to the copy stay local to the caller.
      *
+     * <p>Component and struct constructors must not reenter the owning manager or change
+     * its runtime lifecycle while the copy is being reconstructed.</p>
+     *
      * @param component Exact component class to read
      * @param <T> Component type
      * @return An independent copy, or empty if the handle is no longer alive or the committed composition lacks the class
      * @throws NullPointerException If the class is null
-     * @throws IllegalStateException If jobs are active, the manager is unavailable, or the caller reenters a callback
+     * @throws IllegalStateException If jobs are active, the manager is unavailable, or a callback or constructor reenters it
      */
     @MustNotCallAt(
             position = ANYWHERE,

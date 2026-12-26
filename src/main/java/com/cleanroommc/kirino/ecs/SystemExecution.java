@@ -71,11 +71,7 @@ final class SystemExecution {
         try {
             system.update(manager, scheduler);
         } finally {
-            if (previous == null) {
-                CURRENT.remove();
-            } else {
-                CURRENT.set(previous);
-            }
+            CURRENT.set(previous);
 
             synchronized (this) {
                 updateThread = null;

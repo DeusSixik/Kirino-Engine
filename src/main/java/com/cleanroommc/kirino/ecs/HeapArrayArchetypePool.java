@@ -322,12 +322,15 @@ final class HeapArrayArchetypePool extends ArchetypeDataPool {
 
     @Override
     synchronized void prepareInsertions(int count) {
-        if (count <= currentSize || count > maxCapacity) {
+        int live = entityRows.size();
+        if (count <= currentSize - live || count > maxCapacity - live) {
             return;
         }
 
-        reserveCapacity(count);
-        entityRows.ensureCapacity(count);
+        int required = live + count;
+        int capacity = live == 0 ? required : Math.min(maxCapacity, PoolCapacity.grow(currentSize, required));
+        reserveCapacity(capacity);
+        entityRows.ensureCapacity(required);
     }
 
     @Override

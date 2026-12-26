@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.engine.resource;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.anone.reveal.ReflectiveInvocation;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
@@ -11,7 +10,6 @@ import org.jspecify.annotations.NonNull;
 
 public final class ResourceStorage {
 
-    @ReflectiveAccess
     private final Int2ObjectMap<Object> storage = new Int2ObjectOpenHashMap<>();
     private final Int2BooleanMap resourceSealed = new Int2BooleanOpenHashMap();
 

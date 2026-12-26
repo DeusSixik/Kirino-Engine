@@ -1,6 +1,5 @@
 package com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet;
 
-import com.cleanroommc.anone.reveal.ReflectiveAccess;
 import com.cleanroommc.kirino.KirinoClientDebug;
 import com.cleanroommc.kirino.engine.render.usage.ecs.component.MeshletComponent;
 import com.cleanroommc.kirino.engine.render.usage.scene.gpu_meshlet.buffer.DrawIndexOutputDoubleBuffer;
@@ -32,10 +31,8 @@ public class MeshletGpuRegistry {
 
     private final MeshletDirtySlotTracker dirtySlotTracker = new MeshletDirtySlotTracker();
 
-    @ReflectiveAccess
     private boolean writing = false;
     private boolean finishedWritingOnce = false;
-    @ReflectiveAccess
     private boolean computing = false;
 
     public MeshletGpuRegistry() {

@@ -142,7 +142,7 @@ abstract class AbstractFlow implements SystemExeFlowGraph {
             ExecutionFailures.rethrow(submissionFailure);
         }
 
-        return new ObservedCompletion(run.lease == null ? run.completion : run.lease.completion);
+        return run.lease == null ? new ObservedCompletion(run.completion) : run.lease.observer;
     }
 
     /**

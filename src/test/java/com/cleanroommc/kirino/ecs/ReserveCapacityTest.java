@@ -52,6 +52,66 @@ class ReserveCapacityTest {
     }
 
     @Test
+    void testBatchAppendsToExistingPool() {
+        EntityManager manager = new EntityManager(registry());
+        CleanEntityHandle first = manager.createEntity(payload(0));
+        manager.flush();
+        ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(Value.class)).getFirst();
+
+        manager.createEntity(null, context -> assertEquals(257, pool.getCurrentSize()), payload(1));
+        for (int i = 2; i <= 256; i++) {
+            manager.createEntity(payload(i));
+        }
+
+        manager.flush();
+        assertEquals(257, pool.getCurrentSize());
+        assertEquals(0, first.readComponent(Value.class).orElseThrow().value);
+        assertEquals(256, pool.getArray(Value.class, "value").getInt(256));
+    }
+
+    @Test
+    void testBatchReusesHoles() {
+        EntityManager manager = new EntityManager(registry());
+        CleanEntityHandle[] handles = new CleanEntityHandle[100];
+        for (int i = 0; i < handles.length; i++) {
+            handles[i] = manager.createEntity(payload(i));
+        }
+
+        manager.flush();
+        for (int i = 0; i < 40; i++) {
+            assertTrue(handles[i].tryDestroy());
+        }
+
+        manager.flush();
+        ArchetypeDataPool pool = manager.startQuery(manager.newQuery().with(Value.class)).getFirst();
+        manager.createEntity(null, context -> assertEquals(180, pool.getCurrentSize()), payload(100));
+        for (int i = 101; i < 220; i++) {
+            manager.createEntity(payload(i));
+        }
+
+        manager.flush();
+        assertEquals(180, pool.getRows().limit);
+        assertEquals(180, pool.getCurrentSize());
+        assertEquals(99, handles[99].readComponent(Value.class).orElseThrow().value);
+    }
+
+    @Test
+    void testSmallAppendsKeepSpareCapacity() {
+        HeapArrayArchetypePool pool = new HeapArrayArchetypePool(registry(), List.of(Value.class), 4);
+        for (int i = 0; i < 4; i++) {
+            pool.addEntity(i, payload(i));
+        }
+
+        pool.prepareInsertions(Integer.MAX_VALUE);
+        assertEquals(4, pool.getCurrentSize());
+        pool.prepareInsertions(1);
+        assertEquals(6, pool.getCurrentSize());
+        pool.addEntity(4, payload(4));
+        pool.prepareInsertions(1);
+        assertEquals(6, pool.getCurrentSize());
+    }
+
+    @Test
     void testBatchAfterReset() {
         EntityManager manager = new EntityManager(registry());
         manager.createEntity(payload(1));
